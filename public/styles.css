@@ -1487,3 +1487,98 @@ footer .brand strong{color:#fff}
   .product-media{height:125px}
   #shop .lh-categories-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* LUXURIOUS HUB — V3 marketplace homepage composition */
+:root{--lh-green:#173b2c;--lh-green-deep:#10291f;--lh-gold:#d6b66f;--lh-ivory:#f7f3e8;--lh-paper:#fffefa;--lh-line:#e5e0d3;--lh-ink:#17231c;--lh-link:#315d49;--lh-soft:#eee8d8;--lh-cta:#d6b66f}
+body{background:#f2f0e8;color:var(--lh-ink);font-family:Arial,Helvetica,sans-serif}
+.topbar{background:var(--lh-green-deep);color:#f6f0df}
+.amazon-header{background:var(--lh-green);box-shadow:0 2px 8px #10291f24}
+.amazon-head{grid-template-columns:190px 115px minmax(260px,1fr) auto}
+.amazon-brand .logo{background:var(--lh-ivory);border:1px solid var(--lh-gold);color:var(--lh-green)}
+.amazon-head .market-search{border:2px solid var(--lh-gold);background:#fff;border-radius:5px}
+.amazon-head .market-search select{background:#eee9dc;color:#27372d}
+.amazon-head .search-submit{background:var(--lh-gold);color:#17251c}
+.amazon-head .search-submit:hover{background:#c7a65d}
+.amazon-head nav{background:var(--lh-green-deep)}
+.amazon-head .navlinks a:hover{border-color:var(--lh-gold);color:#f3dfad}
+.amazon-head .actions .action:hover{border-color:var(--lh-gold)}
+main>.shell{padding-top:0}
+.hero-slider{margin:13px 0 12px;border:1px solid #d8d0bb;border-radius:4px;box-shadow:0 3px 12px #173b2c12}
+.hero-copy{background:linear-gradient(120deg,#faf7ed,#eee7d5)}
+.hero-copy h1{color:var(--lh-green)}
+.hero-copy h1 em{color:#9b7b42}
+.hero-copy .btn{background:var(--lh-green);border-color:var(--lh-green);color:#fff}
+.hero-copy .btn.alt{background:transparent;border-color:var(--lh-gold);color:var(--lh-green)}
+.hero-art{background:radial-gradient(circle at 50% 48%,#3e604b,#173b2c 70%)}
+.hero-fragrance-art{background:radial-gradient(circle at 50% 50%,#b89b72,#584b39 48%,#1b3024 78%)}
+.hero-tech-art{background:radial-gradient(circle at 50% 50%,#7c563d,#263c30 48%,#172d23 78%)}
+.benefits{border-color:var(--lh-line);background:var(--lh-paper);border-radius:3px}
+.benefits div{color:#314238}
+.section{background:var(--lh-paper);border:1px solid var(--lh-line);border-radius:3px;box-shadow:0 2px 7px #173b2c0b}
+.section-head h2{color:var(--lh-green);font-size:19px}
+.section-head .link,.product .seller-by,.filter-panel .clear-filters{color:var(--lh-link)}
+/* Amazon-like four-up merchandising panels: each panel holds a neat 2x2 product selection. */
+.lh-home-panels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:12px 0 16px;align-items:stretch}
+.lh-home-panels>.section{min-width:0;margin:0;padding:14px 12px;display:flex;flex-direction:column;overflow:hidden}
+.lh-home-panels .section-head{align-items:flex-start;min-height:43px;margin-bottom:9px}
+.lh-home-panels .section-head h2{font-size:16px;line-height:1.2}
+.lh-home-panels .section-head .eyebrow{display:none}
+.lh-home-panels .section-head .link{font-size:10px}
+.lh-home-panels .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+.lh-home-panels .product{padding:6px;border:1px solid #e9e4d8;border-radius:2px;box-shadow:none}
+.lh-home-panels .product:hover{border-color:var(--lh-gold);box-shadow:0 2px 8px #173b2c12}
+.lh-home-panels .product-media{height:112px;margin:-1px -1px 6px;background:#f9f7f0}
+.lh-home-panels .product .name{min-height:31px;font-size:11px;line-height:1.25}
+.lh-home-panels .product .price{font-size:15px;color:var(--lh-green)}
+.lh-home-panels .product .mrp,.lh-home-panels .product .muted{font-size:9px}
+.lh-home-panels .product .badge{font-size:8px;padding:3px 4px;background:var(--lh-green)}
+.lh-home-panels .product .heart{width:23px;height:23px;font-size:14px}
+.lh-home-panels .product .mini-actions{gap:4px;margin-top:6px}
+.lh-home-panels .product .mini{min-height:26px;padding:5px 4px;border:1px solid #b99a5d;border-radius:2px;background:var(--lh-gold);color:#17251c;font-size:9px}
+.lh-home-panels .product .mini:nth-child(2){background:#fffefa;border-color:#d8cfb9}
+.lh-home-panels .product-delivery{font-size:9px;color:#5d695f}
+.lh-home-panels .btn.alt{align-self:center;margin-top:auto;background:#fffefa;border-color:var(--lh-gold);color:var(--lh-green)}
+#shop{margin-top:12px}
+#shop .lh-categories-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#shop .lh-category-card{min-height:136px;border:1px solid var(--lh-line);border-radius:3px;background:#fffefa}
+#shop .lh-category-card:hover{border-color:var(--lh-gold);box-shadow:0 3px 10px #173b2c12}
+#shop .lh-category-icon{background:#f5f1e7;border-radius:2px}
+#shop .lh-category-link{color:var(--lh-link)}
+.offer{border-radius:3px;background:linear-gradient(110deg,var(--lh-green-deep),var(--lh-green));box-shadow:0 2px 8px #173b2c20}
+.offer .btn.alt{background:var(--lh-gold);border-color:var(--lh-gold);color:#17251c}
+.catalog-layout{gap:14px}
+.filter-panel{border-color:var(--lh-line);background:#fffefa}
+.filter-panel-head{border-color:var(--lh-line)}
+.listing-toolbar{border-color:var(--lh-line);background:#f1eee4}
+.catalog-results>.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.product{border-color:var(--lh-line);border-radius:3px}
+.product-media{background:#f9f7f0}
+.product .price{color:var(--lh-green)}
+.product .mini{border-color:#b99a5d;background:var(--lh-gold);color:#17251c}
+.product .mini:hover{background:#c7a65d}
+.product .mini:nth-child(2){background:#fffefa;border-color:#d8cfb9}
+#recommended,#recently-viewed,#featured-brands{background:#fffefa}
+footer{background:var(--lh-green-deep);color:#f6f0df}
+footer .muted,footer a{color:#e0e6dc}
+.mobilebar{border-color:var(--lh-line);background:#fffefa}
+.mobilebar button{color:var(--lh-green)}
+.mobilebar .active{color:#9b7b42}
+@media(max-width:1200px){.lh-home-panels{grid-template-columns:repeat(3,minmax(0,1fr))}.lh-home-panels .product-media{height:125px}}
+@media(max-width:900px){.amazon-head{grid-template-columns:170px minmax(0,1fr) auto}.lh-home-panels{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-results>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){
+ .amazon-header>.shell{padding:0 10px}.amazon-head{grid-template-columns:125px minmax(0,1fr);grid-template-rows:52px 40px 38px}
+ .amazon-head nav{background:var(--lh-green-deep)}
+ .hero-slider{margin:9px 0}.hero-copy{background:linear-gradient(120deg,#faf7ed,#eee7d5)}
+ .benefits{margin-bottom:9px}.benefits div{border-color:#eee8d8}
+ #shop .lh-categories-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ #shop .lh-category-card{min-height:112px;padding:7px 4px}.lh-home-panels{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+ .lh-home-panels>.section{padding:10px 8px}.lh-home-panels .section-head{min-height:37px;margin-bottom:7px}
+ .lh-home-panels .section-head h2{font-size:14px}.lh-home-panels .grid{gap:5px}
+ .lh-home-panels .product{padding:4px}.lh-home-panels .product-media{height:94px}
+ .lh-home-panels .product .name{font-size:10px;min-height:30px}.lh-home-panels .product .price{font-size:13px}
+ .lh-home-panels .product .mini{font-size:8px;min-height:24px}
+ .catalog-layout{grid-template-columns:1fr}.catalog-results>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .section{padding:12px 9px}.section-head h2{font-size:17px}
+}
+@media(max-width:380px){.lh-home-panels .product-media{height:80px}.lh-home-panels .section-head h2{font-size:13px}}
