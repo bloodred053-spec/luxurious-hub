@@ -1,4 +1,4 @@
-const BUILD_VERSION='2026-11-09-marketplace-phase-4';
+const BUILD_VERSION='2026-12-14-amazon-marketplace-v5';
 function readStoredArray(key){
   try{
     const value=JSON.parse(localStorage.getItem(key)||'[]');
@@ -122,7 +122,19 @@ function ensureStoreCategoryStyles(){if(document.getElementById('lhStoreCategory
 @media(max-width:420px){.lh-categories-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.lh-category-card{min-height:155px}.lh-category-icon{width:72px;height:72px;flex-basis:72px}.lh-category-name{font-size:12px}}
 `;document.head.appendChild(style)}
 function renderStoreCategoryTiles(){ensureStoreCategoryStyles();const grid=document.querySelector('#shop .categories, #shop .category-grid, #shop #categoryGrid');if(!grid)return;grid.classList.add('lh-categories-grid');grid.innerHTML=STORE_CATEGORIES.map(c=>`<button type="button" class="lh-category-card" aria-label="Shop ${c.name}" onclick="showCategory('${c.name}')"><span class="lh-category-icon" aria-hidden="true">${c.image?`<img src="${c.image}" alt="" loading="lazy" width="64" height="64">`:`<span class="lh-category-emoji">${c.icon||'🛍️'}</span>`}</span><span class="lh-category-name">${c.name}</span></button>`).join('');const shop=document.getElementById('shop');if(shop){shop.classList.add('lh-shop-category-section');const kicker=shop.querySelector('.eyebrow');const heading=shop.querySelector('h2');if(kicker)kicker.textContent='QUICK SHOPPING';if(heading)heading.innerHTML='Browse <span class="lh-heading-accent">Categories</span>';}}
-function renderStoreNavigation(){const nav=document.querySelector('.navlinks');if(!nav)return;nav.classList.add('lh-category-nav');nav.innerHTML=`<a href="#shop" class="nav-all">☰ All Categories</a><a href="#featured" onclick="showCategory('Mobiles & Smartphones')">Mobiles</a><a href="#deals">Top Deals</a><a href="#best-sellers">Best Sellers</a><a href="#new-arrivals">New Releases</a><a href="#accessories" onclick="showCategory('Mobile Accessories')">Electronics</a><a href="#featured" onclick="showCategory('Home & Kitchen')">Home & Kitchen</a><a href="#featured" onclick="showCategory('Clothing & Fashion')">Fashion</a><a href="#featured" onclick="showCategory('Beauty & Personal Care')">Beauty</a><a href="#watches">Watches</a><a href="#perfumes">Fragrances</a><a href="#featured" onclick="showCategory('Mobile Accessories')">Accessories</a><a href="#faq">Customer Service</a><a href="/seller.html" class="sell-link">Sell on Luxurious Hub</a>`;}
+
+function renderStoreNavigation(){const nav=document.querySelector('.navlinks');if(nav)nav.classList.add('lh-category-nav');}
+function lhDepartmentGroups(){const names=STORE_CATEGORIES.filter(c=>c.name!=='Movies & Music');const pick=(arr)=>arr.map(n=>names.find(c=>c.name===n)).filter(Boolean);return [
+{title:'Shop by Category',items:names},
+{title:'Mobiles, Electronics & Accessories',items:pick(['Mobiles & Smartphones','Computers & Accessories','TVs & Home Entertainment','Large Appliances','Mobile Accessories','Wireless Speakers','Wireless Neckband','Wired Earphones','TWS Earbuds','Power Banks','Microphones','Holders & Stands','Headphone','Data Cables','Charger','Fans'])},
+{title:'Fashion, Watches & Beauty',items:pick(['Clothing & Fashion','Shoes & Handbags','Jewellery','Watches','Perfumes','Attar','Beauty & Personal Care'])},
+{title:'Home, Lifestyle & More',items:pick(['Home & Kitchen','Kitchen & Dining','Furniture','Home Improvement','Garden & Outdoors','Health & Household','Grocery & Gourmet Foods','Books','Office Products','Toys & Games','Baby Products','Sports & Fitness','Automotive','Pet Supplies','Luggage & Travel','Industrial & Scientific','Video Games & Consoles','Musical Instruments','Gift Cards & Gifts'])}
+];}
+function renderDepartmentMenu(){const root=document.getElementById('lhDepartmentMenuContent');if(!root)return;root.innerHTML=lhDepartmentGroups().map(g=>`<section class="lh-drawer-group"><h3>${escapeHTML(g.title)}</h3>${g.items.map(x=>`<button type="button" class="lh-drawer-item" onclick="showCategory('${escapeHTML(x.name).replace(/'/g,"\\'")}');closeDepartmentMenu()"><span>${x.icon||'›'}</span><span>${escapeHTML(x.name)}</span><b>›</b></button>`).join('')}</section>`).join('');}
+function openDepartmentMenu(){const el=document.getElementById('lhDepartmentOverlay');if(!el)return;renderDepartmentMenu();el.classList.add('show');el.setAttribute('aria-hidden','false');document.body.classList.add('lh-menu-open');}
+function closeDepartmentMenu(){const el=document.getElementById('lhDepartmentOverlay');if(!el)return;el.classList.remove('show');el.setAttribute('aria-hidden','true');document.body.classList.remove('lh-menu-open');}
+function renderQuickCategoryLinks(){const root=document.getElementById('lhQuickCategoryLinks');if(!root)return;const picks=['Mobiles & Smartphones','Computers & Accessories','Home & Kitchen','Clothing & Fashion','Watches','Perfumes','Attar','Jewellery','Beauty & Personal Care','Sports & Fitness','Toys & Games','Luggage & Travel'];root.innerHTML=picks.map(n=>{const x=STORE_CATEGORIES.find(c=>c.name===n);return x?`<button type="button" class="lh-quick-category" onclick="showCategory('${escapeHTML(x.name).replace(/'/g,"\\'")}')"><span>${x.icon||'🛍️'}</span><strong>${escapeHTML(x.name)}</strong><b>Shop now ›</b></button>`:''}).join('');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDepartmentMenu()});
 function findStoreGrid(targetIds,sectionIds){for(const id of targetIds){if(document.getElementById(id))return document.getElementById(id)}for(const id of sectionIds){const section=document.getElementById(id);const grid=section?.querySelector('.grid,.product-grid');if(grid){if(!grid.id)grid.id='lhGrid-'+id;return grid}}return null}
 function renderStoreCategorySections(){
   const fixed=[
@@ -214,7 +226,7 @@ async function load(){
   const d=await api('/api/products');
   state.products=normalizeStoreProducts(d.products||[]);
   reconcileSavedShoppingState();
-  renderStoreNavigation();
+  renderStoreNavigation();renderQuickCategoryLinks();renderDepartmentMenu();
   const categorySelect=document.getElementById('searchCategory');if(categorySelect){categorySelect.innerHTML='<option value="ALL">All Categories</option>'+STORE_CATEGORIES.map(c=>`<option value="${escapeHTML(c.name)}">${escapeHTML(c.name)}</option>`).join('');}
   render(state.products,'productGrid',8);
   const listingCat=document.getElementById('listingCategory');if(listingCat)listingCat.innerHTML='<option value="ALL">All categories</option>'+STORE_CATEGORIES.map(c=>`<option value="${escapeHTML(c.name)}">${escapeHTML(c.name)}</option>`).join('');
