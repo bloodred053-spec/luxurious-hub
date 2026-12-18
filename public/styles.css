@@ -1651,3 +1651,65 @@ html,body{max-width:100%;overflow-x:hidden}body{background:var(--lh-page)}
 @media(max-width:1200px){.lh-quick-category-links{grid-template-columns:repeat(8,minmax(0,1fr))}.amazon-head{grid-template-columns:180px 105px minmax(180px,1fr) auto}.lh-campaign-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:900px){.amazon-head{grid-template-columns:150px minmax(0,1fr) auto;gap:5px}.delivery-location{display:none}.amazon-head .market-search{grid-column:2/4}.amazon-head nav{grid-column:1/-1}.amazon-head .navlinks a,.amazon-head .navlinks button{padding:0 10px;font-size:11px}.lh-campaign-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.lh-quick-category-links{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:600px){.shell{width:calc(100% - 12px)}.amazon-header .shell{padding:0 6px}.amazon-head{grid-template-columns:116px minmax(0,1fr);grid-template-rows:48px 38px 37px;gap:0 4px;padding-top:4px}.amazon-brand{grid-column:1;grid-row:1;gap:5px}.amazon-brand .logo{width:32px;height:32px;flex:0 0 32px;font-size:15px}.amazon-brand strong{font-size:9px;letter-spacing:.07em}.amazon-brand span{font-size:5px}.amazon-head .actions{grid-column:2;grid-row:1;justify-content:flex-end}.amazon-head .actions .account-action,.amazon-head .actions .orders-action,.amazon-head .actions .wishlist-action{display:none}.amazon-head .market-search{grid-column:1/-1;grid-row:2;height:34px}.amazon-head .market-search select{width:58px;flex-basis:58px;font-size:9px}.amazon-head .market-search input{font-size:12px}.amazon-head nav{grid-column:1/-1;grid-row:3;margin:0 -6px;padding:0 4px}.amazon-head .navlinks{min-height:36px;scrollbar-width:none}.amazon-head .navlinks a,.amazon-head .navlinks button{height:34px;padding:0 9px;font-size:10px}.lh-campaign-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0}.lh-campaign-card{min-height:116px;padding:10px}.lh-campaign-card strong{font-size:16px}.lh-campaign-card>span:not(.campaign-kicker){font-size:10px}.lh-department-shortcuts{padding:10px 8px}.lh-quick-category-links{display:flex;overflow-x:auto;gap:7px;scroll-snap-type:x proximity}.lh-quick-category{flex:0 0 88px;min-height:74px;scroll-snap-align:start}.marketplace-row{padding:12px 8px!important}.marketplace-row .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.marketplace-row .section-head h2{font-size:15px}.mobilebar{display:grid!important;grid-template-columns:repeat(5,1fr)!important}.mobilebar button{font-size:9px!important;padding:7px 2px!important}}
+
+
+/* V6 — full-width Amazon-inspired shopping home, without empty/stacked panels */
+:root{--lh-page:#eaeded;--lh-panel:#fff;--lh-green:#18392b;--lh-green-deep:#10291f;--lh-gold:#a78a53}
+body{background:var(--lh-page)}
+.topbar{display:none!important}
+main>.shell{width:100%;max-width:1600px;padding:0 12px}
+.lh-campaign-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 8px}
+.lh-campaign-card{min-height:132px;padding:12px;border-radius:2px}
+.benefits{display:none!important}
+.lh-department-shortcuts{margin:0 0 10px;padding:12px 14px}
+.lh-quick-category-links{grid-template-columns:repeat(12,minmax(0,1fr))}
+.lh-home-panels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 14px;align-items:stretch}
+.lh-home-panels>.section{min-width:0;min-height:0;height:100%;margin:0;padding:12px;background:#fff;border:1px solid #e1e4e4;border-radius:2px;display:flex;flex-direction:column}
+.lh-home-panels .section-head{min-height:36px;margin:0 0 8px;align-items:center}
+.lh-home-panels .section-head h2{font:700 16px/1.2 Arial,sans-serif;color:#17231c}
+.lh-home-panels .section-head .eyebrow{display:none}
+.lh-home-panels .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-content:start}
+.lh-home-panels .product{padding:5px;border:1px solid #ececec;border-radius:1px;background:#fff}
+.lh-home-panels .product-media{height:126px;margin:0 0 5px;background:#fff;border:0}
+.lh-home-panels .product-media img{object-fit:contain;padding:4px}
+.lh-home-panels .product .name{font:11px/1.25 Arial,sans-serif;min-height:28px;margin:3px 0;color:#17231c}
+.lh-home-panels .product .price{font-size:14px;color:#17231c}
+.lh-home-panels .product .muted,.lh-home-panels .product .mrp,.lh-home-panels .product .off{font-size:9px}
+.lh-home-panels .product .mini-actions{display:grid;grid-template-columns:1fr;gap:4px}
+.lh-home-panels .product .mini{min-height:25px;padding:4px;font-size:9px}
+.lh-home-panels .product-delivery{display:none}
+#offers{display:none!important}
+#featured{margin:12px 0;padding:16px;background:#fff;border:1px solid #dfe3e3}
+#featured .section-head h2{font:700 20px Arial,sans-serif}
+.catalog-layout{display:block}
+.filter-panel{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px;padding:10px;background:#f7f8f8;border:1px solid #e1e4e4}
+.filter-panel-head{display:flex;align-items:center;gap:12px}
+.filter-group{display:flex;align-items:center;gap:10px}
+.filter-group>strong{font-size:11px}
+.filter-radio{font-size:11px}
+.filter-note{font-size:10px}
+.catalog-results>.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.catalog-results .product-media{height:190px}
+#recommended{margin:12px 0;padding:16px;background:#fff;border:1px solid #dfe3e3}
+#recommended .section-head h2{font:700 20px Arial,sans-serif}
+#recommendedGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#recently-viewed,#featured-brands{background:#fff}
+.faq{background:#fff;border:1px solid #e1e4e4;padding:18px;gap:28px}
+.faq h2{font:700 20px Arial,sans-serif}
+footer{background:var(--lh-green-deep);color:#fff;margin-top:16px}
+footer .muted,footer a,footer .bottom{color:#d5ddd7!important}
+footer .footer{padding:30px 0}
+footer .bottom{border-color:#ffffff30}
+@media(max-width:1100px){.lh-quick-category-links{grid-template-columns:repeat(8,minmax(0,1fr))}.lh-home-panels{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-results>.grid,#recommendedGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){main>.shell{padding:0 6px}.lh-campaign-strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.lh-campaign-card{flex:0 0 78vw;min-height:116px;scroll-snap-align:start}.lh-quick-category-links{display:flex;overflow-x:auto}.lh-quick-category{flex:0 0 84px}.lh-home-panels{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.lh-home-panels>.section{padding:8px 6px}.lh-home-panels .section-head h2{font-size:13px}.lh-home-panels .grid{gap:5px}.lh-home-panels .product{padding:4px}.lh-home-panels .product-media{height:92px}.lh-home-panels .product .name{font-size:9px;min-height:26px}.lh-home-panels .product .price{font-size:12px}.lh-home-panels .product .mini{font-size:8px;min-height:23px}.filter-panel{display:grid;grid-template-columns:1fr 1fr}.filter-group{grid-column:1/-1;flex-wrap:wrap}.catalog-results>.grid,#recommendedGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-results .product-media{height:140px}.faq{grid-template-columns:1fr;gap:10px}footer .footer{grid-template-columns:1fr 1fr;gap:16px;padding:24px 10px}}
+/* V6 dynamic category panels: keep every department in the same full-width tile grid */
+#lhDynamicCategorySections{display:contents}
+.lh-home-panels>.lh-dynamic-category{min-width:0;margin:0;padding:12px;background:#fff;border:1px solid #e1e4e4;border-radius:2px;display:flex;flex-direction:column;overflow:hidden}
+.lh-home-panels>.lh-dynamic-category .section-head{min-height:36px;margin:0 0 8px}
+.lh-home-panels>.lh-dynamic-category .section-head h2{font:700 16px/1.2 Arial,sans-serif}
+.lh-home-panels>.lh-dynamic-category .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.lh-home-panels>.lh-dynamic-category .product{padding:5px;border:1px solid #ececec}
+.lh-home-panels>.lh-dynamic-category .product-media{height:126px;margin:0 0 5px}
+.lh-home-panels>.lh-dynamic-category .product .name{font:11px/1.25 Arial,sans-serif;min-height:28px}
+.lh-home-panels>.lh-dynamic-category .product .price{font-size:14px}
+@media(max-width:650px){.lh-home-panels>.lh-dynamic-category{padding:8px 6px}.lh-home-panels>.lh-dynamic-category .section-head h2{font-size:13px}.lh-home-panels>.lh-dynamic-category .product-media{height:92px}.lh-home-panels>.lh-dynamic-category .product .name{font-size:9px;min-height:26px}.lh-home-panels>.lh-dynamic-category .product .price{font-size:12px}}
