@@ -1,50 +1,405 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Luxurious Hub | Shop Electronics, Fashion, Home, Beauty & More</title><meta name="description" content="Shop mobiles, electronics, fashion, beauty, home, kitchen, watches, perfumes and more at Luxurious Hub."><link rel="stylesheet" href="/styles.css"></head><body>
-<div class="topbar"><span>Welcome to Luxurious Hub</span><span>Shop great finds across every category</span><span>Cash on Delivery on eligible orders</span></div>
-<header class="header amazon-header"><div class="shell"><div class="head amazon-head">
-<a class="brand amazon-brand" href="/" aria-label="Luxurious Hub home"><div class="logo">LH</div><div><strong>LUXURIOUS HUB</strong><span>SHOPPING DESTINATION</span></div></a>
-<div class="delivery-location"><span class="delivery-pin">⌖</span><span><small>Deliver to</small><strong>India</strong></span></div>
-<div class="market-search" role="search"><select id="searchCategory" aria-label="Search category"><option value="ALL">All</option><option>Watches</option><option>Perfumes</option><option>Attar</option><option>Mobiles & Smartphones</option><option>Computers & Accessories</option><option>Wireless Speakers</option><option>Power Banks</option><option>Clothing & Fashion</option><option>Home & Kitchen</option></select><div class="search"><input id="search" placeholder="Search Luxurious Hub" autocomplete="off"><div id="searchResults" class="search-results"></div></div><button class="search-submit" type="button" onclick="submitStoreSearch()" aria-label="Search">⌕</button></div>
-<div class="actions"><button class="action account-action" onclick="openAccount()"><small>Hello, sign in</small><strong>Account & Lists</strong></button><button class="action orders-action" onclick="trackOrder()"><small>Returns</small><strong>& Orders</strong></button><button class="action wishlist-action" onclick="openWishlist()"><small>Your</small><strong>Wishlist <span id="wishCount">0</span></strong></button><button class="action cart-action" onclick="openCart()"><span class="cart-symbol">🛒</span><strong>Cart <span id="bagCount">0</span></strong></button></div>
-<nav aria-label="Main shopping navigation"><div class="navlinks"><button type="button" class="nav-all" onclick="openDepartmentMenu()">☰ All</button><a href="#featured" onclick="showCategory('Mobiles & Smartphones')">Mobiles</a><a href="#offers">Top Deals</a><a href="#best-sellers">Best Sellers</a><a href="#new-arrivals">New Releases</a><a href="#accessories">Electronics</a><a href="#featured" onclick="showCategory('Home & Kitchen')">Home & Kitchen</a><a href="#featured" onclick="showCategory('Clothing & Fashion')">Fashion</a><a href="#featured" onclick="showCategory('Beauty & Personal Care')">Beauty</a><a href="#watches">Watches</a><a href="#perfumes">Fragrances</a><a href="#featured" onclick="showCategory('Jewellery')">Jewellery</a><a href="#featured" onclick="showCategory('Sports & Fitness')">Sports</a><a href="#faq">Customer Service</a><a href="/seller.html">Sell on Luxurious Hub</a></div></nav>
-</div></div></header><div id="lhDepartmentOverlay" class="lh-department-overlay" onclick="if(event.target===this)closeDepartmentMenu()" aria-hidden="true"><aside class="lh-department-drawer" role="dialog" aria-modal="true" aria-label="Shop by department"><div class="lh-drawer-heading"><strong>Browse Departments</strong><button type="button" aria-label="Close menu" onclick="closeDepartmentMenu()">×</button></div><div class="lh-drawer-welcome">Hello, sign in <span>›</span></div><div id="lhDepartmentMenuContent"></div><div class="lh-drawer-footer"><button onclick="openAccount();closeDepartmentMenu()">Your Account</button><button onclick="trackOrder();closeDepartmentMenu()">Your Orders</button><button onclick="openWishlist();closeDepartmentMenu()">Your Wishlist</button><button onclick="openCart();closeDepartmentMenu()">Your Cart</button><a href="/seller.html">Sell on Luxurious Hub</a><a href="#faq" onclick="closeDepartmentMenu()">Customer Service</a></div></aside></div>
-<main><div class="shell">
-<section class="lh-campaign-strip" aria-label="Featured shopping campaigns"><a class="lh-campaign-card campaign-gold" href="#offers"><span class="campaign-kicker">LUXURIOUS HUB DEALS</span><strong>Deals worth discovering</strong><span>Explore current offers and savings</span><b>Shop deals →</b></a><a class="lh-campaign-card campaign-ivory" href="#best-sellers"><span class="campaign-kicker">CUSTOMER FAVOURITES</span><strong>Popular picks</strong><span>Discover best-selling products</span><b>Explore now →</b></a><a class="lh-campaign-card campaign-green" href="#new-arrivals"><span class="campaign-kicker">JUST ARRIVED</span><strong>New finds. Fresh style.</strong><span>Explore the latest additions</span><b>See what's new →</b></a><a class="lh-campaign-card campaign-sand" href="#watches"><span class="campaign-kicker">THE TIME EDIT</span><strong>Watches worth a look</strong><span>Find your everyday favourite</span><b>Shop watches →</b></a><a class="lh-campaign-card campaign-rose" href="#perfumes"><span class="campaign-kicker">FRAGRANCE COLLECTION</span><strong>Find your signature scent</strong><span>Explore perfumes and attars</span><b>Discover more →</b></a></section>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Luxurious Hub | Shop Mobiles, Electronics, Fashion, Home, Beauty &amp; More</title>
+  <meta name="description" content="Shop mobiles, electronics, fashion, beauty, home, kitchen, watches, perfumes, attar and more at Luxurious Hub.">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/marketplace.css">
+</head>
+<body class="lh-amazon-theme">
+  <header class="header amazon-header" id="top">
+    <div class="shell amazon-top-shell">
+      <div class="head amazon-head">
+        <a class="brand amazon-brand" href="/" aria-label="Luxurious Hub home">
+          <div class="logo">LH</div>
+          <div class="brand-text"><strong>LUXURIOUS HUB</strong><span>.in</span></div>
+        </a>
 
-<section id="shop" class="section lh-department-shortcuts"><div class="section-head"><h2>Shop by Category</h2><button class="link" type="button" onclick="openDepartmentMenu()">Explore all departments →</button></div><div id="lhQuickCategoryLinks" class="lh-quick-category-links"></div></section>
+        <button type="button" class="delivery-location" onclick="openAccount()" aria-label="Delivery location India">
+          <span class="delivery-pin" aria-hidden="true">⌖</span>
+          <span><small>Deliver to</small><strong>India</strong></span>
+        </button>
 
-<div class="lh-home-panels" aria-label="Shop popular collections">
-<section id="best-sellers" class="section marketplace-row"><div class="section-head"><div><div class="eyebrow">CUSTOMER FAVOURITES</div><h2>Best Sellers</h2></div><a class="link" href="#featured" onclick="showCategory('ALL');return false">Shop all →</a></div><div id="bestSellerGrid" class="grid"></div></section>
-<section id="new-arrivals" class="section marketplace-row"><div class="section-head"><div><div class="eyebrow">JUST ADDED</div><h2>New Arrivals</h2></div></div><div id="newArrivalGrid" class="grid"></div></section>
-<section id="trending" class="section marketplace-row"><div class="section-head"><div><div class="eyebrow">POPULAR RIGHT NOW</div><h2>Trending Products</h2></div></div><div id="trendingGrid" class="grid"></div></section>
+        <div class="market-search" role="search">
+          <select id="searchCategory" aria-label="Search category">
+            <option value="ALL">All</option>
+          </select>
+          <div class="search">
+            <input id="search" type="search" placeholder="Search Luxurious Hub" autocomplete="off">
+            <div id="searchResults" class="search-results"></div>
+          </div>
+          <button class="search-submit" type="button" onclick="submitStoreSearch()" aria-label="Search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+        </div>
 
-<section id="deals" class="section marketplace-row"><div class="section-head"><div><div class="eyebrow">SPECIAL PRICES</div><h2>Today’s Deals</h2></div></div><div id="dealGrid" class="grid"></div></section>
-<section id="watches" class="section"><div class="section-head"><div><div class="eyebrow">The time edit</div><h2>Top picks in Watches</h2></div></div><div id="watchGrid" class="grid"></div></section>
-<section id="perfumes" class="section"><div class="section-head"><div><div class="eyebrow">The fragrance edit</div><h2>Shop Fragrances</h2></div></div><div id="perfumeGrid" class="grid"></div></section>
-<section id="attar" class="section"><div class="section-head"><div><div class="eyebrow">The attar edit</div><h2>Discover Attars</h2></div></div><div id="attarGrid" class="grid"></div></section>
-<section id="accessories" class="section"><div class="section-head"><div><div class="eyebrow">Smart, useful, ready</div><h2>Electronics & Accessories</h2></div></div><div id="accessoryGrid" class="grid"></div></section>
-</div>
-<section id="featured" class="section"><div class="section-head"><div><div class="eyebrow">SHOP THE COLLECTION</div><h2 id="catalogTitle">Popular Products</h2></div></div><div class="catalog-layout">
-<aside class="filter-panel" aria-label="Product filters">
-  <div class="filter-panel-head"><strong>Filters</strong><button type="button" class="clear-filters" onclick="clearListingControls()">Clear all</button></div>
-  <label class="filter-field"><span>Category</span><select id="listingCategory" onchange="applyListingControls()"><option value="ALL">All categories</option></select></label>
-  <div class="filter-group"><strong>Price</strong>
-    <label class="filter-radio"><input type="radio" name="priceFilter" checked onchange="document.getElementById('listingPrice').value='ALL';applyListingControls()"> All prices</label>
-    <label class="filter-radio"><input type="radio" name="priceFilter" onchange="document.getElementById('listingPrice').value='0-499';applyListingControls()"> Under ₹500</label>
-    <label class="filter-radio"><input type="radio" name="priceFilter" onchange="document.getElementById('listingPrice').value='500-999';applyListingControls()"> ₹500–₹999</label>
-    <label class="filter-radio"><input type="radio" name="priceFilter" onchange="document.getElementById('listingPrice').value='1000-2499';applyListingControls()"> ₹1,000–₹2,499</label>
-    <label class="filter-radio"><input type="radio" name="priceFilter" onchange="document.getElementById('listingPrice').value='2500-999999';applyListingControls()"> ₹2,500+</label>
+        <div class="actions amazon-actions">
+          <div class="lang-pill" title="English (India)">
+            <span aria-hidden="true">IN</span><strong>EN</strong>
+          </div>
+          <button type="button" class="action account-action" onclick="openAccount()">
+            <small>Hello, sign in</small><strong>Account &amp; Lists</strong>
+          </button>
+          <button type="button" class="action orders-action" onclick="trackOrder()">
+            <small>Returns</small><strong>&amp; Orders</strong>
+          </button>
+          <button type="button" class="action wishlist-action" onclick="openWishlist()">
+            <small>Saved</small><strong>Wishlist <span id="wishCount" class="header-count">0</span></strong>
+          </button>
+          <button type="button" class="action cart-action" onclick="openCart()" aria-label="Open cart">
+            <span class="cart-icon-wrap">
+              <span class="cart-symbol" aria-hidden="true">🛒</span>
+              <span id="bagCount" class="cart-count-badge">0</span>
+            </span>
+            <strong class="cart-label">Cart</strong>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="amazon-subnav" aria-label="Main shopping navigation">
+      <div class="shell navlinks-wrap">
+        <div class="navlinks">
+          <button type="button" class="nav-all" onclick="openDepartmentMenu()">☰ All</button>
+          <a href="#deals">Today's Deals</a>
+          <a href="#best-sellers">Best Sellers</a>
+          <a href="#featured" onclick="showCategory('Mobiles &amp; Smartphones');return false">Mobiles</a>
+          <a href="#accessories">Electronics</a>
+          <a href="#featured" onclick="showCategory('Computers &amp; Accessories');return false">Computers</a>
+          <a href="#featured" onclick="showCategory('Clothing &amp; Fashion');return false">Fashion</a>
+          <a href="#featured" onclick="showCategory('Home &amp; Kitchen');return false">Home &amp; Kitchen</a>
+          <a href="#watches">Watches</a>
+          <a href="#perfumes">Perfumes</a>
+          <a href="#attar">Attar</a>
+          <a href="#featured" onclick="showCategory('Beauty &amp; Personal Care');return false">Beauty</a>
+          <a href="#featured" onclick="showCategory('Sports &amp; Fitness');return false">Sports</a>
+          <a href="#featured" onclick="showCategory('Toys &amp; Games');return false">Toys</a>
+          <a href="#featured" onclick="showCategory('Automotive');return false">Car &amp; Motorbike</a>
+          <a href="#featured" onclick="showCategory('Books');return false">Books</a>
+          <a href="#faq">Customer Service</a>
+          <a class="nav-sell-link" href="/seller.html">Sell</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <div id="lhDepartmentOverlay" class="lh-department-overlay" onclick="if(event.target===this)closeDepartmentMenu()" aria-hidden="true">
+    <aside class="lh-department-drawer" role="dialog" aria-modal="true" aria-label="Shop by department">
+      <div class="lh-drawer-welcome" onclick="openAccount();closeDepartmentMenu()">
+        <span class="lh-drawer-avatar" aria-hidden="true">👤</span>
+        <strong>Hello, sign in</strong>
+      </div>
+      <div id="lhDepartmentMenuContent" class="lh-drawer-body"></div>
+      <div class="lh-drawer-footer">
+        <h3>Help &amp; Settings</h3>
+        <button type="button" onclick="openAccount();closeDepartmentMenu()">Your Account</button>
+        <button type="button" onclick="trackOrder();closeDepartmentMenu()">Your Orders</button>
+        <button type="button" onclick="openWishlist();closeDepartmentMenu()">Your Wishlist</button>
+        <button type="button" onclick="openCart();closeDepartmentMenu()">Your Cart</button>
+        <a href="/seller.html">Sell on Luxurious Hub</a>
+        <a href="#faq" onclick="closeDepartmentMenu()">Customer Service</a>
+        <button type="button" onclick="openAccount();closeDepartmentMenu()">Sign in</button>
+      </div>
+    </aside>
+    <button type="button" class="lh-drawer-close-outside" aria-label="Close menu" onclick="closeDepartmentMenu()">×</button>
   </div>
-  <select id="listingPrice" class="visually-hidden-filter" aria-label="Price range" onchange="applyListingControls()"><option value="ALL">Any price</option><option value="0-499">Under ₹500</option><option value="500-999">₹500–₹999</option><option value="1000-2499">₹1,000–₹2,499</option><option value="2500-999999">₹2,500+</option></select>
-  <div class="filter-note">Delivery options and availability are confirmed for your address at checkout.</div>
-</aside>
-<div class="catalog-results">
-  <div class="listing-toolbar"><strong>Results</strong><label>Sort by <select id="listingSort" onchange="applyListingControls()"><option value="featured">Featured</option><option value="price-low">Price: Low to High</option><option value="price-high">Price: High to Low</option><option value="newest">Newest</option><option value="rating">Customer rating</option></select></label></div>
-  <div id="productGrid" class="grid"></div>
-</div>
-</div></section>
-<section id="recommended" class="section marketplace-row"><div class="section-head"><div><div class="eyebrow">A FEW IDEAS TO EXPLORE</div><h2>Recommended for You</h2></div></div><div id="recommendedGrid" class="grid"></div></section><section id="recently-viewed" class="section marketplace-row" hidden><div class="section-head"><div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Recently Viewed</h2></div></div><div id="recentGrid" class="grid"></div></section><section id="featured-brands" class="section marketplace-row" hidden><div class="section-head"><div><div class="eyebrow">DISCOVER THE LABELS</div><h2>Featured Brands</h2></div></div><div id="brandList" class="brand-list"></div></section><section id="faq" class="section faq"><div><div class="eyebrow">Here to help</div><h2>A few things you might wonder.</h2><p class="muted">Thoughtful shopping starts with clarity.</p></div><div><div class="q"><button onclick="toggleFaq(this)">Can I pay Cash on Delivery?<span>⌄</span></button><div class="ans">Yes. COD is available on eligible orders.</div></div><div class="q"><button onclick="toggleFaq(this)">How much does shipping cost?<span>⌄</span></button><div class="ans">Free above ₹499. Otherwise the configured shipping fee is shown at checkout.</div></div><div class="q"><button onclick="toggleFaq(this)">How do I track my order?<span>⌄</span></button><div class="ans">Use Track your order and enter your order ID with your mobile number.</div></div><div class="q"><button onclick="toggleFaq(this)">How do coupons work?<span>⌄</span></button><div class="ans">Enter an eligible coupon in your bag before checkout.</div></div></div></section>
-</div></main>
-<footer><div class="shell footer"><div class="footer-brand"><div class="brand"><div class="logo">LH</div><div><strong>LUXURIOUS HUB</strong><span>THE EVERYDAY EDIT</span></div></div><p class="muted" style="margin-top:12px">A little luxury.<br>For every part of your day.</p></div><div><strong>Explore</strong><a href="#watches">Watches</a><a href="#perfumes">Perfumes</a><a href="#attar">Attar</a><a href="#accessories">Mobile Accessories</a><a href="/seller.html">Become a Seller</a></div><div><strong>Customer care</strong><a href="#" onclick="trackOrder();return false">Track Order</a><a href="#" onclick="openContact();return false">Contact Us</a><a href="#" onclick="openPolicy('Shipping Policy');return false">Shipping Policy</a><a href="#" onclick="openPolicy('Returns & Refunds');return false">Returns & Refunds</a></div><div><strong>Luxurious Hub</strong><a href="#" onclick="openPolicy('About Us');return false">About Us</a><a href="#" onclick="openPolicy('Privacy Policy');return false">Privacy Policy</a><a href="#" onclick="openPolicy('Terms & Conditions');return false">Terms & Conditions</a><a href="#" onclick="openAdmin();return false">Store Admin</a></div></div><div class="shell bottom"><span>© 2026 Luxurious Hub</span><span>Made for your everyday · COD · INR ₹</span></div></footer>
-<div id="cartOverlay" class="overlay"><div class="drawer"><div class="drawer-head"><h2>Your Bag</h2><button class="action" onclick="closeCart()">✕</button></div><div id="cartItems"></div><div id="cartSummary"></div></div></div><div id="modal" class="modal"><div class="modal-card" id="modalCard"><div id="modalContent"></div></div></div>
-<div class="mobilebar"><button onclick="window.scrollTo({top:0,behavior:'smooth'})">Home</button><button onclick="document.getElementById('shop')?.scrollIntoView({behavior:'smooth'})">Categories</button><button onclick="openAccount()">Account</button><button onclick="openWishlist()">Wishlist</button><button class="active" onclick="openCart()">Cart <span id="mobileBagCount">0</span></button></div>
-<script src="/app.js"></script></body></html>
+
+  <main class="amazon-main">
+    <div id="offers" aria-hidden="true"></div>
+
+    <section class="lh-hero-band" aria-label="Featured shopping campaigns">
+      <div class="shell">
+        <div class="lh-campaign-strip">
+          <a class="lh-campaign-card campaign-teal" href="#deals">
+            <span class="campaign-pill">TOP OFFERS</span>
+            <strong>Deals under ₹499</strong>
+            <span>Save across everyday essentials &amp; tech</span>
+            <b>Shop deals →</b>
+          </a>
+          <a class="lh-campaign-card campaign-blue" href="#accessories">
+            <span class="campaign-pill">AUDIO &amp; TECH</span>
+            <strong>Gadgets &amp; accessories</strong>
+            <span>Speakers, earbuds, chargers &amp; more</span>
+            <b>Explore tech →</b>
+          </a>
+          <a class="lh-campaign-card campaign-sand" href="#watches">
+            <span class="campaign-pill">THE TIME EDIT</span>
+            <strong>Watches starting fresh</strong>
+            <span>Styles for work, casual &amp; occasions</span>
+            <b>Shop watches →</b>
+          </a>
+          <a class="lh-campaign-card campaign-emerald" href="#perfumes">
+            <span class="campaign-pill">FRAGRANCES</span>
+            <strong>Perfumes &amp; attars</strong>
+            <span>Find your everyday signature scent</span>
+            <b>Discover now →</b>
+          </a>
+          <a class="lh-campaign-card campaign-rose" href="#featured" onclick="showCategory('Clothing &amp; Fashion');return false">
+            <span class="campaign-pill">ALL CATEGORIES</span>
+            <strong>Fashion, home &amp; more</strong>
+            <span>Mobiles, kitchen, beauty, sports &amp; toys</span>
+            <b>Browse all →</b>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <div class="shell amazon-content-shell">
+      <section id="lhPriceTiles" class="lh-deal-tiles" aria-label="Shop by price"></section>
+      <section id="lhQuadSection" class="lh-quad-grid" aria-label="Featured department picks"></section>
+
+      <section id="shop" class="section lh-card-surface lh-department-shortcuts">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">QUICK SHOPPING</div>
+            <h2>Shop by Category</h2>
+          </div>
+          <button class="link" type="button" onclick="openDepartmentMenu()">See all departments →</button>
+        </div>
+        <div id="lhQuickCategoryLinks" class="lh-quick-category-links"></div>
+      </section>
+
+      <div class="lh-home-panels" aria-label="Shop popular collections">
+        <section id="deals" class="section lh-card-surface marketplace-row">
+          <div class="section-head">
+            <div><div class="eyebrow deal-eyebrow">SPECIAL PRICES</div><h2>Today’s Deals</h2></div>
+            <a class="link" href="#featured" onclick="showCategory('ALL');return false">See all deals →</a>
+          </div>
+          <div id="dealGrid" class="grid"></div>
+        </section>
+
+        <section id="best-sellers" class="section lh-card-surface marketplace-row">
+          <div class="section-head">
+            <div><div class="eyebrow">CUSTOMER FAVOURITES</div><h2>Best Sellers</h2></div>
+            <a class="link" href="#featured" onclick="showCategory('ALL');return false">Shop all →</a>
+          </div>
+          <div id="bestSellerGrid" class="grid"></div>
+        </section>
+
+        <section id="new-arrivals" class="section lh-card-surface marketplace-row">
+          <div class="section-head">
+            <div><div class="eyebrow">JUST ADDED</div><h2>New Releases</h2></div>
+          </div>
+          <div id="newArrivalGrid" class="grid"></div>
+        </section>
+
+        <section id="trending" class="section lh-card-surface marketplace-row">
+          <div class="section-head">
+            <div><div class="eyebrow">POPULAR RIGHT NOW</div><h2>Trending Products</h2></div>
+          </div>
+          <div id="trendingGrid" class="grid"></div>
+        </section>
+
+        <section id="watches" class="section lh-card-surface">
+          <div class="section-head">
+            <div><div class="eyebrow">THE TIME EDIT</div><h2>Top picks in Watches</h2></div>
+            <button type="button" class="link" onclick="showCategory('Watches')">View all Watches →</button>
+          </div>
+          <div id="watchGrid" class="grid"></div>
+        </section>
+
+        <section id="perfumes" class="section lh-card-surface">
+          <div class="section-head">
+            <div><div class="eyebrow">THE FRAGRANCE EDIT</div><h2>Shop Perfumes</h2></div>
+            <button type="button" class="link" onclick="showCategory('Perfumes')">View all Perfumes →</button>
+          </div>
+          <div id="perfumeGrid" class="grid"></div>
+        </section>
+
+        <section id="attar" class="section lh-card-surface">
+          <div class="section-head">
+            <div><div class="eyebrow">THE ATTAR EDIT</div><h2>Discover Attars</h2></div>
+            <button type="button" class="link" onclick="showCategory('Attar')">View all Attars →</button>
+          </div>
+          <div id="attarGrid" class="grid"></div>
+        </section>
+
+        <section id="accessories" class="section lh-card-surface">
+          <div class="section-head">
+            <div><div class="eyebrow">SMART &amp; USEFUL</div><h2>Electronics &amp; Mobile Accessories</h2></div>
+            <button type="button" class="link" onclick="showCategory('Mobile Accessories')">View all →</button>
+          </div>
+          <div id="accessoryGrid" class="grid"></div>
+        </section>
+      </div>
+
+      <section id="featured" class="section lh-card-surface">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">SHOP THE COLLECTION</div>
+            <h2 id="catalogTitle">Popular Products</h2>
+          </div>
+        </div>
+        <div class="catalog-layout">
+          <aside class="filter-panel" aria-label="Product filters">
+            <div class="filter-panel-head">
+              <strong>Filters</strong>
+              <button type="button" class="clear-filters" onclick="clearListingControls()">Clear all</button>
+            </div>
+            <label class="filter-field">
+              <span>Department / Category</span>
+              <select id="listingCategory" onchange="applyListingControls()">
+                <option value="ALL">All categories</option>
+              </select>
+            </label>
+            <div class="filter-group">
+              <strong>Price</strong>
+              <label class="filter-radio"><input type="radio" name="priceFilter" value="ALL" checked onchange="setPriceFilter('ALL')"> All prices</label>
+              <label class="filter-radio"><input type="radio" name="priceFilter" value="0-199" onchange="setPriceFilter('0-199')"> Under ₹199</label>
+              <label class="filter-radio"><input type="radio" name="priceFilter" value="0-499" onchange="setPriceFilter('0-499')"> Under ₹499</label>
+              <label class="filter-radio"><input type="radio" name="priceFilter" value="500-999" onchange="setPriceFilter('500-999')"> ₹500 – ₹999</label>
+              <label class="filter-radio"><input type="radio" name="priceFilter" value="1000-2499" onchange="setPriceFilter('1000-2499')"> ₹1,000 – ₹2,499</label>
+              <label class="filter-radio"><input type="radio" name="priceFilter" value="2500-999999" onchange="setPriceFilter('2500-999999')"> Over ₹2,500</label>
+            </div>
+            <select id="listingPrice" class="visually-hidden-filter" aria-label="Price range" onchange="applyListingControls()">
+              <option value="ALL">Any price</option>
+              <option value="0-199">Under ₹199</option>
+              <option value="0-499">Under ₹499</option>
+              <option value="500-999">₹500–₹999</option>
+              <option value="1000-2499">₹1,000–₹2,499</option>
+              <option value="2500-999999">₹2,500+</option>
+            </select>
+            <div class="filter-note">Delivery availability and final charges are confirmed at checkout for your pincode. Cash on Delivery on eligible orders.</div>
+          </aside>
+          <div class="catalog-results">
+            <div class="listing-toolbar">
+              <strong id="listingCount">Results</strong>
+              <label>Sort by
+                <select id="listingSort" onchange="applyListingControls()">
+                  <option value="featured">Featured</option>
+                  <option value="price-low">Price: Low to High</option>
+                  <option value="price-high">Price: High to Low</option>
+                  <option value="newest">Newest Arrivals</option>
+                  <option value="rating">Avg. Customer Review</option>
+                </select>
+              </label>
+            </div>
+            <div id="productGrid" class="grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="recommended" class="section lh-card-surface marketplace-row">
+        <div class="section-head">
+          <div><div class="eyebrow">A FEW IDEAS TO EXPLORE</div><h2>Recommended for You</h2></div>
+        </div>
+        <div id="recommendedGrid" class="grid"></div>
+      </section>
+
+      <section id="recently-viewed" class="section lh-card-surface marketplace-row" hidden>
+        <div class="section-head">
+          <div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Your Recently Viewed Items</h2></div>
+        </div>
+        <div id="recentGrid" class="grid"></div>
+      </section>
+
+      <section id="featured-brands" class="section lh-card-surface marketplace-row" hidden>
+        <div class="section-head">
+          <div><div class="eyebrow">DISCOVER THE LABELS</div><h2>Featured Brands</h2></div>
+        </div>
+        <div id="brandList" class="brand-list"></div>
+      </section>
+
+      <section id="faq" class="section lh-card-surface faq">
+        <div>
+          <div class="eyebrow">HERE TO HELP</div>
+          <h2>Frequently asked questions.</h2>
+          <p class="muted">Clear answers on delivery, orders, payments and selling on Luxurious Hub.</p>
+        </div>
+        <div>
+          <div class="q"><button type="button" onclick="toggleFaq(this)">Can I pay Cash on Delivery?<span>⌄</span></button><div class="ans">Yes. COD is available on eligible orders across India.</div></div>
+          <div class="q"><button type="button" onclick="toggleFaq(this)">How much does shipping cost?<span>⌄</span></button><div class="ans">Free above ₹499. Otherwise the configured shipping fee is shown at checkout.</div></div>
+          <div class="q"><button type="button" onclick="toggleFaq(this)">How do I track my order?<span>⌄</span></button><div class="ans">Click Returns &amp; Orders in the top header and enter your order ID with your mobile number.</div></div>
+          <div class="q"><button type="button" onclick="toggleFaq(this)">How do I sell on Luxurious Hub?<span>⌄</span></button><div class="ans">Click Sell in the navigation bar or footer to submit your seller application for review.</div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <section class="lh-signin-strip" aria-label="Account sign in">
+    <div class="lh-signin-inner">
+      <h2>See personalized recommendations</h2>
+      <button type="button" class="lh-yellow-pill" onclick="openAccount()">Sign in</button>
+      <p>New customer? <button type="button" class="lh-inline-link" onclick="openAccount('register')">Start here.</button></p>
+    </div>
+  </section>
+
+  <button type="button" class="lh-back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">Back to top</button>
+
+  <footer class="amazon-footer">
+    <div class="shell amazon-footer-grid">
+      <div>
+        <h3>Get to Know Us</h3>
+        <a href="#" onclick="openPolicy('About Us');return false">About Luxurious Hub</a>
+        <a href="#featured" onclick="showCategory('ALL');return false">All Categories</a>
+        <a href="#deals">Today's Deals</a>
+        <a href="#best-sellers">Best Sellers</a>
+      </div>
+      <div>
+        <h3>Connect with Us</h3>
+        <a href="#" onclick="openContact();return false">Contact Us</a>
+        <a href="#faq">Customer Service</a>
+        <a href="#" onclick="openPolicy('About Us');return false">Store Updates</a>
+      </div>
+      <div>
+        <h3>Make Money with Us</h3>
+        <a href="/seller.html">Sell on Luxurious Hub</a>
+        <a href="/seller.html">Seller Centre Login</a>
+        <a href="/admin.html">Store Admin</a>
+      </div>
+      <div>
+        <h3>Let Us Help You</h3>
+        <a href="#" onclick="openAccount();return false">Your Account</a>
+        <a href="#" onclick="trackOrder();return false">Track Your Order</a>
+        <a href="#" onclick="openPolicy('Shipping Policy');return false">Shipping Rates &amp; Policies</a>
+        <a href="#" onclick="openPolicy('Returns &amp; Refunds');return false">Returns &amp; Refunds</a>
+        <a href="#faq">Help</a>
+      </div>
+    </div>
+
+    <div class="amazon-footer-locale">
+      <a class="brand amazon-brand footer-logo" href="/">
+        <div class="logo">LH</div>
+        <div class="brand-text"><strong>LUXURIOUS HUB</strong></div>
+      </a>
+      <div class="locale-badges">
+        <span class="locale-box">🌐 English</span>
+        <span class="locale-box">IN · India (₹)</span>
+      </div>
+    </div>
+
+    <div class="amazon-footer-legal">
+      <div class="shell legal-inner">
+        <div class="legal-links">
+          <a href="#" onclick="openPolicy('Terms &amp; Conditions');return false">Conditions of Use &amp; Sale</a>
+          <a href="#" onclick="openPolicy('Privacy Policy');return false">Privacy Notice</a>
+          <a href="#" onclick="openPolicy('Shipping Policy');return false">Shipping Policy</a>
+          <a href="#" onclick="openPolicy('Returns &amp; Refunds');return false">Returns Policy</a>
+        </div>
+        <span>© 2026, Luxurious Hub · COD &amp; INR ₹</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="cartOverlay" class="overlay">
+    <div class="drawer">
+      <div class="drawer-head"><h2>Shopping Cart</h2><button type="button" class="action" onclick="closeCart()">✕</button></div>
+      <div id="cartItems"></div>
+      <div id="cartSummary"></div>
+    </div>
+  </div>
+  <div id="modal" class="modal"><div class="modal-card" id="modalCard"><div id="modalContent"></div></div></div>
+
+  <div class="mobilebar">
+    <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})">Home</button>
+    <button type="button" onclick="openDepartmentMenu()">All Menu</button>
+    <button type="button" onclick="openAccount()">Account</button>
+    <button type="button" onclick="openWishlist()">Wishlist</button>
+    <button type="button" class="active" onclick="openCart()">Cart <span id="mobileBagCount">0</span></button>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
