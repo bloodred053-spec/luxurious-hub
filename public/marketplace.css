@@ -114,9 +114,9 @@ header.amazon-header,
   height:34px!important;
   flex:0 0 34px!important;
   border-radius:6px!important;
-  background:linear-gradient(135deg,var(--lh-amber),#FF9900)!important;
+  background:linear-gradient(135deg,#d7b878,#a78a53)!important;
   color:var(--lh-nav-dark)!important;
-  font-family:"Amazon Ember",Inter,Arial,sans-serif!important;
+  font-family:Georgia,'Times New Roman',serif!important;
   font-weight:900!important;
   font-size:14px!important;
   display:grid!important;
@@ -748,7 +748,7 @@ body.lh-menu-open{overflow:hidden!important;}
   color:var(--lh-ink)!important;
   transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease!important;
 }
-.lh-quick-category:hover{border-color:#007185!important;background:#fff!important;transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.08);}
+.lh-quick-category:hover{border-color:#18392b!important;background:#fff!important;transform:translateY(-2px);box-shadow:0 4px 12px rgba(24,57,43,.1);}
 .lh-quick-thumb{
   width:72px;
   height:72px;
@@ -1080,7 +1080,7 @@ footer.amazon-footer,
 .page-placeholder{width:100%;height:100%;min-height:180px;display:grid;place-items:center;background:#F0F2F2;color:var(--lh-muted);font-size:13px;}
 .product-page-thumbs{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
 .product-page-thumbs button{width:70px;height:70px;background:#fff;border:1px solid var(--lh-border);border-radius:4px;padding:3px;cursor:pointer;}
-.product-page-thumbs button.active{border:2px solid #E77600;}
+.product-page-thumbs button.active{border:2px solid #a78a53;}
 .product-page-thumbs img{width:100%;height:100%;object-fit:contain;}
 .product-page-info h1{font-size:28px;line-height:1.25;margin:8px 0 10px;color:var(--lh-ink);}
 .product-page-rating{font-size:13px;color:var(--lh-link-teal);font-weight:600;}

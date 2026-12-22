@@ -72,7 +72,7 @@ function showAuth(mode='register',notice=''){
   });
 }
 function renderDashboardShell(){
-  sellerApp.innerHTML=`<div class="seller-dashboard-head"><div><div class="eyebrow">SELLER DASHBOARD</div><h2>${esc(currentSeller?.business_name||'Your store')}</h2><p>Signed in as ${esc(currentSeller?.email||'')}</p></div><button type="button" class="mini" data-seller-action="logout">Logout</button></div><div class="seller-dashboard-tabs"><button type="button" data-seller-tab="overview" class="${currentSellerView==='overview'?'active':''}">Overview</button><button type="button" data-seller-tab="products" class="${currentSellerView==='products'?'active':''}">My products</button><button type="button" data-seller-tab="orders" class="${currentSellerView==='orders'?'active':''}">My orders</button><button type="button" data-seller-tab="profile" class="${currentSellerView==='profile'?'active':''}">Account details</button></div><div id="sellerNotice" class="seller-notice" hidden></div><div id="sellerPanel"><div class="panel">Loading…</div></div>`;
+  sellerApp.innerHTML=`<div class="seller-dashboard-head"><div><div class="eyebrow">SELLER DASHBOARD</div><h2>${esc(currentSeller?.business_name||'Your store')}</h2><p>Signed in as ${esc(currentSeller?.email||'')}</p></div><button type="button" class="mini" data-seller-action="logout">Logout</button></div><div class="seller-dashboard-tabs"><button type="button" data-seller-tab="overview" class="${currentSellerView==='overview'?'active':''}">Overview</button><button type="button" data-seller-tab="products" class="${currentSellerView==='products'?'active':''}">My products</button><button type="button" data-seller-tab="orders" class="${currentSellerView==='orders'?'active':''}">My orders</button><button type="button" data-seller-tab="payouts" class="${currentSellerView==='payouts'?'active':''}">Payouts</button><button type="button" data-seller-tab="profile" class="${currentSellerView==='profile'?'active':''}">Account details</button></div><div id="sellerNotice" class="seller-notice" hidden></div><div id="sellerPanel"><div class="panel">Loading…</div></div>`;
   sellerApp.querySelectorAll('[data-seller-tab]').forEach(button=>button.addEventListener('click',()=>{currentSellerView=button.dataset.sellerTab;renderDashboardShell();loadSellerView().catch(showLoadError);}));
   sellerApp.querySelector('[data-seller-action="logout"]').addEventListener('click',logoutSeller);
 }
@@ -81,7 +81,7 @@ async function loadSellerDashboard(){
   if(!session.authenticated){showAuth('register');return;}
   currentSeller=session.seller;sellerCsrf=session.csrf;currentSellerView='overview';renderDashboardShell();await loadSellerView();
 }
-async function loadSellerView(){if(currentSellerView==='overview')return loadOverview();if(currentSellerView==='products')return loadProducts();if(currentSellerView==='orders')return loadOrders();return loadProfile();}
+async function loadSellerView(){if(currentSellerView==='overview')return loadOverview();if(currentSellerView==='products')return loadProducts();if(currentSellerView==='orders')return loadOrders();if(currentSellerView==='payouts')return loadPayouts();return loadProfile();}
 async function loadOverview(){
   const panel=document.getElementById('sellerPanel');if(!panel)return;
   panel.innerHTML='<div class="panel">Loading your seller overview…</div>';
@@ -158,6 +158,23 @@ async function loadOrders(){
     results.querySelectorAll('[data-order-save]').forEach(button=>button.addEventListener('click',async()=>{const id=Number(button.dataset.orderSave);const status=results.querySelector(`[data-order-status="${id}"]`)?.value;const trackingNumber=results.querySelector(`[data-order-tracking="${id}"]`)?.value||'';if(!status||status==='New'){showNotice('Choose a fulfilment status first.','error');return;}button.disabled=true;try{await sellerApi(`/api/seller/orders/${id}`,{method:'PATCH',headers:{'X-CSRF-Token':sellerCsrf},body:JSON.stringify({status,trackingNumber})});await loadOrders();showNotice('Order item status updated.');}catch(error){showNotice(error.message,'error');button.disabled=false;}}));
   };
   panel.querySelector('#sellerOrderSearch').addEventListener('input',draw);panel.querySelector('#sellerOrderStatus').addEventListener('change',draw);draw();
+}
+async function loadPayouts(){
+  const panel=document.getElementById('sellerPanel');if(!panel)return;
+  panel.innerHTML='<div class="panel">Loading payouts &amp; commission summary…</div>';
+  const r=await sellerApi('/api/seller/payouts');const s=r.summary||{};const list=r.payouts||[];
+  panel.innerHTML=`
+    <div class="seller-panel-title"><div><h3>Commission &amp; Payouts</h3><p>Platform commission rate: <strong>${Number(s.commissionRate||0)}%</strong></p></div></div>
+    <div class="seller-stats-grid" style="margin-bottom:16px">
+      <article class="seller-stat"><span>Gross Sales</span><strong>${money(s.grossSales||0)}</strong></article>
+      <article class="seller-stat"><span>Commission (${Number(s.commissionRate||0)}%)</span><strong>${money(s.commissionAmount||0)}</strong></article>
+      <article class="seller-stat"><span>Paid to You</span><strong>${money(s.paidTotal||0)}</strong></article>
+      <article class="seller-stat"><span>Available Balance</span><strong>${money(s.availableBalance||0)}</strong></article>
+    </div>
+    <div class="panel">
+      <h4>Payout History</h4>
+      ${list.length?`<div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>Date</th><th>Gross</th><th>Commission</th><th>Net Payout</th><th>Status</th><th>Reference</th></tr></thead><tbody>${list.map(p=>`<tr><td>${esc(new Date(p.created_at).toLocaleDateString('en-IN'))}</td><td>${money(p.gross_amount)}</td><td>${money(p.commission_amount)} (${Number(p.commission_rate)}%)</td><td><strong>${money(p.net_amount)}</strong></td><td><span class="seller-status status-${esc(p.status)}">${esc(p.status)}</span></td><td>${esc(p.reference_id||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No payouts recorded yet. Once the store admin settles a payout, it will appear here.</p>'}
+    </div>`;
 }
 function loadProfile(){const panel=document.getElementById('sellerPanel');if(!panel)return;panel.innerHTML=`<div class="seller-profile panel"><div class="eyebrow">SELLER PROFILE</div><h3>${esc(currentSeller.business_name)}</h3><dl><dt>Contact person</dt><dd>${esc(currentSeller.contact_name)}</dd><dt>Email</dt><dd>${esc(currentSeller.email)}</dd><dt>Mobile</dt><dd>${esc(currentSeller.phone)}</dd><dt>GSTIN</dt><dd>${esc(currentSeller.gstin||'Not provided')}</dd><dt>Business address</dt><dd>${esc(currentSeller.address||'Not provided')}</dd><dt>Account status</dt><dd><span class="seller-status status-approved">Approved</span></dd><dt>Member since</dt><dd>${currentSeller.created_at?new Date(currentSeller.created_at).toLocaleDateString('en-IN'):'—'}</dd></dl><p class="seller-help">To change your registered contact details, contact the store admin for now.</p></div>`;}
 async function logoutSeller(){try{await sellerApi('/api/seller/logout',{method:'POST'});}finally{showAuth('login','You have been logged out.');}}
