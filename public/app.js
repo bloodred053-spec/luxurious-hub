@@ -34,18 +34,39 @@ const ph={Watches:'ph-watch',Perfumes:'ph-perfume',Attar:'ph-attar','Mobile Acce
 
 const STORE_CATEGORIES=[
   {name:'Mobiles & Smartphones',icon:'📱',image:'',id:'mobiles-smartphones',kicker:'MOBILES',title:'Find your next phone.'},
-  {name:'Computers & Accessories',icon:'💻',image:'',id:'computers-accessories',kicker:'COMPUTING',title:'Work, create and play.'},
+  {name:'Laptops & Tablets',icon:'💻',image:'',id:'laptops-tablets',kicker:'LAPTOPS & TABLETS',title:'Power for work and study.'},
+  {name:'Computers & Accessories',icon:'🖥️',image:'',id:'computers-accessories',kicker:'COMPUTING',title:'Work, create and play.'},
   {name:'TVs & Home Entertainment',icon:'📺',image:'',id:'tv-home-entertainment',kicker:'ENTERTAINMENT',title:'Bring entertainment home.'},
+  {name:'Cameras & Photography',icon:'📷',image:'',id:'cameras-photography',kicker:'CAMERAS',title:'Capture every detail.'},
+  {name:'Smartwatches & Wearables',icon:'⌚',image:'',id:'smartwatches-wearables',kicker:'WEARABLES',title:'Track your everyday.'},
   {name:'Large Appliances',icon:'🧊',image:'',id:'large-appliances',kicker:'APPLIANCES',title:'Make home life easier.'},
+  {name:'Home Appliances',icon:'🔌',image:'',id:'home-appliances',kicker:'HOME APPLIANCES',title:'Smart helpers for your home.'},
+  {name:'Air Conditioners & Coolers',icon:'❄️',image:'',id:'ac-coolers',kicker:'COOLING',title:'Stay cool all season.'},
+  {name:'Refrigerators & Washing Machines',icon:'🧺',image:'',id:'fridges-washers',kicker:'LARGE APPLIANCES',title:'Built for daily life.'},
   {name:'Watches',icon:'⌚',image:'/assets/categories/watches.webp',id:'watches',kicker:'THE TIME EDIT',title:'Make every moment count.'},
   {name:'Perfumes',icon:'🌸',image:'/assets/categories/perfumes.webp',id:'perfumes',kicker:'THE FRAGRANCE EDIT',title:'Find your signature scent.'},
   {name:'Attar',icon:'🧴',image:'/assets/categories/attar.webp',id:'attar',kicker:'THE ATTAR EDIT',title:'Quiet, lasting, unforgettable.'},
   {name:'Clothing & Fashion',icon:'👕',image:'',id:'clothing-fashion',kicker:'FASHION',title:'Find your everyday style.'},
+  {name:"Men's Clothing",icon:'👔',image:'',id:'mens-clothing',kicker:"MEN'S FASHION",title:'Sharp everyday essentials.'},
+  {name:"Women's Clothing",icon:'👗',image:'',id:'womens-clothing',kicker:"WOMEN'S FASHION",title:'Styles for every occasion.'},
+  {name:'Kids & Baby Fashion',icon:'🧒',image:'',id:'kids-fashion',kicker:'KIDS FASHION',title:'Comfort for little ones.'},
   {name:'Shoes & Handbags',icon:'👟',image:'',id:'shoes-handbags',kicker:'FOOTWEAR & BAGS',title:'Step out in style.'},
+  {name:'Bags, Wallets & Luggage',icon:'👜',image:'',id:'bags-wallets',kicker:'BAGS & WALLETS',title:'Carry your world in style.'},
+  {name:'Jewellery',icon:'💍',image:'',id:'jewellery',kicker:'JEWELLERY',title:'Details that make a statement.'},
+  {name:'Sunglasses & Eyewear',icon:'🕶️',image:'',id:'sunglasses-eyewear',kicker:'EYEWEAR',title:'Frames that fit your look.'},
+  {name:'Beauty & Personal Care',icon:'💄',image:'',id:'beauty-personal-care',kicker:'BEAUTY',title:'Care for your everyday.'},
+  {name:'Luxury Beauty & Skincare',icon:'✨',image:'',id:'luxury-beauty',kicker:'LUXURY BEAUTY',title:'Glow with confidence.'},
+  {name:'Hair Care & Grooming',icon:'💇',image:'',id:'hair-grooming',kicker:'GROOMING',title:'Look your best daily.'},
+  {name:'Health & Household',icon:'🩺',image:'',id:'health-household',kicker:'HEALTH & WELLNESS',title:'Everyday wellness essentials.'},
+  {name:'Grocery & Gourmet Foods',icon:'🛒',image:'',id:'grocery-gourmet',kicker:'GROCERY',title:'Stock up on favourites.'},
   {name:'Home & Kitchen',icon:'🏠',image:'',id:'home-kitchen',kicker:'HOME',title:'Make every room yours.'},
   {name:'Kitchen & Dining',icon:'🍽️',image:'',id:'kitchen-dining',kicker:'KITCHEN',title:'Everyday cooking essentials.'},
-  {name:'Beauty & Personal Care',icon:'💄',image:'',id:'beauty-personal-care',kicker:'BEAUTY',title:'Care for your everyday.'},
-  {name:'Jewellery',icon:'💍',image:'',id:'jewellery',kicker:'JEWELLERY',title:'Details that make a statement.'},
+  {name:'Furniture',icon:'🛋️',image:'',id:'furniture',kicker:'FURNITURE',title:'Comfort for every space.'},
+  {name:'Home Decor & Lighting',icon:'💡',image:'',id:'home-decor',kicker:'HOME DECOR',title:'Brighten up your space.'},
+  {name:'Bedding & Bath',icon:'🛏️',image:'',id:'bedding-bath',kicker:'BEDDING & BATH',title:'Soft everyday comfort.'},
+  {name:'Home Improvement',icon:'🛠️',image:'',id:'home-improvement',kicker:'HOME IMPROVEMENT',title:'Upgrade your space.'},
+  {name:'Garden & Outdoors',icon:'🪴',image:'',id:'garden-outdoors',kicker:'OUTDOORS',title:'Bring your spaces to life.'},
+  {name:'Solar & Smart Home',icon:'🏡',image:'',id:'smart-home',kicker:'SMART HOME',title:'Smarter, greener living.'},
   {name:'Mobile Accessories',icon:'📱',image:'/assets/categories/mobile-accessories.webp',id:'mobile-accessories',kicker:'MOBILE ESSENTIALS',title:'Useful extras for your devices.'},
   {name:'TWS Earbuds',icon:'🎵',image:'/assets/categories/tws-earbuds.webp',id:'tws-earbuds',kicker:'TRUE WIRELESS',title:'Small size. Big sound.'},
   {name:'Wireless Neckband',icon:'🎧',image:'/assets/categories/wireless-neckband.webp',id:'wireless-neckband',kicker:'WIRELESS AUDIO',title:'Comfort for everyday listening.'},
@@ -58,17 +79,15 @@ const STORE_CATEGORIES=[
   {name:'Holders & Stands',icon:'📐',image:'/assets/categories/holders-stands.webp',id:'holders-stands',kicker:'USEFUL TECH',title:'Hands-free everyday convenience.'},
   {name:'Microphones',icon:'🎙️',image:'/assets/categories/microphones.webp',id:'microphones',kicker:'CREATOR AUDIO',title:'Make yourself heard.'},
   {name:'Fans',icon:'🌀',image:'/assets/categories/fans.webp',id:'fans',kicker:'EVERYDAY COMFORT',title:'A little comfort on the go.'},
-  {name:'Furniture',icon:'🛋️',image:'',id:'furniture',kicker:'FURNITURE',title:'Comfort for every space.'},
-  {name:'Home Improvement',icon:'🛠️',image:'',id:'home-improvement',kicker:'HOME IMPROVEMENT',title:'Upgrade your space.'},
-  {name:'Garden & Outdoors',icon:'🪴',image:'',id:'garden-outdoors',kicker:'OUTDOORS',title:'Bring your spaces to life.'},
-  {name:'Health & Household',icon:'🩺',image:'',id:'health-household',kicker:'HEALTH & WELLNESS',title:'Everyday wellness essentials.'},
-  {name:'Grocery & Gourmet Foods',icon:'🛒',image:'',id:'grocery-gourmet',kicker:'GROCERY',title:'Stock up on favourites.'},
   {name:'Sports & Fitness',icon:'🏋️',image:'',id:'sports-fitness',kicker:'FITNESS',title:'Move, train and perform.'},
   {name:'Toys & Games',icon:'🧸',image:'',id:'toys-games',kicker:'PLAY',title:'Make time for play.'},
   {name:'Baby Products',icon:'🍼',image:'',id:'baby-products',kicker:'BABY',title:'Little things for little ones.'},
   {name:'Books',icon:'📚',image:'',id:'books',kicker:'BOOKS',title:'Stories, learning and ideas.'},
   {name:'Office Products',icon:'🖇️',image:'',id:'office-products',kicker:'OFFICE',title:'Get work done.'},
+  {name:'Stationery & School Supplies',icon:'✏️',image:'',id:'stationery-school',kicker:'STATIONERY',title:'Supplies for study & work.'},
+  {name:'Software & Digital Tools',icon:'💿',image:'',id:'software-digital',kicker:'SOFTWARE',title:'Digital tools for productivity.'},
   {name:'Automotive',icon:'🚗',image:'',id:'automotive',kicker:'AUTO',title:'Essentials for every journey.'},
+  {name:'Car & Motorbike Accessories',icon:'🏍️',image:'',id:'car-bike-acc',kicker:'CAR & BIKE',title:'Upgrade your ride.'},
   {name:'Pet Supplies',icon:'🐾',image:'',id:'pet-supplies',kicker:'PETS',title:'Care for your companions.'},
   {name:'Musical Instruments',icon:'🎸',image:'',id:'musical-instruments',kicker:'MUSIC',title:'Make some music.'},
   {name:'Luggage & Travel',icon:'🧳',image:'',id:'luggage-travel',kicker:'TRAVEL',title:'Ready for the next trip.'},
@@ -122,11 +141,11 @@ function renderStoreNavigation(){const nav=document.querySelector('.navlinks');i
 const AMAZON_DEPARTMENT_TREE=[
   {
     id:'mobiles-computers',
-    label:'Mobiles, Computers',
+    label:'Mobiles, Computers & Laptops',
     icon:'📱',
     sections:[
-      {title:'Mobiles & Accessories',items:['Mobiles & Smartphones','Mobile Accessories','Power Banks','Charger','Data Cables','Holders & Stands']},
-      {title:'Computers & Audio',items:['Computers & Accessories','Microphones','Fans']}
+      {title:'Mobiles & Wearables',items:['Mobiles & Smartphones','Smartwatches & Wearables','Mobile Accessories','Power Banks','Charger','Data Cables','Holders & Stands']},
+      {title:'Computers, Laptops & Tablets',items:['Laptops & Tablets','Computers & Accessories','Software & Digital Tools','Microphones','Fans']}
     ]
   },
   {
@@ -134,35 +153,35 @@ const AMAZON_DEPARTMENT_TREE=[
     label:'TV, Appliances, Electronics',
     icon:'📺',
     sections:[
-      {title:'TV & Appliances',items:['TVs & Home Entertainment','Large Appliances']},
-      {title:'Personal Audio & Speakers',items:['Wireless Speakers','Headphone','TWS Earbuds','Wireless Neckband','Wired Earphones']}
+      {title:'TV, Cameras & Appliances',items:['TVs & Home Entertainment','Cameras & Photography','Large Appliances','Home Appliances','Air Conditioners & Coolers','Refrigerators & Washing Machines']},
+      {title:'Audio & Speakers',items:['TWS Earbuds','Wireless Neckband','Wireless Speakers','Headphone','Wired Earphones']}
     ]
   },
   {
     id:'fashion',
-    label:"Men's & Women's Fashion",
+    label:"Men's, Women's & Kids Fashion",
     icon:'👕',
     sections:[
-      {title:'Clothing & Footwear',items:['Clothing & Fashion','Shoes & Handbags']},
-      {title:'Watches & Accessories',items:['Watches','Jewellery']}
+      {title:'Clothing & Apparel',items:['Clothing & Fashion',"Men's Clothing","Women's Clothing",'Kids & Baby Fashion']},
+      {title:'Watches, Shoes & Accessories',items:['Watches','Shoes & Handbags','Bags, Wallets & Luggage','Jewellery','Sunglasses & Eyewear']}
     ]
   },
   {
     id:'beauty-fragrance',
-    label:'Beauty, Fragrances, Health',
+    label:'Beauty, Fragrances & Grocery',
     icon:'🌸',
     sections:[
-      {title:'Fragrances',items:['Perfumes','Attar']},
-      {title:'Personal Care & Grocery',items:['Beauty & Personal Care','Health & Household','Grocery & Gourmet Foods']}
+      {title:'Fragrances & Beauty',items:['Perfumes','Attar','Beauty & Personal Care','Luxury Beauty & Skincare','Hair Care & Grooming']},
+      {title:'Health & Grocery',items:['Health & Household','Grocery & Gourmet Foods']}
     ]
   },
   {
     id:'home-kitchen',
-    label:'Home, Kitchen, Pets',
+    label:'Home, Kitchen, Furniture & Pets',
     icon:'🏠',
     sections:[
-      {title:'Home & Kitchen',items:['Home & Kitchen','Kitchen & Dining','Furniture','Home Improvement','Garden & Outdoors']},
-      {title:'Pet Supplies',items:['Pet Supplies']}
+      {title:'Home & Kitchen',items:['Home & Kitchen','Kitchen & Dining','Furniture','Home Decor & Lighting','Bedding & Bath']},
+      {title:'Improvement, Outdoors & Pets',items:['Home Improvement','Garden & Outdoors','Solar & Smart Home','Pet Supplies']}
     ]
   },
   {
@@ -183,10 +202,10 @@ const AMAZON_DEPARTMENT_TREE=[
   },
   {
     id:'auto-industrial',
-    label:'Car, Motorbike, Industrial',
+    label:'Car, Motorbike, Office & Industrial',
     icon:'🚗',
     sections:[
-      {title:'Auto & Office',items:['Automotive','Industrial & Scientific','Office Products']}
+      {title:'Auto, Office & Business',items:['Automotive','Car & Motorbike Accessories','Office Products','Stationery & School Supplies','Industrial & Scientific']}
     ]
   },
   {
@@ -310,10 +329,14 @@ function pickCategoryThumb(catName){
 function renderAmazonQuadCards(){
   const root=document.getElementById('lhQuadSection');if(!root)return;
   const cards=[
-    {title:'Mobiles, computers & electronics',more:'See all mobiles',go:'Mobiles & Smartphones',items:['Mobiles & Smartphones','Computers & Accessories','TVs & Home Entertainment','Large Appliances']},
+    {title:'Mobiles, laptops & computers',more:'See all mobiles',go:'Mobiles & Smartphones',items:['Mobiles & Smartphones','Laptops & Tablets','Computers & Accessories','Smartwatches & Wearables']},
+    {title:'TVs, cameras & appliances',more:'Explore appliances',go:'Large Appliances',items:['TVs & Home Entertainment','Cameras & Photography','Air Conditioners & Coolers','Refrigerators & Washing Machines']},
     {title:'Watches, perfumes & attar',more:'Explore collection',go:'Watches',items:['Watches','Perfumes','Attar','Jewellery']},
     {title:'Audio & mobile accessories',more:'Shop accessories',go:'Mobile Accessories',items:['TWS Earbuds','Power Banks','Charger','Wireless Speakers']},
-    {title:'Fashion, home & everyday picks',more:'Browse all categories',go:'ALL',items:['Clothing & Fashion','Home & Kitchen','Beauty & Personal Care','Sports & Fitness']}
+    {title:'Fashion for men, women & kids',more:'Shop fashion',go:'Clothing & Fashion',items:["Men's Clothing","Women's Clothing",'Shoes & Handbags','Sunglasses & Eyewear']},
+    {title:'Home, kitchen & furniture',more:'Shop home',go:'Home & Kitchen',items:['Home & Kitchen','Kitchen & Dining','Furniture','Home Decor & Lighting']},
+    {title:'Beauty, grooming & grocery',more:'Shop beauty',go:'Beauty & Personal Care',items:['Luxury Beauty & Skincare','Hair Care & Grooming','Health & Household','Grocery & Gourmet Foods']},
+    {title:'Sports, auto, books & toys',more:'Browse all categories',go:'ALL',items:['Sports & Fitness','Car & Motorbike Accessories','Toys & Games','Books']}
   ];
   root.innerHTML=cards.map(c=>`
     <article class="lh-quad-card">
@@ -335,10 +358,11 @@ function renderAmazonQuadCards(){
 function renderQuickCategoryLinks(){
   const root=document.getElementById('lhQuickCategoryLinks');if(!root)return;
   const picks=[
-    'Mobiles & Smartphones','Computers & Accessories','TVs & Home Entertainment','Large Appliances',
-    'Watches','Perfumes','Attar','Clothing & Fashion','Home & Kitchen',
-    'Beauty & Personal Care','Mobile Accessories','TWS Earbuds','Wireless Speakers',
-    'Power Banks','Charger','Data Cables','Headphone','Sports & Fitness'
+    'Mobiles & Smartphones','Laptops & Tablets','Computers & Accessories','TVs & Home Entertainment',
+    'Smartwatches & Wearables','Cameras & Photography','Large Appliances','Home Appliances',
+    'Watches','Perfumes','Attar',"Men's Clothing","Women's Clothing",'Shoes & Handbags',
+    'Home & Kitchen','Furniture','Beauty & Personal Care','Grocery & Gourmet Foods',
+    'Mobile Accessories','TWS Earbuds','Wireless Speakers','Power Banks','Sports & Fitness','Toys & Games'
   ];
   root.innerHTML=picks.map(n=>{
     const x=findCategoryMeta(n);

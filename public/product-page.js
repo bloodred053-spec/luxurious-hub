@@ -6,6 +6,80 @@ const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const image=p=>p?.images?.large||p?.image_url||p?.image_variants?.large?.url||'';
 const stars=n=>{const x=Math.min(5,Math.max(0,Math.round(Number(n)||0)));return '★'.repeat(x)+'☆'.repeat(5-x);};
 
+function parseSpecs(p){
+  let specs=p?.specifications||{};
+  if(typeof specs==='string'){try{specs=JSON.parse(specs)}catch{specs={}}}
+  return (specs&&typeof specs==='object'&&!Array.isArray(specs))?specs:{};
+}
+
+function toList(val){
+  if(Array.isArray(val))return val.map(x=>String(x).trim()).filter(Boolean);
+  if(typeof val==='string')return val.split(/\r?\n|;/).map(x=>x.replace(/^[-•*]\s*/,'').trim()).filter(Boolean);
+  return [];
+}
+
+function buildSmartGuide(p,specs){
+  const off=Number(p.mrp)>Number(p.price)?Math.round((1-p.price/p.mrp)*100):0;
+  const saveAmt=Math.max(0,Number(p.mrp||0)-Number(p.price||0));
+  const customBenefits=toList(specs.benefits||specs.key_benefits||specs['Key Benefits']);
+  const customBox=toList(specs.whats_in_box||specs.in_the_box||specs['What\'s in the Box']||specs['In the Box']);
+  const warranty=String(specs.warranty||specs.Warranty||specs['Warranty Summary']||'').trim();
+  const brand=String(specs.brand||specs.Brand||p.seller_business_name||'Luxurious Hub').trim();
+
+  const benefits=customBenefits.length?customBenefits:[
+    off>0?`Direct value: Save ${money(saveAmt)} (${off}% off MRP) on this listing.`:'Transparent pricing with no hidden checkout surprises.',
+    Number(p.stock)>0?`Ready to ship: ${Number(p.stock)} unit(s) currently available in stock.`:'Currently out of stock — check back soon for restock.',
+    `Category essential: Curated under ${p.category||'our marketplace'} by ${brand}.`,
+    warranty?`Backed by warranty info: ${warranty}`:'Eligible for customer support and return request after delivery (per store policy).',
+    'Cash on Delivery (COD) supported on eligible orders across India.'
+  ];
+
+  const inBox=customBox.length?customBox:[
+    `1 × ${p.name}`,
+    warranty?`Warranty / documentation details (${warranty})`:'Standard protective packaging for safe delivery'
+  ];
+
+  const summary=`${p.name} is listed in ${p.category||'Luxurious Hub'} at ${money(p.price)}${off>0?` (${off}% off MRP ${money(p.mrp)})`:''}. ${Number(p.stock)>0?'It is currently in stock and ready for order.':'It is currently out of stock.'}`;
+
+  return {benefits,inBox,warranty,brand,summary,off,saveAmt};
+}
+
+function answerProductQuestion(q,p,specs,guide){
+  const s=String(q||'').toLowerCase().trim();
+  if(!s)return 'Apna sawal likhiye — jaise "box mein kya hai?", "benefits", "warranty", "COD", ya "delivery".';
+  if(/box|includ|inside|kya aayega|kya milega|saath|item/.test(s)){
+    return 'Is product ke saath aapko milega: '+guide.inBox.join(' · ')+'.';
+  }
+  if(/benefit|fayda|feature|highlight|kyun|why|good|accha/.test(s)){
+    return 'Key Benefits: '+guide.benefits.join(' • ');
+  }
+  if(/warrant|guarant|service/.test(s)){
+    return guide.warranty?`Warranty details: ${guide.warranty}.`:'Seller ne abhi alag warranty duration specify nahi ki hai. Delivery ke baad return window ke andar return request kar sakte hain.';
+  }
+  if(/cod|cash|pay|upi|online|card/.test(s)){
+    return 'Cash on Delivery (COD) eligible orders par available hai. Online payment option (Razorpay) checkout par tabhi dikhega jab store admin ne activate kiya ho.';
+  }
+  if(/deliver|ship|time|free|charge|pincode/.test(s)){
+    return '₹499 ya usse upar ke orders par delivery Free hai (warna configured shipping fee checkout par dikhegi). Final delivery status apne account ya Track Order mein dekh sakte hain.';
+  }
+  if(/price|mrp|cost|discount|off|offer|kitne|rate/.test(s)){
+    return `Price: ${money(p.price)}${guide.off>0?` (MRP ${money(p.mrp)}, aapki bachat ${money(guide.saveAmt)} — ${guide.off}% off)`:''}.`;
+  }
+  if(/stock|avail|left|qty|quantity/.test(s)){
+    return Number(p.stock)>0?`Haan, abhi ${Number(p.stock)} unit(s) stock mein available hain.`:'Abhi ye product out of stock hai.';
+  }
+  if(/return|refund|replace|exchange/.test(s)){
+    return 'Delivery ke baad configured return window ke andar apne Account → Orders se return request submit kar sakte hain.';
+  }
+  if(/seller|brand|who|sold|kiska/.test(s)){
+    return `Sold by: ${p.seller_business_name||'Luxurious Hub'} (Approved marketplace seller). Brand: ${guide.brand}.`;
+  }
+  const specEntries=Object.entries(specs).filter(([k])=>!['benefits','key_benefits','whats_in_box','in_the_box'].includes(k.toLowerCase()));
+  const hit=specEntries.find(([k,v])=>s.includes(k.toLowerCase())||String(v).toLowerCase().includes(s));
+  if(hit)return `${hit[0]}: ${typeof hit[1]==='object'?JSON.stringify(hit[1]):String(hit[1])}`;
+  return guide.summary+' '+ (specEntries.length?`Top details: ${specEntries.slice(0,3).map(([k,v])=>`${k}: ${String(v)}`).join(' · ')}.`:'');
+}
+
 function addCart(p,buy){
   let cart=[];try{cart=JSON.parse(localStorage.getItem('lh_cart')||'[]')}catch{}
   const qty=Math.max(1,Math.min(Number(p.stock)||1,Number(document.getElementById('productQty')?.value)||1));
@@ -105,8 +179,10 @@ function render(p){
   document.getElementById('crumbCategory').textContent=p.category||'Product';
   const pics=[...new Set([image(p),...Object.values(p.image_variants||{}).map(v=>v?.url)].filter(Boolean))];
   const seller=p.seller_business_name?`<a class="seller-link" href="/seller-store.html?id=${Number(p.public_seller_id)}">${esc(p.seller_business_name)} →</a>`:'<strong>Luxurious Hub</strong>';
-  let specs=p.specifications||{};if(typeof specs==='string'){try{specs=JSON.parse(specs)}catch{specs={}}}
-  const rows=Object.entries(specs).flatMap(([k,v])=>typeof v==='object'&&v!==null?Object.entries(v).map(([a,b])=>[k+' · '+a,String(b)]):[[k,String(v)]]);
+  const specs=parseSpecs(p);
+  const guide=buildSmartGuide(p,specs);
+  const rows=Object.entries(specs).filter(([k])=>!['benefits','key_benefits','whats_in_box','in_the_box'].includes(k.toLowerCase())).flatMap(([k,v])=>typeof v==='object'&&v!==null?Object.entries(v).map(([a,b])=>[k+' · '+a,String(b)]):[[k,String(v)]]);
+
   root.innerHTML=`
     <section class="product-page-grid">
       <div class="product-page-gallery">
@@ -125,18 +201,67 @@ function render(p){
         <div class="trust-notes"><span>✓ Secure checkout</span><span>✓ COD on eligible orders</span><span>✓ Customer support</span></div>
       </div>
     </section>
+
+    <section class="product-information" style="border:2px solid #18392b;background:#f7f7f2;margin-top:22px;padding:22px;border-radius:10px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <span style="background:#18392b;color:#d3ba7d;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.08em">✦ SMART PRODUCT GUIDE</span>
+        <h2 style="margin:0;font-size:22px;color:#18392b">Key Benefits, What's Inside &amp; Quick Help</h2>
+      </div>
+      <p style="margin:0 0 14px;color:#3d423e;line-height:1.6;font-size:14px">${esc(guide.summary)}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:16px">
+        <div style="background:#fff;border:1px solid #dedcd2;border-radius:8px;padding:14px">
+          <strong style="color:#18392b;display:block;margin-bottom:8px">✓ Key Benefits (Fayde)</strong>
+          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.65;color:#1f241f">
+            ${guide.benefits.map(b=>`<li>${esc(b)}</li>`).join('')}
+          </ul>
+        </div>
+        <div style="background:#fff;border:1px solid #dedcd2;border-radius:8px;padding:14px">
+          <strong style="color:#18392b;display:block;margin-bottom:8px">📦 What's Included (Box mein kya aayega)</strong>
+          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.65;color:#1f241f">
+            ${guide.inBox.map(b=>`<li>${esc(b)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+      <div style="background:#fff;border:1px solid #dedcd2;border-radius:8px;padding:14px">
+        <strong style="color:#18392b;display:block;margin-bottom:8px">💬 Ask about this product (Turant jawaab)</strong>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+          ${['Box mein kya aayega?','Key benefits kya hain?','Warranty & returns?','COD & delivery?','Price & discount?'].map(q=>`<button type="button" class="mini" style="flex:0 0 auto;border-color:#c7aa70" data-ask-pill="${esc(q)}">${esc(q)}</button>`).join('')}
+        </div>
+        <form id="askProductForm" style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="askProductInput" type="text" placeholder="Apna sawal likhein (e.g. warranty kitni hai, COD milega?)" style="flex:1;min-width:200px;padding:10px;border:1px solid #dedcd2;border-radius:6px">
+          <button type="submit" class="btn" style="padding:10px 18px">Ask</button>
+        </form>
+        <div id="askProductAnswer" style="margin-top:10px;font-size:13px;line-height:1.6;color:#1f241f"></div>
+      </div>
+    </section>
+
     <section class="product-information">
       <h2>Product details</h2>
       ${rows.length?`<table>${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`:'<p>Detailed specifications have not been provided for this product yet.</p>'}
       <h2 id="reviews" style="margin-top:28px">Ratings &amp; reviews</h2>
       <div id="productReviewsBox"><p class="muted">Loading reviews…</p></div>
     </section>`;
+
   root.querySelectorAll('[data-image]').forEach(btn=>btn.addEventListener('click',()=>{
     root.querySelector('#mainProductImage').src=pics[Number(btn.dataset.image)];
     root.querySelectorAll('[data-image]').forEach(b=>b.classList.toggle('active',b===btn));
   }));
   root.querySelector('#addCart')?.addEventListener('click',()=>addCart(p,false));
   root.querySelector('#buyNow')?.addEventListener('click',()=>addCart(p,true));
+
+  const ansBox=document.getElementById('askProductAnswer');
+  const askInput=document.getElementById('askProductInput');
+  const runAsk=(question)=>{
+    const reply=answerProductQuestion(question,p,specs,guide);
+    if(ansBox)ansBox.innerHTML=`<div style="background:#f3f1e9;border-left:3px solid #18392b;padding:10px 12px;border-radius:4px"><strong>Q:</strong> ${esc(question)}<br><strong>A:</strong> ${esc(reply)}</div>`;
+  };
+  root.querySelectorAll('[data-ask-pill]').forEach(btn=>btn.addEventListener('click',()=>{
+    const q=btn.dataset.askPill||'';if(askInput)askInput.value=q;runAsk(q);
+  }));
+  document.getElementById('askProductForm')?.addEventListener('submit',e=>{
+    e.preventDefault();runAsk(askInput?.value||'');
+  });
+
   loadReviews(p.id);
 }
 
