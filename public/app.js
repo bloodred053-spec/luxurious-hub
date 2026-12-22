@@ -404,7 +404,7 @@ function renderStoreCategorySections(){
     else document.querySelector('main')?.appendChild(wrapper);
   }
   wrapper.innerHTML='';
-  const extra=STORE_CATEGORIES.filter(c=>!used.has(c.name)&&state.products.some(p=>p.category===c.name&&p.active));
+  const extra=STORE_CATEGORIES.filter(c=>!used.has(c.name)&&state.products.filter(p=>p.category===c.name&&p.active).length>=4);
   for(const c of extra){
     const id='lhGrid-'+c.id;
     const section=document.createElement('section');
@@ -423,7 +423,12 @@ async function api(path,opt={}){const r=await fetch(path,{headers:{'content-type
 function save(){localStorage.setItem('lh_cart',JSON.stringify(state.cart));localStorage.setItem('lh_wish',JSON.stringify(state.wishlist));updateCounts()}
 function updateCounts(){const c=state.cart.reduce((s,x)=>s+Number(x.qty||0),0);const w=state.wishlist.length;const b=document.getElementById('bagCount')||document.getElementById('cartBadge');const wb=document.getElementById('wishCount')||document.getElementById('wishBadge');const mb=document.getElementById('mobileBagCount');if(b)b.textContent=c;if(wb)wb.textContent=w;if(mb)mb.textContent=c}
 function updateBadges(){updateCounts()}
-function placeholder(cat){return `<div class="placeholder ${ph[cat]||'ph-tech'}">${escapeHTML(cat||'Accessories')}</div>`}
+function placeholder(cat){
+  const meta=findCategoryMeta(cat||'Mobile Accessories');
+  const img=safeImageUrl(meta.image||'');
+  if(img)return `<div class="placeholder"><img class="lx-placeholder-img" src="${escapeHTML(img)}" alt="${escapeHTML(cat||'Product')}" loading="lazy"></div>`;
+  return `<div class="placeholder"><span class="lx-placeholder-icon" aria-hidden="true">${meta.icon||'🛍️'}</span><span>${escapeHTML(cat||'Luxurious Hub')}</span></div>`;
+}
 
 function card(p){
   const id=Number(p.id),price=Number(p.price)||0,mrp=Number(p.mrp)||0,stock=Math.max(0,Number(p.stock)||0);
@@ -467,16 +472,25 @@ function renderCategoryWithMore(category,target){
 
 function renderMarketplaceSections(){
   const active=state.products.filter(p=>p&&p.active);
-  const sorted=[...active].sort((a,b)=>Number(b.rating||0)-Number(a.rating||0));
-  const bestSection=document.getElementById('best-sellers');if(bestSection)bestSection.hidden=!active.length;
-  const newSection=document.getElementById('new-arrivals');if(newSection)newSection.hidden=!active.length;
-  const trendSection=document.getElementById('trending');if(trendSection)trendSection.hidden=!active.length;
-  render(sorted,'bestSellerGrid',4);
-  render([...active].reverse(),'newArrivalGrid',4);
-  render(sorted,'trendingGrid',4);
   const deals=active.filter(p=>Number(p.mrp)>Number(p.price)&&Number(p.mrp)>0).sort((a,b)=>(Number(b.mrp)-Number(b.price))-(Number(a.mrp)-Number(a.price)));
   const dealsSection=document.getElementById('deals');if(dealsSection)dealsSection.hidden=!deals.length;
   render(deals,'dealGrid',4);
+  const usedIds=new Set(deals.slice(0,4).map(p=>Number(p.id)));
+  const pickDistinct=(source,count=4)=>{
+    const fresh=source.filter(p=>!usedIds.has(Number(p.id)));
+    const list=(fresh.length>=count?fresh:[...fresh,...source.filter(p=>!fresh.includes(p))]).slice(0,count);
+    list.forEach(p=>usedIds.add(Number(p.id)));
+    return list;
+  };
+  const bestList=pickDistinct([...active].sort((a,b)=>Number(b.rating||0)-Number(a.rating||0)),4);
+  const bestSection=document.getElementById('best-sellers');if(bestSection)bestSection.hidden=!active.length;
+  render(bestList,'bestSellerGrid',4);
+  const newList=pickDistinct([...active].reverse(),4);
+  const newSection=document.getElementById('new-arrivals');if(newSection)newSection.hidden=!active.length;
+  render(newList,'newArrivalGrid',4);
+  const trendList=pickDistinct([...active].sort((a,b)=>(Number(b.stock||0)-Number(a.stock||0))),4);
+  const trendSection=document.getElementById('trending');if(trendSection)trendSection.hidden=!active.length;
+  render(trendList,'trendingGrid',4);
   const recSection=document.getElementById('recommended');if(recSection)recSection.hidden=!active.length;
   render(active,'recommendedGrid',8);
   const brands=[...new Set(active.map(p=>String(p.brand||p.brand_name||'').trim()).filter(Boolean))].sort();
@@ -505,7 +519,9 @@ function setPriceFilter(val,scroll=false){
   if(scroll)document.getElementById('featured')?.scrollIntoView({behavior:'smooth'});
 }
 
-function applyListingControls(){
+let listingLimit=12;
+function applyListingControls(keepLimit=false){
+  if(!keepLimit)listingLimit=12;
   const cat=document.getElementById('listingCategory')?.value||'ALL';
   const price=document.getElementById('listingPrice')?.value||'ALL';
   const sort=document.getElementById('listingSort')?.value||'featured';
@@ -518,7 +534,19 @@ function applyListingControls(){
   if(sort==='rating')list.sort((a,b)=>Number(b.rating||0)-Number(a.rating||0));
   const countEl=document.getElementById('listingCount');
   if(countEl)countEl.textContent=`${list.length} result${list.length===1?'':'s'}`;
-  render(list,'productGrid',40);
+  render(list,'productGrid',listingLimit);
+  const oldBtn=document.getElementById('productGridLoadMore');if(oldBtn)oldBtn.remove();
+  if(list.length>listingLimit){
+    const grid=document.getElementById('productGrid');
+    if(grid){
+      const btn=document.createElement('button');
+      btn.id='productGridLoadMore';btn.type='button';btn.className='btn alt';
+      btn.style.cssText='display:block;margin:20px auto 0;padding:10px 28px';
+      btn.textContent=`Show More Products (${list.length-listingLimit} more) →`;
+      btn.onclick=()=>{listingLimit+=12;applyListingControls(true);};
+      grid.insertAdjacentElement('afterend',btn);
+    }
+  }
 }
 function clearListingControls(){
   const cat=document.getElementById('listingCategory');if(cat)cat.value='ALL';

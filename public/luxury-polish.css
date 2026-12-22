@@ -1,0 +1,949 @@
+/* =====================================================================
+   LUXURIOUS HUB — Signature Editorial Marketplace Design System
+   Brand Palette: Deep Emerald (#18392b) · Rich Gold (#c7aa70 / #a78a53)
+                  Warm Cream (#f4f1ea) · Crisp White Cards (#ffffff)
+   Typography: Playfair Display (display headings) + Plus Jakarta Sans (UI)
+   ===================================================================== */
+
+:root {
+  --lx-emerald: #18392b;
+  --lx-emerald-mid: #214a38;
+  --lx-emerald-dark: #10261d;
+  --lx-gold: #c7aa70;
+  --lx-gold-deep: #a78a53;
+  --lx-gold-soft: #f5efe0;
+  --lx-cream: #f4f1ea;
+  --lx-ivory: #faf8f3;
+  --lx-white: #ffffff;
+  --lx-ink: #1a211d;
+  --lx-muted: #5c655f;
+  --lx-line: #e4dfd3;
+  --lx-burgundy: #8b2635;
+  --lx-shadow-sm: 0 2px 10px rgba(24, 57, 43, 0.05);
+  --lx-shadow-md: 0 8px 26px rgba(24, 57, 43, 0.09);
+  --lx-radius: 10px;
+}
+
+/* ---------- Base Typography & Surface ---------- */
+html, body {
+  background: var(--lx-cream) !important;
+  color: var(--lx-ink) !important;
+  font-family: "Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.lh-amazon-theme h1,
+body.lh-amazon-theme h2,
+body.lh-amazon-theme h3,
+body.admin-body h1,
+body.admin-body h2,
+body.seller-body h1,
+body.seller-body h2 {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif !important;
+  letter-spacing: -0.015em !important;
+  color: var(--lx-emerald) !important;
+}
+
+/* ---------- Header & Subnav (Pure Emerald + Gold) ---------- */
+header.amazon-header,
+.seller-header {
+  background: var(--lx-emerald) !important;
+  border-bottom: 1px solid rgba(199, 170, 112, 0.25) !important;
+  box-shadow: 0 4px 18px rgba(16, 38, 29, 0.18) !important;
+}
+
+.brand.amazon-brand .logo,
+.seller-header .brand .logo {
+  background: linear-gradient(135deg, #e0c892 0%, #b59454 100%) !important;
+  color: var(--lx-emerald-dark) !important;
+  font-family: "Playfair Display", Georgia, serif !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.brand.amazon-brand strong {
+  font-family: "Playfair Display", Georgia, serif !important;
+  font-size: 17px !important;
+  letter-spacing: 0.06em !important;
+  color: #fff !important;
+}
+
+.brand.amazon-brand span {
+  color: var(--lx-gold) !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+.market-search {
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  border: 1.5px solid rgba(199, 170, 112, 0.45) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14) !important;
+  height: 42px !important;
+}
+
+.market-search select {
+  background: #f5f2ea !important;
+  color: var(--lx-emerald) !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  padding: 0 10px !important;
+}
+
+.market-search .search input {
+  height: 42px !important;
+  font-size: 13.5px !important;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+}
+
+.market-search .search-submit {
+  background: linear-gradient(135deg, #d7be83, #b59454) !important;
+  color: var(--lx-emerald-dark) !important;
+  border: 0 !important;
+  width: 50px !important;
+  cursor: pointer;
+}
+
+.market-search .search-submit:hover {
+  background: linear-gradient(135deg, #e2cc98, #c7a461) !important;
+}
+
+.amazon-subnav {
+  background: var(--lx-emerald-mid) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+
+.amazon-subnav .navlinks {
+  gap: 4px !important;
+  padding: 4px 0 !important;
+}
+
+.amazon-subnav .navlinks a,
+.amazon-subnav .navlinks .nav-all {
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: #f3f0e6 !important;
+  padding: 6px 11px !important;
+  border-radius: 5px !important;
+  border: 1px solid transparent !important;
+  transition: all 0.15s ease !important;
+}
+
+.amazon-subnav .navlinks a:hover,
+.amazon-subnav .navlinks .nav-all:hover {
+  background: rgba(199, 170, 112, 0.18) !important;
+  border-color: rgba(199, 170, 112, 0.45) !important;
+  color: #fff !important;
+}
+
+.amazon-subnav .nav-sell-link {
+  color: var(--lx-gold) !important;
+  font-weight: 700 !important;
+}
+
+.cart-count-badge {
+  background: var(--lx-gold) !important;
+  color: var(--lx-emerald-dark) !important;
+  font-weight: 800 !important;
+}
+
+/* ---------- Luxury Hero Banner (Replaces loud rainbow blocks) ---------- */
+.lh-hero-band {
+  background: linear-gradient(125deg, #10261d 0%, #18392b 52%, #244f3c 100%) !important;
+  padding: 26px 0 36px !important;
+  border-bottom: 3px solid var(--lx-gold) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+.lh-hero-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 80% 35%, rgba(199, 170, 112, 0.16), transparent 52%);
+  pointer-events: none;
+}
+
+.lx-hero-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+
+.lx-hero-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--lx-gold);
+  background: rgba(199, 170, 112, 0.12);
+  border: 1px solid rgba(199, 170, 112, 0.35);
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
+
+.lx-hero-copy h1 {
+  font-family: "Playfair Display", Georgia, serif !important;
+  color: #ffffff !important;
+  font-size: clamp(30px, 3.8vw, 48px) !important;
+  line-height: 1.08 !important;
+  margin: 0 0 12px !important;
+  font-weight: 600 !important;
+}
+
+.lx-hero-copy h1 em {
+  color: var(--lx-gold) !important;
+  font-style: italic;
+}
+
+.lx-hero-copy p {
+  color: rgba(244, 241, 234, 0.86);
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 520px;
+  margin: 0 0 20px;
+}
+
+.lx-hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lx-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #dcc48a, #b59454);
+  color: var(--lx-emerald-dark);
+  font-weight: 700;
+  font-size: 13.5px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lx-btn-gold:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+}
+
+.lx-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  text-decoration: none;
+  border: 1px solid rgba(199, 170, 112, 0.55);
+  transition: background 0.15s ease;
+}
+
+.lx-btn-outline:hover {
+  background: rgba(199, 170, 112, 0.2);
+}
+
+.lx-hero-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 18px;
+  font-size: 12px;
+  color: rgba(244, 241, 234, 0.8);
+}
+
+.lx-hero-mosaic {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.lx-mosaic-card {
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-decoration: none;
+  color: var(--lx-emerald);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(199, 170, 112, 0.45);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lx-mosaic-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28);
+}
+
+.lx-mosaic-card img {
+  width: 100%;
+  height: 98px;
+  object-fit: contain;
+  display: block;
+}
+
+.lx-mosaic-card strong {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 6px;
+  color: var(--lx-emerald);
+}
+
+.lx-mosaic-card span {
+  font-size: 11px;
+  color: var(--lx-gold-deep);
+  font-weight: 600;
+}
+
+/* ---------- Main Content Shell & Tight Spacing ---------- */
+.amazon-content-shell {
+  max-width: 1420px !important;
+  padding: 16px 16px 32px !important;
+  display: grid !important;
+  gap: 16px !important;
+}
+
+.lh-card-surface,
+section.lh-card-surface {
+  background: var(--lx-white) !important;
+  border: 1px solid var(--lx-line) !important;
+  border-radius: var(--lx-radius) !important;
+  padding: 18px 20px !important;
+  box-shadow: var(--lx-shadow-sm) !important;
+  margin: 0 !important;
+}
+
+/* ---------- Price Deal Tiles ---------- */
+.lh-deal-tiles {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  margin: 0 !important;
+}
+
+.lh-deal-tile {
+  background: #fff !important;
+  border: 1px solid var(--lx-line) !important;
+  border-top: 3px solid var(--lx-emerald) !important;
+  border-radius: var(--lx-radius) !important;
+  padding: 14px 16px !important;
+  text-align: left !important;
+  box-shadow: var(--lx-shadow-sm) !important;
+  transition: all 0.16s ease !important;
+}
+
+.lh-deal-tile:hover {
+  border-top-color: var(--lx-gold) !important;
+  transform: translateY(-2px);
+  box-shadow: var(--lx-shadow-md) !important;
+}
+
+.lh-deal-tile-tag {
+  color: var(--lx-burgundy) !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.12em !important;
+}
+
+.lh-deal-tile strong {
+  font-family: "Playfair Display", Georgia, serif !important;
+  font-size: 19px !important;
+  color: var(--lx-emerald) !important;
+  display: block;
+  margin: 3px 0;
+}
+
+.lh-deal-tile span:last-child {
+  font-size: 12px !important;
+  color: var(--lx-muted) !important;
+  font-weight: 600 !important;
+}
+
+/* ---------- Quad Cards (Clean 4-column, NO giant grey emoji boxes) ---------- */
+.lh-quad-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  margin: 0 !important;
+}
+
+.lh-quad-card {
+  background: #fff !important;
+  border: 1px solid var(--lx-line) !important;
+  border-radius: var(--lx-radius) !important;
+  padding: 16px !important;
+  box-shadow: var(--lx-shadow-sm) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.lh-quad-card h2 {
+  font-family: "Playfair Display", Georgia, serif !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  margin: 0 0 12px !important;
+  color: var(--lx-emerald) !important;
+}
+
+.lh-quad-items {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  flex: 1;
+}
+
+.lh-quad-item {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  text-align: left !important;
+  cursor: pointer;
+}
+
+.lh-quad-thumb {
+  background: var(--lx-ivory) !important;
+  border: 1px solid #ede8dc !important;
+  border-radius: 8px !important;
+  height: 92px !important;
+  display: grid !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  padding: 6px !important;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.lh-quad-item:hover .lh-quad-thumb {
+  border-color: var(--lx-gold) !important;
+  transform: translateY(-1px);
+}
+
+.lh-quad-thumb img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+
+.lh-quad-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #18392b, #2b5a45);
+  color: #e2cb92;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  box-shadow: 0 4px 10px rgba(24, 57, 43, 0.16);
+}
+
+.lh-quad-item > span {
+  display: block;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--lx-ink) !important;
+  margin-top: 5px !important;
+  line-height: 1.25 !important;
+}
+
+.lh-quad-more {
+  margin-top: 12px !important;
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: var(--lx-emerald) !important;
+  text-align: left !important;
+  cursor: pointer;
+}
+
+.lh-quad-more:hover {
+  color: var(--lx-gold-deep) !important;
+}
+
+/* ---------- Quick Category Tiles (Tight Horizontal-Friendly Grid) ---------- */
+.lh-quick-category-links {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.lh-quick-category {
+  background: var(--lx-ivory) !important;
+  border: 1px solid var(--lx-line) !important;
+  border-radius: 10px !important;
+  padding: 12px 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  text-align: center !important;
+  transition: all 0.15s ease !important;
+}
+
+.lh-quick-category:hover {
+  background: #fff !important;
+  border-color: var(--lx-gold) !important;
+  box-shadow: var(--lx-shadow-md) !important;
+  transform: translateY(-2px);
+}
+
+.lh-quick-thumb {
+  width: 62px !important;
+  height: 62px !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  border: 1px solid #e7e1d4 !important;
+  display: grid !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  padding: 5px !important;
+}
+
+.lh-quick-thumb img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+
+.lh-quick-emoji {
+  font-size: 24px !important;
+}
+
+.lh-quick-category strong {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--lx-ink) !important;
+  line-height: 1.25 !important;
+}
+
+.lh-quick-category b {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: var(--lx-gold-deep) !important;
+}
+
+/* ---------- Section Headings ---------- */
+.section-head {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-end !important;
+  margin-bottom: 14px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid var(--lx-line) !important;
+}
+
+.section-head .eyebrow {
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.16em !important;
+  color: var(--lx-gold-deep) !important;
+  margin-bottom: 2px !important;
+}
+
+.section-head h2 {
+  font-family: "Playfair Display", Georgia, serif !important;
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  color: var(--lx-emerald) !important;
+  margin: 0 !important;
+}
+
+.section-head .link {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: var(--lx-emerald) !important;
+  background: none !important;
+  border: 0 !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.section-head .link:hover {
+  color: var(--lx-gold-deep) !important;
+}
+
+/* ---------- Product Cards (Crisp, Luxury, Balanced — NO magenta boxes!) ---------- */
+.lh-home-panels {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 16px !important;
+}
+
+.grid,
+.lh-home-panels .grid,
+.catalog-results > .grid,
+#recommendedGrid,
+.marketplace-row > .grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+
+article.product {
+  background: #fff !important;
+  border: 1px solid var(--lx-line) !important;
+  border-radius: 10px !important;
+  padding: 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
+  cursor: pointer;
+}
+
+article.product:hover {
+  transform: translateY(-2px);
+  border-color: var(--lx-gold) !important;
+  box-shadow: var(--lx-shadow-md) !important;
+}
+
+.product-media,
+.lh-home-panels .product-media,
+.catalog-results .product-media {
+  height: 205px !important;
+  background: var(--lx-ivory) !important;
+  border-radius: 8px !important;
+  padding: 10px !important;
+  display: grid !important;
+  place-items: center !important;
+  position: relative !important;
+  overflow: hidden !important;
+  border: 1px solid #f0ece2 !important;
+}
+
+.product-media img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  transition: transform 0.25s ease;
+}
+
+article.product:hover .product-media img {
+  transform: scale(1.04);
+}
+
+/* Kill ugly neon magenta / muddy brown placeholders globally */
+.placeholder,
+.placeholder.ph-tech,
+.placeholder.ph-attar,
+.placeholder.ph-perfume,
+.placeholder.ph-watch {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 6px !important;
+  background: linear-gradient(145deg, #faf8f3 0%, #efe9da 100%) !important;
+  color: var(--lx-emerald) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+  padding: 12px !important;
+}
+
+.lx-placeholder-img {
+  width: 78% !important;
+  height: 78% !important;
+  object-fit: contain !important;
+  opacity: 0.92;
+}
+
+.lx-placeholder-icon {
+  font-size: 38px;
+  line-height: 1;
+}
+
+.product .badge {
+  background: var(--lx-burgundy) !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  padding: 4px 8px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  top: 8px !important;
+  left: 8px !important;
+}
+
+.product .heart {
+  background: #fff !important;
+  border: 1px solid var(--lx-line) !important;
+  color: var(--lx-emerald) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+  font-size: 15px !important;
+}
+
+.product .meta {
+  padding-top: 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+}
+
+.product .meta .muted {
+  font-size: 11px !important;
+  color: var(--lx-muted) !important;
+  font-weight: 500 !important;
+}
+
+.product .meta .name {
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  color: var(--lx-ink) !important;
+  margin: 4px 0 6px !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 38px !important;
+}
+
+.product .product-rating {
+  font-size: 11.5px !important;
+  color: var(--lx-gold-deep) !important;
+  font-weight: 600 !important;
+}
+
+.product .prices {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 7px !important;
+  margin: 6px 0 4px !important;
+  flex-wrap: wrap;
+}
+
+.product .price {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: var(--lx-emerald) !important;
+}
+
+.product .mrp {
+  font-size: 12px !important;
+  color: #88908a !important;
+}
+
+.product .off {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: var(--lx-burgundy) !important;
+}
+
+.product .seller-by {
+  font-size: 11px !important;
+  color: var(--lx-muted) !important;
+  margin-bottom: 8px !important;
+  text-decoration: none;
+}
+
+.product .mini-actions {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 7px !important;
+  margin-top: auto !important;
+}
+
+.product .mini-actions .mini {
+  border-radius: 7px !important;
+  padding: 9px 6px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  border: 1px solid var(--lx-emerald) !important;
+  background: var(--lx-emerald) !important;
+  color: #fff !important;
+  transition: all 0.15s ease !important;
+}
+
+.product .mini-actions .mini:hover {
+  background: var(--lx-emerald-mid) !important;
+}
+
+.product .mini-actions .mini:last-child {
+  background: linear-gradient(135deg, #dcc48a, #b59454) !important;
+  border-color: #b59454 !important;
+  color: var(--lx-emerald-dark) !important;
+}
+
+.product .mini-actions .mini:last-child:hover {
+  background: linear-gradient(135deg, #e5d19d, #c7a461) !important;
+}
+
+/* Primary Buttons Across Site */
+.btn {
+  background: var(--lx-emerald) !important;
+  border-color: var(--lx-emerald) !important;
+  color: #fff !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+  padding: 11px 18px !important;
+}
+
+.btn:hover {
+  background: var(--lx-emerald-mid) !important;
+}
+
+.btn.alt {
+  background: #fff !important;
+  color: var(--lx-emerald) !important;
+  border: 1.5px solid var(--lx-emerald) !important;
+}
+
+.btn.alt:hover {
+  background: var(--lx-gold-soft) !important;
+}
+
+.lh-yellow-pill {
+  background: linear-gradient(135deg, #dcc48a, #b59454) !important;
+  color: var(--lx-emerald-dark) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  padding: 10px 36px !important;
+}
+
+/* Footer */
+.lh-back-to-top {
+  background: var(--lx-emerald-mid) !important;
+  color: #fff !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+}
+
+.amazon-footer {
+  background: var(--lx-emerald) !important;
+}
+
+.amazon-footer-legal {
+  background: var(--lx-emerald-dark) !important;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1080px) {
+  .lx-hero-showcase { grid-template-columns: 1fr; }
+  .lx-hero-mosaic { grid-template-columns: repeat(4, 1fr); }
+  .lh-deal-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .lh-quad-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .lh-quick-category-links { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+
+@media (max-width: 720px) {
+  .lh-hero-band { padding: 18px 0 24px !important; }
+  .lx-hero-mosaic { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .lx-mosaic-card img { height: 74px; }
+  .lh-deal-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .lh-quad-grid { grid-template-columns: 1fr !important; }
+  .lh-quick-category-links { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .grid,
+  .lh-home-panels .grid,
+  .catalog-results > .grid,
+  #recommendedGrid,
+  .marketplace-row > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .product-media,
+  .lh-home-panels .product-media,
+  .catalog-results .product-media { height: 150px !important; }
+  .product .mini-actions { grid-template-columns: 1fr !important; }
+}
+
+/* ---------- High-Specificity Contrast & Layout Fixes ---------- */
+body.lh-amazon-theme .lx-hero-copy h1,
+.lh-hero-band .lx-hero-copy h1 {
+  color: #ffffff !important;
+}
+body.lh-amazon-theme .lx-hero-copy h1 em,
+.lh-hero-band .lx-hero-copy h1 em {
+  color: #e0c892 !important;
+}
+
+body.lh-amazon-theme .amazon-footer h3,
+.amazon-footer-grid h3 {
+  color: #e0c892 !important;
+  font-family: "Playfair Display", Georgia, serif !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  margin-bottom: 10px !important;
+}
+.amazon-footer-grid a {
+  color: rgba(244, 241, 234, 0.88) !important;
+}
+.amazon-footer-grid a:hover {
+  color: #e0c892 !important;
+}
+
+.lh-deal-tile-tag {
+  display: inline-block !important;
+  background: #f5efe0 !important;
+  color: #18392b !important;
+  border: 1px solid #dfd3b5 !important;
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em !important;
+  margin-bottom: 6px !important;
+}
+
+.market-search select {
+  width: auto !important;
+  min-width: 78px !important;
+  max-width: 150px !important;
+  padding: 0 24px 0 12px !important;
+  text-align: left !important;
+}
+.market-search .search input {
+  text-align: left !important;
+  padding: 0 14px !important;
+}
+
+.amazon-subnav .navlinks a,
+.amazon-subnav .navlinks .nav-all {
+  font-size: 12px !important;
+  padding: 5px 8.5px !important;
+  white-space: nowrap !important;
+}
+
+.product-page-main .product-information {
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+.product-page-main .product-information table {
+  width: 100% !important;
+}
+
+.lh-quad-thumb .lh-quad-badge {
+  width: 52px !important;
+  height: 52px !important;
+  font-size: 24px !important;
+  border-radius: 14px !important;
+}
+

@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Luxurious Hub | Shop Mobiles, Electronics, Fashion, Home, Beauty &amp; More</title>
   <meta name="description" content="Shop mobiles, electronics, fashion, beauty, home, kitchen, watches, perfumes, attar and more at Luxurious Hub.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318392b'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='28' fill='%23e0c892'%3ELH%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/marketplace.css">
+  <link rel="stylesheet" href="/luxury-polish.css">
 </head>
 <body class="lh-amazon-theme">
   <header class="header amazon-header" id="top">
@@ -115,37 +120,43 @@
 
     <section class="lh-hero-band" aria-label="Featured shopping campaigns">
       <div class="shell">
-        <div class="lh-campaign-strip">
-          <a class="lh-campaign-card campaign-teal" href="#deals">
-            <span class="campaign-pill">TOP OFFERS</span>
-            <strong>Deals under ₹499</strong>
-            <span>Save across everyday essentials &amp; tech</span>
-            <b>Shop deals →</b>
-          </a>
-          <a class="lh-campaign-card campaign-blue" href="#accessories">
-            <span class="campaign-pill">AUDIO &amp; TECH</span>
-            <strong>Gadgets &amp; accessories</strong>
-            <span>Speakers, earbuds, chargers &amp; more</span>
-            <b>Explore tech →</b>
-          </a>
-          <a class="lh-campaign-card campaign-sand" href="#watches">
-            <span class="campaign-pill">THE TIME EDIT</span>
-            <strong>Watches starting fresh</strong>
-            <span>Styles for work, casual &amp; occasions</span>
-            <b>Shop watches →</b>
-          </a>
-          <a class="lh-campaign-card campaign-emerald" href="#perfumes">
-            <span class="campaign-pill">FRAGRANCES</span>
-            <strong>Perfumes &amp; attars</strong>
-            <span>Find your everyday signature scent</span>
-            <b>Discover now →</b>
-          </a>
-          <a class="lh-campaign-card campaign-rose" href="#featured" onclick="showCategory('Clothing &amp; Fashion');return false">
-            <span class="campaign-pill">ALL CATEGORIES</span>
-            <strong>Fashion, home &amp; more</strong>
-            <span>Mobiles, kitchen, beauty, sports &amp; toys</span>
-            <b>Browse all →</b>
-          </a>
+        <div class="lx-hero-showcase">
+          <div class="lx-hero-copy">
+            <span class="lx-hero-eyebrow">✦ Luxurious Hub · India's Curated Marketplace</span>
+            <h1>Everything you need,<br>styled with <em>quiet luxury.</em></h1>
+            <p>Shop Mobiles, Laptops, Electronics, Watches, Perfumes, Attar, Fashion &amp; Home essentials — verified sellers, transparent pricing, and Cash on Delivery across India.</p>
+            <div class="lx-hero-ctas">
+              <a class="lx-btn-gold" href="#deals">Explore Today's Deals →</a>
+              <a class="lx-btn-outline" href="#featured" onclick="showCategory('Mobiles &amp; Smartphones');return false">Mobiles &amp; Tech</a>
+            </div>
+            <div class="lx-hero-trust">
+              <span>✓ COD on eligible orders</span>
+              <span>✓ Free delivery over ₹499</span>
+              <span>✓ Verified marketplace sellers</span>
+            </div>
+          </div>
+          <div class="lx-hero-mosaic">
+            <a class="lx-mosaic-card" href="#watches">
+              <img src="/assets/categories/watches.webp" alt="Watches">
+              <strong>Watches</strong>
+              <span>The Time Edit →</span>
+            </a>
+            <a class="lx-mosaic-card" href="#perfumes">
+              <img src="/assets/categories/perfumes.webp" alt="Perfumes">
+              <strong>Perfumes</strong>
+              <span>Signature Scents →</span>
+            </a>
+            <a class="lx-mosaic-card" href="#featured" onclick="showCategory('TWS Earbuds');return false">
+              <img src="/assets/categories/tws-earbuds.webp" alt="TWS Earbuds">
+              <strong>TWS Earbuds</strong>
+              <span>Wireless Audio →</span>
+            </a>
+            <a class="lx-mosaic-card" href="#featured" onclick="showCategory('Wireless Speakers');return false">
+              <img src="/assets/categories/wireless-speakers.webp" alt="Wireless Speakers">
+              <strong>Speakers</strong>
+              <span>Explore Audio →</span>
+            </a>
+          </div>
         </div>
       </div>
     </section>
