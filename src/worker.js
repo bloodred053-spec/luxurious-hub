@@ -19,7 +19,15 @@ async function customerSession(request,env){const token=readCookie(request,'lh_c
 async function requireCustomer(request,env){const session=await customerSession(request,env);if(!session)return {response:bad('Customer login required.',401)};const csrf=request.headers.get('X-CSRF-Token');if(['POST','PUT','PATCH','DELETE'].includes(request.method)&&csrf!==session.csrf_token)return {response:bad('Invalid CSRF token',403)};return {session};}
 async function sellerSession(request,env){const token=readCookie(request,'lh_seller_session');if(!token)return null;const tokenHash=await sha256(token);return await env.DB.prepare(`SELECT s.id,s.business_name,s.contact_name,s.email,s.phone,s.gstin,s.address,s.status,s.status_note,s.created_at,ss.token_hash AS session_token_hash,ss.csrf_token,ss.expires_at AS session_expires_at FROM seller_sessions ss JOIN sellers s ON s.id=ss.seller_id WHERE ss.token_hash=? AND ss.expires_at>? AND s.status='approved'`).bind(tokenHash,now()).first();}
 async function requireSeller(request,env){const session=await sellerSession(request,env);if(!session)return {response:bad('Seller login required. Your application must be approved before using the dashboard.',401)};const csrf=request.headers.get('X-CSRF-Token');if(['POST','PUT','PATCH','DELETE'].includes(request.method)&&csrf!==session.csrf_token)return {response:bad('Invalid CSRF token',403)};return {session};}
-const SELLER_CATEGORIES=['Watches','Perfumes','Attar','Wireless Speakers','Wireless Neckband','Wired Earphones','TWS Earbuds','Power Banks','Mobile Accessories','Microphones','Holders & Stands','Headphone','Fans','Data Cables','Charger','Mobiles & Smartphones','Computers & Accessories','TVs & Home Entertainment','Large Appliances','Home & Kitchen','Kitchen & Dining','Furniture','Home Improvement','Garden & Outdoors','Clothing & Fashion','Shoes & Handbags','Jewellery','Beauty & Personal Care','Health & Household','Grocery & Gourmet Foods','Books','Office Products','Toys & Games','Baby Products','Sports & Fitness','Automotive','Pet Supplies','Musical Instruments','Luggage & Travel','Industrial & Scientific','Video Games & Consoles','Movies & Music','Gift Cards & Gifts'];
+const SELLER_CATEGORIES=[
+  'Mobiles & Smartphones','Laptops & Tablets','Computers & Accessories','TVs & Home Entertainment','Cameras & Photography','Smartwatches & Wearables','Large Appliances','Home Appliances','Air Conditioners & Coolers','Refrigerators & Washing Machines',
+  'Watches','Perfumes','Attar',
+  'Clothing & Fashion',"Men's Clothing","Women's Clothing",'Kids & Baby Fashion','Shoes & Handbags','Bags, Wallets & Luggage','Jewellery','Sunglasses & Eyewear',
+  'Beauty & Personal Care','Luxury Beauty & Skincare','Hair Care & Grooming','Health & Household','Grocery & Gourmet Foods',
+  'Home & Kitchen','Kitchen & Dining','Furniture','Home Decor & Lighting','Bedding & Bath','Home Improvement','Garden & Outdoors','Solar & Smart Home',
+  'Mobile Accessories','TWS Earbuds','Wireless Neckband','Wireless Speakers','Headphone','Wired Earphones','Power Banks','Charger','Data Cables','Holders & Stands','Microphones','Fans',
+  'Sports & Fitness','Toys & Games','Baby Products','Books','Office Products','Stationery & School Supplies','Software & Digital Tools','Automotive','Car & Motorbike Accessories','Pet Supplies','Musical Instruments','Luggage & Travel','Industrial & Scientific','Video Games & Consoles','Movies & Music','Gift Cards & Gifts'
+];
 function sellerProductFields(d){const name=text(d?.name).trim().slice(0,160);const category=text(d?.category).trim();const price=Number(d?.price);const mrp=Number(d?.mrp);const stock=Number(d?.stock);const description=text(d?.description).trim().slice(0,5000);let specifications={};try{const input=d?.specifications;if(typeof input==='string'&&input.trim())specifications=JSON.parse(input);else if(input&&typeof input==='object'&&!Array.isArray(input))specifications=input;}catch{return {error:'Specifications must be valid JSON.'};}if(!specifications||typeof specifications!=='object'||Array.isArray(specifications))return {error:'Specifications must be a JSON object.'};if(!name)return {error:'Product name is required.'};if(!SELLER_CATEGORIES.includes(category))return {error:'Choose a supported product category.'};if(!Number.isFinite(price)||price<1||!Number.isFinite(mrp)||mrp<price)return {error:'Enter a valid price and MRP (MRP must be at least the selling price).'};if(!Number.isInteger(stock)||stock<0||stock>1000000)return {error:'Stock must be a whole number from 0 to 1,000,000.'};if(JSON.stringify(specifications).length>10000)return {error:'Specifications are too long.'};return {name,category,price:Math.round(price),mrp:Math.round(mrp),stock,description,specifications};}
 async function bodyJSON(request){try{return await request.json()}catch{return null}}
 async function rateLimited(request,env,scope,limit=8,windowSeconds=900){
@@ -98,17 +106,115 @@ async function withHeaders(response){const h=new Headers(response.headers);h.set
 export default {async fetch(request,env){const url=new URL(request.url);try{
   if(url.pathname.startsWith('/api/')){
     if(request.method==='GET'&&url.pathname==='/api/config'){const s=await getSettings(env);return json({storeName:s.store_name||'LUXURIOUS HUB',tagline:s.tagline||'THE EVERYDAY EDIT',whatsapp:s.whatsapp||'',codEnabled:s.cod_enabled!=='0',onlinePaymentEnabled:Boolean(env.RAZORPAY_KEY_ID&&env.RAZORPAY_KEY_SECRET)})}
+    if(request.method==='GET'&&url.pathname==='/api/categories')return json({categories:SELLER_CATEGORIES});
     if(request.method==='GET'&&url.pathname==='/api/products')return json({products:await listProducts(env,url,false)});
     if(request.method==='GET'&&/^\/api\/stores\/\d+$/.test(url.pathname)){const sellerId=Number(url.pathname.split('/').pop());const seller=await env.DB.prepare("SELECT id,business_name,contact_name,address,created_at FROM sellers WHERE id=? AND status='approved'").bind(sellerId).first();if(!seller)return bad('Store not found',404);const {results=[]}=await env.DB.prepare("SELECT * FROM products WHERE seller_id=? AND active=1 AND approval_status='approved' ORDER BY created_at DESC").bind(sellerId).all();return json({store:{id:Number(seller.id),business_name:seller.business_name,address:seller.address,created_at:seller.created_at},products:await attachImageVariants(env,results)}); }
-    if(request.method==='GET'&&url.pathname.startsWith('/api/products/')){const identifier=decodeURIComponent(url.pathname.split('/').pop());const p=/^\d+$/.test(identifier)?await env.DB.prepare("SELECT * FROM products WHERE id=? AND active=1 AND (seller_id IS NULL OR approval_status='approved')").bind(Number(identifier)).first():await env.DB.prepare("SELECT * FROM products WHERE slug=? AND active=1 AND (seller_id IS NULL OR approval_status='approved')").bind(identifier).first();if(!p)return bad('Product not found',404);return json({product:(await attachImageVariants(env,[p]))[0]});}
+    if(request.method==='GET'&&/^\/api\/products\/[^/]+\/reviews$/.test(url.pathname)){
+      const pid=Number(url.pathname.split('/')[3]);
+      if(!Number.isSafeInteger(pid)||pid<1)return bad('Invalid product ID',400);
+      try{
+        const {results=[]}=await env.DB.prepare('SELECT id,customer_name,rating,title,comment,verified_purchase,created_at FROM product_reviews WHERE product_id=? ORDER BY created_at DESC LIMIT 100').bind(pid).all();
+        const counts={1:0,2:0,3:0,4:0,5:0};
+        let sum=0;for(const r of results){const rt=Math.min(5,Math.max(1,Number(r.rating)||0));counts[rt]++;sum+=rt;}
+        const avg=results.length?Math.round((sum/results.length)*10)/10:0;
+        return json({reviews:results.map(r=>({...r,rating:Number(r.rating),verified_purchase:Boolean(r.verified_purchase)})),summary:{average:avg,count:results.length,breakdown:counts}});
+      }catch(e){
+        if(/no such table: product_reviews/i.test(e?.message||''))return json({reviews:[],summary:{average:0,count:0,breakdown:{1:0,2:0,3:0,4:0,5:0}}});
+        throw e;
+      }
+    }
+    if(request.method==='POST'&&/^\/api\/products\/[^/]+\/reviews$/.test(url.pathname)){
+      const a=await requireCustomer(request,env);if(a.response)return a.response;
+      const pid=Number(url.pathname.split('/')[3]);
+      if(!Number.isSafeInteger(pid)||pid<1)return bad('Invalid product ID',400);
+      const product=await env.DB.prepare('SELECT id FROM products WHERE id=? AND active=1').bind(pid).first();
+      if(!product)return bad('Product not found',404);
+      const d=await bodyJSON(request)||{};
+      const rating=Math.round(Number(d.rating));
+      const title=text(d.title).trim().slice(0,120);
+      const comment=text(d.comment).trim().slice(0,1500);
+      if(!Number.isInteger(rating)||rating<1||rating>5)return bad('Please choose a rating between 1 and 5 stars.');
+      if(!comment)return bad('Please write a short review comment.');
+      const bought=await env.DB.prepare('SELECT oi.id FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.customer_id=? AND oi.product_id=? LIMIT 1').bind(a.session.id,pid).first();
+      const verified=bought?1:0;
+      await env.DB.prepare('INSERT INTO product_reviews(product_id,customer_id,customer_name,rating,title,comment,verified_purchase,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(product_id,customer_id) DO UPDATE SET customer_name=excluded.customer_name,rating=excluded.rating,title=excluded.title,comment=excluded.comment,verified_purchase=excluded.verified_purchase,updated_at=excluded.updated_at').bind(pid,a.session.id,a.session.name,rating,title,comment,verified,now(),now()).run();
+      const stats=await env.DB.prepare('SELECT AVG(rating) AS avg_rating FROM product_reviews WHERE product_id=?').bind(pid).first();
+      await env.DB.prepare('UPDATE products SET rating=?,updated_at=? WHERE id=?').bind(Math.round(Number(stats?.avg_rating||0)*10)/10,now(),pid).run();
+      return json({ok:true,verifiedPurchase:Boolean(verified),averageRating:Math.round(Number(stats?.avg_rating||0)*10)/10},201);
+    }
+    if(request.method==='GET'&&url.pathname.startsWith('/api/products/')){const identifier=decodeURIComponent(url.pathname.split('/').pop());const p=/^\d+$/.test(identifier)?await env.DB.prepare("SELECT p.*,s.business_name AS seller_business_name,s.id AS public_seller_id FROM products p LEFT JOIN sellers s ON s.id=p.seller_id WHERE p.id=? AND p.active=1 AND (p.seller_id IS NULL OR (p.approval_status='approved' AND s.status='approved'))").bind(Number(identifier)).first():await env.DB.prepare("SELECT p.*,s.business_name AS seller_business_name,s.id AS public_seller_id FROM products p LEFT JOIN sellers s ON s.id=p.seller_id WHERE p.slug=? AND p.active=1 AND (p.seller_id IS NULL OR (p.approval_status='approved' AND s.status='approved'))").bind(identifier).first();if(!p)return bad('Product not found',404);return json({product:(await attachImageVariants(env,[p]))[0]});}
     if(request.method==='POST'&&url.pathname==='/api/coupons/validate'){const d=await bodyJSON(request);const c=await env.DB.prepare('SELECT * FROM coupons WHERE code=? AND enabled=1').bind(text(d?.code).trim().toUpperCase()).first();if(!c)return bad('Coupon not found',404);const subtotal=Number(d?.subtotal||0);if(c.expires_at&&new Date(c.expires_at)<=new Date())return bad('Coupon expired');if(subtotal<Number(c.min_cart))return bad(`Minimum cart value is ₹${c.min_cart}`);if(c.usage_limit!=null&&Number(c.used_count)>=Number(c.usage_limit))return bad('Coupon usage limit reached');const discount=c.type==='percent'?Math.min(subtotal*Number(c.value)/100,Number(c.max_discount||0)||Number.MAX_SAFE_INTEGER):Math.min(Number(c.value),Number(c.max_discount||0)||Number(c.value));return json({code:c.code,type:c.type,value:Number(c.value),discount:Math.round(discount)});}
     if(request.method==='POST'&&url.pathname==='/api/customer/register'){if(await rateLimited(request,env,'customer-register',5,3600))return bad('Too many registration attempts. Please try again later.',429);const d=await bodyJSON(request)||{};const name=text(d.name).trim().slice(0,120),email=text(d.email).trim().toLowerCase(),phone=text(d.phone).replace(/\D/g,'').slice(-10),password=text(d.password);if(!name)return bad('Enter your name.');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return bad('Enter a valid email address.');if(!/^\d{10}$/.test(phone))return bad('Enter a valid 10-digit mobile number.');if(password.length<10)return bad('Password must be at least 10 characters long.');const saltHex=hexFromBytes(crypto.getRandomValues(new Uint8Array(16)));const passwordHash=await sellerPasswordHash(password,saltHex);try{const r=await env.DB.prepare('INSERT INTO customers(name,email,phone,password_hash,password_salt,created_at,updated_at) VALUES(?,?,?,?,?,?,?)').bind(name,email,phone,passwordHash,saltHex,now(),now()).run();const token=crypto.randomUUID()+crypto.randomUUID(),csrf=crypto.randomUUID();await env.DB.prepare('INSERT INTO customer_sessions(token_hash,csrf_token,customer_id,expires_at) VALUES(?,?,?,?)').bind(await sha256(token),csrf,r.meta.last_row_id,new Date(Date.now()+30*864e5).toISOString()).run();return json({ok:true,csrf,customer:{id:r.meta.last_row_id,name,email,phone}},201,{'Set-Cookie':cookie('lh_customer_session',token,cookieOpts(url))});}catch(e){if(/unique|constraint/i.test(e?.message||''))return bad('An account with this email already exists. Please sign in.',409);throw e;}}
     if(request.method==='POST'&&url.pathname==='/api/customer/login'){if(await rateLimited(request,env,'customer-login',8,900))return bad('Too many login attempts. Please try again in 15 minutes.',429);const d=await bodyJSON(request)||{};const email=text(d.email).trim().toLowerCase(),password=text(d.password);if(!email||!password)return bad('Enter your email and password.');const c=await env.DB.prepare('SELECT id,name,email,phone,password_hash,password_salt FROM customers WHERE email=?').bind(email).first();if(!c||!timingSafe(await sellerPasswordHash(password,c.password_salt),c.password_hash))return bad('Invalid email or password.',401);const token=crypto.randomUUID()+crypto.randomUUID(),csrf=crypto.randomUUID();await env.DB.prepare('INSERT INTO customer_sessions(token_hash,csrf_token,customer_id,expires_at) VALUES(?,?,?,?)').bind(await sha256(token),csrf,c.id,new Date(Date.now()+30*864e5).toISOString()).run();return json({ok:true,csrf,customer:{id:c.id,name:c.name,email:c.email,phone:c.phone}},200,{'Set-Cookie':cookie('lh_customer_session',token,cookieOpts(url))});}
     if(request.method==='GET'&&url.pathname==='/api/customer/session'){const c=await customerSession(request,env);return json({authenticated:Boolean(c),csrf:c?.csrf_token||null,customer:c?{id:c.id,name:c.name,email:c.email,phone:c.phone}:null});}
     if(request.method==='POST'&&url.pathname==='/api/customer/logout'){const token=readCookie(request,'lh_customer_session');if(token)await env.DB.prepare('DELETE FROM customer_sessions WHERE token_hash=?').bind(await sha256(token)).run();return json({ok:true},200,{'Set-Cookie':cookie('lh_customer_session','',cookieOpts(url,0))});}
+    if(request.method==='GET'&&url.pathname==='/api/customer/addresses'){
+      const a=await requireCustomer(request,env);if(a.response)return a.response;
+      try{
+        const {results=[]}=await env.DB.prepare('SELECT * FROM customer_addresses WHERE customer_id=? ORDER BY is_default DESC,id DESC LIMIT 20').bind(a.session.id).all();
+        return json({addresses:results.map(x=>({...x,is_default:Boolean(x.is_default)})),csrf:a.session.csrf_token});
+      }catch(e){
+        if(/no such table: customer_addresses/i.test(e?.message||''))return json({addresses:[],csrf:a.session.csrf_token});
+        throw e;
+      }
+    }
+    if(request.method==='POST'&&url.pathname==='/api/customer/addresses'){
+      const a=await requireCustomer(request,env);if(a.response)return a.response;
+      const d=await bodyJSON(request)||{};
+      const label=text(d.label||'Home').trim().slice(0,40)||'Home';
+      const fullName=text(d.full_name||d.name).trim().slice(0,120);
+      const phone=text(d.phone).replace(/\D/g,'').slice(-10);
+      const address=text(d.address).trim().slice(0,300);
+      const area=text(d.area).trim().slice(0,150);
+      const landmark=text(d.landmark).trim().slice(0,150);
+      const city=text(d.city).trim().slice(0,100);
+      const state=text(d.state).trim().slice(0,100);
+      const pincode=text(d.pincode).replace(/\D/g,'').slice(0,6);
+      const isDefault=d.is_default?1:0;
+      if(!fullName||!address||!city||!state)return bad('Fill in name, address, city and state.');
+      if(!/^\d{10}$/.test(phone))return bad('Enter a valid 10-digit mobile number.');
+      if(!/^\d{6}$/.test(pincode))return bad('Enter a valid 6-digit pincode.');
+      if(isDefault)await env.DB.prepare('UPDATE customer_addresses SET is_default=0 WHERE customer_id=?').bind(a.session.id).run();
+      const r=await env.DB.prepare('INSERT INTO customer_addresses(customer_id,label,full_name,phone,address,area,landmark,city,state,pincode,is_default,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(a.session.id,label,fullName,phone,address,area,landmark,city,state,pincode,isDefault,now(),now()).run();
+      return json({ok:true,id:r.meta?.last_row_id},201);
+    }
+    if(request.method==='PATCH'&&/^\/api\/customer\/addresses\/\d+\/default$/.test(url.pathname)){
+      const a=await requireCustomer(request,env);if(a.response)return a.response;
+      const id=Number(url.pathname.split('/')[4]);
+      const exists=await env.DB.prepare('SELECT id FROM customer_addresses WHERE id=? AND customer_id=?').bind(id,a.session.id).first();
+      if(!exists)return bad('Address not found.',404);
+      await env.DB.prepare('UPDATE customer_addresses SET is_default=0 WHERE customer_id=?').bind(a.session.id).run();
+      await env.DB.prepare('UPDATE customer_addresses SET is_default=1,updated_at=? WHERE id=? AND customer_id=?').bind(now(),id,a.session.id).run();
+      return json({ok:true});
+    }
+    if(request.method==='DELETE'&&/^\/api\/customer\/addresses\/\d+$/.test(url.pathname)){
+      const a=await requireCustomer(request,env);if(a.response)return a.response;
+      const id=Number(url.pathname.split('/').pop());
+      await env.DB.prepare('DELETE FROM customer_addresses WHERE id=? AND customer_id=?').bind(id,a.session.id).run();
+      return json({ok:true});
+    }
     if(request.method==='GET'&&url.pathname==='/api/customer/orders'){const a=await requireCustomer(request,env);if(a.response)return a.response;const {results=[]}=await env.DB.prepare('SELECT id,status,payment_method,payment_status,total,created_at,updated_at,delivered_at,tracking_number FROM orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 100').bind(a.session.id).all();const orders=[];for(const o of results){const {results:items=[]}=await env.DB.prepare('SELECT name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(o.id).all();const ret=await env.DB.prepare('SELECT id,status,reason,details,admin_note,created_at FROM return_requests WHERE order_id=?').bind(o.id).first();const tracking=await shipmentForOrder(env,o.id);orders.push({...o,total:Number(o.total),items,returnRequest:ret||null,...tracking});}return json({orders,csrf:a.session.csrf_token});}
+    if(request.method==='GET'&&/^\/api\/customer\/orders\/[^/]+\/invoice$/.test(url.pathname)){
+      const a=await requireCustomer(request,env);if(a.response)return a.response;
+      const orderId=decodeURIComponent(url.pathname.split('/')[4]);
+      const o=await env.DB.prepare('SELECT * FROM orders WHERE id=? AND customer_id=?').bind(orderId,a.session.id).first();
+      if(!o)return bad('Order not found.',404);
+      const {results:items=[]}=await env.DB.prepare('SELECT name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(orderId).all();
+      const s=await getSettings(env);
+      return json({invoice:{orderId:o.id,createdAt:o.created_at,status:o.status,paymentMethod:o.payment_method,paymentStatus:o.payment_status,subtotal:Number(o.subtotal),discount:Number(o.discount),shipping:Number(o.shipping),total:Number(o.total),couponCode:o.coupon_code||null,customer:{name:o.customer_name,phone:o.phone,email:o.email,address:o.address,area:o.area,landmark:o.landmark,city:o.city,state:o.state,pincode:o.pincode},items:items.map(i=>({name:i.name_snapshot,qty:Number(i.qty),price:Number(i.price_snapshot),total:Number(i.qty)*Number(i.price_snapshot)})),store:{name:s.store_name||'Luxurious Hub',address:s.address||'',phone:s.phone||'',email:s.email||'',whatsapp:s.whatsapp||''}}});
+    }
     if(request.method==='POST'&&url.pathname==='/api/customer/returns'){const a=await requireCustomer(request,env);if(a.response)return a.response;const d=await bodyJSON(request)||{};const orderId=text(d.orderId).trim(),reason=text(d.reason).trim().slice(0,80),details=text(d.details).trim().slice(0,1000);if(!orderId||!['Damaged item','Wrong item','Missing item','Not as described','Other'].includes(reason))return bad('Choose a valid return reason.');const order=await env.DB.prepare('SELECT id,status,delivered_at,updated_at,payment_status FROM orders WHERE id=? AND customer_id=?').bind(orderId,a.session.id).first();if(!order)return bad('Order not found in your account.',404);if(order.status!=='Delivered')return bad('A return can only be requested after delivery.');const deliveredAt=order.delivered_at||order.updated_at;const configuredDays=Number((await getSettings(env)).returns_window_days||7);const days=Number.isFinite(configuredDays)?Math.trunc(Math.min(30,Math.max(1,configuredDays))):7;if(Date.now()-new Date(deliveredAt).getTime()>days*864e5)return bad(`The ${days}-day return request window has passed. Contact store support if you need help.`,409);try{await env.DB.prepare('INSERT INTO return_requests(order_id,customer_id,reason,details,created_at,updated_at) VALUES(?,?,?,?,?,?)').bind(orderId,a.session.id,reason,details,now(),now()).run();return json({ok:true,message:'Return request submitted. The store team will review it.'},201);}catch(e){if(/unique|constraint/i.test(e?.message||''))return bad('A return request already exists for this order.',409);throw e;}}
-    if(request.method==='POST'&&url.pathname==='/api/orders'){const c=await customerSession(request,env);const result=await createOrder(env,await bodyJSON(request),'cod',c?.id||null);return result instanceof Response?result:json(result);}
+    if(request.method==='POST'&&url.pathname==='/api/orders'){const c=await customerSession(request,env);const result=await createOrder(env,await bodyJSON(request),'cod',c?.id||null);if(result instanceof Response)return result;if(result.response)return result.response;return json(result);}
+    if(request.method==='GET'&&/^\/api\/orders\/[^/]+\/invoice$/.test(url.pathname)){
+      const orderId=decodeURIComponent(url.pathname.split('/')[3]);
+      const phone=url.searchParams.get('phone')||'';
+      if(!phone)return bad('Mobile number required',401);
+      const o=await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(orderId).first();
+      if(!o||o.phone!==phone)return bad('Order not found',404);
+      const {results:items=[]}=await env.DB.prepare('SELECT name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(orderId).all();
+      const s=await getSettings(env);
+      return json({invoice:{orderId:o.id,createdAt:o.created_at,status:o.status,paymentMethod:o.payment_method,paymentStatus:o.payment_status,subtotal:Number(o.subtotal),discount:Number(o.discount),shipping:Number(o.shipping),total:Number(o.total),couponCode:o.coupon_code||null,customer:{name:o.customer_name,phone:o.phone,email:o.email,address:o.address,area:o.area,landmark:o.landmark,city:o.city,state:o.state,pincode:o.pincode},items:items.map(i=>({name:i.name_snapshot,qty:Number(i.qty),price:Number(i.price_snapshot),total:Number(i.qty)*Number(i.price_snapshot)})),store:{name:s.store_name||'Luxurious Hub',address:s.address||'',phone:s.phone||'',email:s.email||'',whatsapp:s.whatsapp||''}}});
+    }
     if(request.method==='GET'&&url.pathname.startsWith('/api/orders/')){const id=decodeURIComponent(url.pathname.split('/').pop());const phone=url.searchParams.get('phone')||'';const o=await env.DB.prepare('SELECT id,status,payment_method,payment_status,total,created_at,tracking_number,customer_name,phone FROM orders WHERE id=?').bind(id).first();if(!o)return bad('Order not found',404);if(phone&&o.phone!==phone)return bad('Order not found',404);if(!phone)return bad('Mobile number required',401);const {results:items=[]}=await env.DB.prepare('SELECT name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(id).all();const tracking=await shipmentForOrder(env,id);return json({order:{...o,total:Number(o.total),items,...tracking}});}
     if(request.method==='POST'&&url.pathname==='/api/payment/create'){
       if(!env.RAZORPAY_KEY_ID||!env.RAZORPAY_KEY_SECRET)return bad('Online payment is not configured',503);
@@ -243,12 +349,64 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
         const tracking=text(d.trackingNumber).trim().slice(0,120);await env.DB.prepare('UPDATE order_items SET seller_status=?,seller_tracking_number=CASE WHEN ?<>\'\' THEN ? ELSE seller_tracking_number END WHERE id=? AND seller_id=?').bind(status,tracking,tracking,id,seller.id).run();
         return json({ok:true,status,trackingNumber:tracking});
       }
+      if(request.method==='GET'&&url.pathname==='/api/seller/payouts'){
+        const settings=await getSettings(env);
+        const rate=Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)||10));
+        const sales=await env.DB.prepare("SELECT COALESCE(SUM(oi.price_snapshot*oi.qty),0) AS gross FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.seller_id=? AND o.status NOT IN ('Cancelled','Returned')").bind(seller.id).first();
+        const gross=Number(sales?.gross||0);
+        const commission=Math.round(gross*rate)/100;
+        const netTotal=Math.max(0,Math.round((gross-commission)*100)/100);
+        let payouts=[];let paidTotal=0;let pendingTotal=0;
+        try{
+          const r=await env.DB.prepare('SELECT * FROM seller_payouts WHERE seller_id=? ORDER BY created_at DESC LIMIT 100').bind(seller.id).all();
+          payouts=r.results||[];
+          for(const p of payouts){if(p.status==='paid')paidTotal+=Number(p.net_amount||0);if(p.status==='pending')pendingTotal+=Number(p.net_amount||0);}
+        }catch(e){if(!/no such table: seller_payouts/i.test(e?.message||''))throw e;}
+        return json({summary:{grossSales:gross,commissionRate:rate,commissionAmount:commission,netPayable:netTotal,paidTotal:Math.round(paidTotal*100)/100,pendingPayouts:Math.round(pendingTotal*100)/100,availableBalance:Math.max(0,Math.round((netTotal-paidTotal-pendingTotal)*100)/100)},payouts,csrf:seller.csrf_token});
+      }
       return bad('Not found',404);
     }
     if(request.method==='POST'&&url.pathname==='/api/admin/login'){if(await rateLimited(request,env,'admin-login',6,900))return bad('Too many login attempts. Please try again in 15 minutes.',429);const d=await bodyJSON(request);if(!env.ADMIN_USERNAME||!env.ADMIN_PASSWORD)return bad('Admin credentials are not configured',503);const u=text(d?.username),p=text(d?.password);if(!timingSafe(await sha256(u),await sha256(env.ADMIN_USERNAME))||!timingSafe(await sha256(p),await sha256(env.ADMIN_PASSWORD)))return bad('Invalid credentials',401);const token=crypto.randomUUID()+crypto.randomUUID();const csrf=crypto.randomUUID();await env.DB.prepare('INSERT INTO sessions(token_hash,csrf_token,username,expires_at) VALUES(?,?,?,?)').bind(await sha256(token),csrf,u,new Date(Date.now()+30*864e5).toISOString()).run();return json({ok:true,csrf},200,{'Set-Cookie':cookie('lh_session',token,cookieOpts(url))});}
     if(request.method==='GET'&&url.pathname==='/api/admin/session'){const s=await adminSession(request,env);return json({authenticated:Boolean(s),csrf:s?.csrf_token||null,username:s?.username||null});}
     if(request.method==='POST'&&url.pathname==='/api/admin/logout'){const token=readCookie(request,'lh_session');if(token)await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(token)).run();return json({ok:true},200,{'Set-Cookie':cookie('lh_session','',cookieOpts(url,0))});}
     const auth=await requireAdmin(request,env);if(auth.response)return auth.response;
+    if(request.method==='GET'&&url.pathname==='/api/admin/payouts'){
+      const settings=await getSettings(env);
+      const rate=Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)||10));
+      const {results:sellers=[]}=await env.DB.prepare("SELECT s.id,s.business_name,s.email,s.status,COALESCE(SUM(CASE WHEN o.status NOT IN ('Cancelled','Returned') THEN oi.price_snapshot*oi.qty ELSE 0 END),0) AS gross_sales FROM sellers s LEFT JOIN order_items oi ON oi.seller_id=s.id LEFT JOIN orders o ON o.id=oi.order_id GROUP BY s.id ORDER BY gross_sales DESC,s.id DESC").all();
+      let payouts=[];
+      try{({results:payouts=[]}=await env.DB.prepare('SELECT sp.*,s.business_name FROM seller_payouts sp JOIN sellers s ON s.id=sp.seller_id ORDER BY sp.created_at DESC LIMIT 200').all());}
+      catch(e){if(!/no such table: seller_payouts/i.test(e?.message||''))throw e;}
+      const paidBySeller=new Map();const pendingBySeller=new Map();
+      for(const p of payouts){const sid=Number(p.seller_id);if(p.status==='paid')paidBySeller.set(sid,(paidBySeller.get(sid)||0)+Number(p.net_amount||0));if(p.status==='pending')pendingBySeller.set(sid,(pendingBySeller.get(sid)||0)+Number(p.net_amount||0));}
+      const balances=sellers.map(s=>{const gross=Number(s.gross_sales||0);const comm=Math.round(gross*rate)/100;const net=Math.max(0,Math.round((gross-comm)*100)/100);const paid=Math.round((paidBySeller.get(Number(s.id))||0)*100)/100;const pending=Math.round((pendingBySeller.get(Number(s.id))||0)*100)/100;return {id:Number(s.id),business_name:s.business_name,email:s.email,status:s.status,gross_sales:gross,commission_amount:comm,net_payable:net,paid_total:paid,pending_total:pending,available_balance:Math.max(0,Math.round((net-paid-pending)*100)/100)};});
+      return json({commissionRate:rate,balances,payouts,csrf:auth.session.csrf_token});
+    }
+    if(request.method==='POST'&&url.pathname==='/api/admin/payouts'){
+      const d=await bodyJSON(request)||{};
+      const sellerId=Number(d.sellerId);
+      const gross=Number(d.grossAmount);
+      const settings=await getSettings(env);
+      const rate=d.commissionRate!=null?Math.min(50,Math.max(0,Number(d.commissionRate)||0)):Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)||10));
+      if(!Number.isSafeInteger(sellerId)||sellerId<1)return bad('Choose a valid seller.');
+      if(!Number.isFinite(gross)||gross<=0)return bad('Enter a valid payout gross amount.');
+      const comm=Math.round(gross*rate)/100;
+      const net=Math.max(0,Math.round((gross-comm)*100)/100);
+      const status=d.status==='paid'?'paid':'pending';
+      const ref=text(d.referenceId).trim().slice(0,120);
+      const note=text(d.note).trim().slice(0,500);
+      const r=await env.DB.prepare('INSERT INTO seller_payouts(seller_id,gross_amount,commission_rate,commission_amount,net_amount,status,reference_id,note,created_at,paid_at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(sellerId,gross,rate,comm,net,status,ref,note,now(),status==='paid'?now():null).run();
+      return json({ok:true,id:r.meta?.last_row_id,netAmount:net},201);
+    }
+    if(request.method==='PATCH'&&/^\/api\/admin\/payouts\/\d+$/.test(url.pathname)){
+      const id=Number(url.pathname.split('/').pop());
+      const d=await bodyJSON(request)||{};
+      const status=text(d.status);
+      if(!['pending','paid','cancelled'].includes(status))return bad('Invalid payout status.');
+      const ref=text(d.referenceId).trim().slice(0,120);
+      await env.DB.prepare("UPDATE seller_payouts SET status=?,reference_id=CASE WHEN ?<>'' THEN ? ELSE reference_id END,paid_at=CASE WHEN ?='paid' THEN COALESCE(paid_at,?) ELSE paid_at END WHERE id=?").bind(status,ref,ref,status,now(),id).run();
+      return json({ok:true});
+    }
     if(request.method==='GET'&&url.pathname==='/api/admin/sellers'){
       const {results=[]}=await env.DB.prepare("SELECT id,business_name,contact_name,email,phone,gstin,address,status,status_note,created_at,updated_at FROM sellers ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 WHEN 'rejected' THEN 2 ELSE 3 END,created_at DESC").all();
       return json({sellers:results,csrf:auth.session.csrf_token});
