@@ -1,8 +1,3 @@
-/* =====================================================================
-   LUXURIOUS HUB — Customer Storefront Application
-   Unified Editorial Design System · 12-Department Mega-Menu
-   Multi-Payment Checkout (UPI, Razorpay, Stripe Card, Net Banking, COD)
-   ===================================================================== */
 'use strict';
 
 function readStoredArray(key) {
@@ -26,8 +21,7 @@ const state = {
   activeDeptIndex: 0,
   listingLimit: 12,
   customerCsrf: '',
-  selectedPayMethod: 'upi',
-  selectedUpiApp: 'GPay'
+  selectedPayMethod: ''
 };
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,224 +49,18 @@ async function api(path, opt = {}) {
   return d;
 }
 
-/* ---------- 12 Major Amazon-Style Departments ---------- */
-const DEPARTMENTS = [
-  {
-    name: 'Electronics',
-    defaultCat: 'Electronics',
-    subs: [
-      ['All Electronics', 'Electronics'],
-      ['Mobiles & Accessories', 'Mobiles & Accessories'],
-      ['Mobiles & Smartphones', 'Mobiles & Smartphones'],
-      ['Mobile accessories', 'Mobile accessories'],
-      ['Cases & Covers', 'Cases & Covers'],
-      ['Screen guards', 'Screen guards'],
-      ['Power Banks', 'Power Banks'],
-      ['Chargers', 'Chargers'],
-      ['Data Cables', 'Data Cables'],
-      ['Headphones & Earbuds', 'Headphones, Earbuds & Accessories'],
-      ['TWS Earbuds', 'TWS Earbuds'],
-      ['Wireless Neckband', 'Wireless Neckband'],
-      ['Wireless Speakers', 'Wireless Speakers'],
-      ['Headphone', 'Headphone'],
-      ['Wired Earphones', 'Wired Earphones'],
-      ['Microphones', 'Microphones'],
-      ['Laptop & Accessories', 'Laptop & Accessories'],
-      ['Laptops & Tablets', 'Laptops & Tablets'],
-      ['Tablets', 'Tablets'],
-      ['PC Accessories', 'PC Accessories'],
-      ['Data storage', 'Data storage'],
-      ['Cameras & Photography', 'Cameras & Photography'],
-      ['Home Theater, TV & Video', 'Home Theater, TV & Video'],
-      ['Wearable Technology', 'Wearable Technology'],
-      ['Samsung', 'Samsung'],
-      ['Apple', 'Apple'],
-      ['OnePlus', 'OnePlus'],
-      ['Mi', 'Mi']
-    ]
-  },
-  {
-    name: 'Fashion & Apparel',
-    defaultCat: 'Clothing & Fashion',
-    subs: [
-      ["Men's Clothing", "Men's Clothing"],
-      ["Women's Clothing", "Women's Clothing"],
-      ['Kids & Baby Fashion', 'Kids & Baby Fashion'],
-      ['Luxury Couture', 'Clothing & Fashion'],
-      ['Shoes & Handbags', 'Shoes & Handbags'],
-      ['Bags, Wallets & Luggage', 'Bags, Wallets & Luggage']
-    ]
-  },
-  {
-    name: 'Watches, Fine Jewelry & Eyewear',
-    defaultCat: 'Watches',
-    subs: [
-      ['Classic & Luxury Watches', 'Watches'],
-      ['Smartwatches & Wearables', 'Smartwatches & Wearables'],
-      ['Fine Jewellery', 'Jewellery'],
-      ['Sunglasses & Eyewear', 'Sunglasses & Eyewear']
-    ]
-  },
-  {
-    name: 'Beauty, Skincare, Perfumes & Attar',
-    defaultCat: 'Perfumes',
-    subs: [
-      ['Signature Perfumes', 'Perfumes'],
-      ['Pure Concentrated Attar', 'Attar'],
-      ['Beauty & Personal Care', 'Beauty & Personal Care'],
-      ['Luxury Beauty & Skincare', 'Luxury Beauty & Skincare'],
-      ['Hair Care & Grooming', 'Hair Care & Grooming']
-    ]
-  },
-  {
-    name: 'Home, Kitchen & Luxury Decor',
-    defaultCat: 'Home & Kitchen',
-    subs: [
-      ['Home & Kitchen', 'Home & Kitchen'],
-      ['Kitchen & Dining', 'Kitchen & Dining'],
-      ['Home Decor & Lighting', 'Home Decor & Lighting'],
-      ['Bedding & Bath', 'Bedding & Bath'],
-      ['Home Improvement', 'Home Improvement'],
-      ['Garden & Outdoors', 'Garden & Outdoors']
-    ]
-  },
-  {
-    name: 'Furniture & Designer Lighting',
-    defaultCat: 'Furniture',
-    subs: [
-      ['Living & Bedroom Furniture', 'Furniture'],
-      ['Designer Lighting & Lamps', 'Home Decor & Lighting'],
-      ['Solar & Smart Home', 'Solar & Smart Home']
-    ]
-  },
-  {
-    name: 'Appliances',
-    defaultCat: 'Large Appliances',
-    subs: [
-      ['Portable & Cooling Fans', 'Fans'],
-      ['Small Home Appliances', 'Home Appliances'],
-      ['Large Appliances', 'Large Appliances'],
-      ['Air Conditioners & Coolers', 'Air Conditioners & Coolers'],
-      ['Refrigerators & Washers', 'Refrigerators & Washing Machines']
-    ]
-  },
-  {
-    name: 'Sports, Fitness & Outdoors',
-    defaultCat: 'Sports & Fitness',
-    subs: [
-      ['Fitness Equipment', 'Sports & Fitness'],
-      ['Travel & Luggage', 'Luggage & Travel']
-    ]
-  },
-  {
-    name: 'Books, Stationery & Fine Art',
-    defaultCat: 'Books',
-    subs: [
-      ['Books & Reading', 'Books'],
-      ['Office Products', 'Office Products'],
-      ['Stationery & School Supplies', 'Stationery & School Supplies'],
-      ['Movies & Music', 'Movies & Music'],
-      ['Musical Instruments', 'Musical Instruments']
-    ]
-  },
-  {
-    name: 'Toys, Baby Care & Kids Gear',
-    defaultCat: 'Toys & Games',
-    subs: [
-      ['Toys & Games', 'Toys & Games'],
-      ['Baby Products', 'Baby Products'],
-      ['Video Games & Consoles', 'Video Games & Consoles']
-    ]
-  },
-  {
-    name: 'Automotive & Accessories',
-    defaultCat: 'Automotive',
-    subs: [
-      ['Car & Bike Essentials', 'Automotive'],
-      ['Car & Motorbike Accessories', 'Car & Motorbike Accessories'],
-      ['Industrial & Tools', 'Industrial & Scientific']
-    ]
-  },
-  {
-    name: 'Gourmet Food & Health Supplements',
-    defaultCat: 'Grocery & Gourmet Foods',
-    subs: [
-      ['Gourmet Food & Grocery', 'Grocery & Gourmet Foods'],
-      ['Health & Household', 'Health & Household'],
-      ['Pet Supplies', 'Pet Supplies'],
-      ['Gift Cards & Hampers', 'Gift Cards & Gifts']
-    ]
-  }
-];
+/* ---------- Store departments ---------- */
+const DEPARTMENTS=LH_CATEGORY_TREE.map(d=>({
+  name:d.name,defaultCat:d.name,
+  subs:[...new Set(d.groups.flatMap(g=>[g.name,...g.items]))].map(x=>[x,x])
+}));
 
-/* All 15 local .webp category images */
-const VISUAL_CATEGORIES = [
-  { name: 'Watches', img: '/assets/categories/watches.webp' },
-  { name: 'Perfumes', img: '/assets/categories/perfumes.webp' },
-  { name: 'Attar', img: '/assets/categories/attar.webp' },
-  { name: 'TWS Earbuds', img: '/assets/categories/tws-earbuds.webp' },
-  { name: 'Headphone', img: '/assets/categories/headphone.webp' },
-  { name: 'Wireless Speakers', img: '/assets/categories/wireless-speakers.webp' },
-  { name: 'Wireless Neckband', img: '/assets/categories/wireless-neckband.webp' },
-  { name: 'Wired Earphones', img: '/assets/categories/wired-earphones.webp' },
-  { name: 'Power Banks', img: '/assets/categories/power-banks.webp' },
-  { name: 'Charger', img: '/assets/categories/charger.webp' },
-  { name: 'Data Cables', img: '/assets/categories/data-cables.webp' },
-  { name: 'Microphones', img: '/assets/categories/microphones.webp' },
-  { name: 'Holders & Stands', img: '/assets/categories/holders-stands.webp' },
-  { name: 'Mobile Accessories', img: '/assets/categories/mobile-accessories.webp' },
-  { name: 'Fans', img: '/assets/categories/fans.webp' }
-];
-
-const ALL_CATEGORY_NAMES = [...new Set(DEPARTMENTS.flatMap(d => d.subs.map(s => s[1])))];
-
-function findCategoryImage(cat) {
-  const m = VISUAL_CATEGORIES.find(c => c.name === cat);
-  return m ? m.img : '/assets/banners/deals-499.jpg';
-}
-
+const ALL_CATEGORY_NAMES=buyCategories;
 const DEFAULT_HERO_SLIDES = [
-  {
-    eyebrow: 'Flagship Collection',
-    title: 'Everyday Essentials, Elevated.',
-    subtitle: 'Curated electronics, timepieces, fine fragrances, fashion, and home decor from verified sellers across India.',
-    image: '/assets/banners/mobiles-tech.jpg',
-    link: 'Mobiles & Smartphones',
-    cta: 'Shop Electronics'
-  },
-  {
-    eyebrow: 'Work & Acoustics',
-    title: 'Laptops, Audio & Office Precision.',
-    subtitle: 'Sleek ultrabooks, wireless headphones, and minimalist studio accessories designed for focus.',
-    image: '/assets/banners/laptops-office.jpg',
-    link: 'Laptops & Tablets',
-    cta: 'Explore Computers'
-  },
-  {
-    eyebrow: 'The Editorial Edit',
-    title: 'Signature Fashion, Watches & Scents.',
-    subtitle: 'Timeless silhouettes, classic watches, eau de parfum, and concentrated attars crafted to last.',
-    image: '/assets/banners/fashion-home.jpg',
-    link: 'Watches',
-    cta: 'View Collection'
-  },
-  {
-    eyebrow: 'Home & Kitchen',
-    title: 'Refined Living Spaces.',
-    subtitle: 'Modern kitchenware, home appliances, lighting, and decor pieces tailored for contemporary Indian homes.',
-    image: '/assets/banners/home-kitchen.jpg',
-    link: 'Home & Kitchen',
-    cta: 'Shop Home'
-  },
-  {
-    eyebrow: 'Audio Showcase',
-    title: 'Portable Sound & Smart Gear.',
-    subtitle: 'Bluetooth speakers, ANC earbuds, neckbands, and wearables engineered for clear sound everywhere.',
-    image: '/assets/banners/audio-gadgets.jpg',
-    link: 'Wireless Speakers',
-    cta: 'Shop Audio'
-  }
-];
+  ['Mobile accessories','Sound on. World off.','Explore earphones, speakers and everyday phone gear.','mobiles-tech','Mobile Accessories','Shop accessories'],
+  ['Watches & fragrances','Finishing touches','Find a new watch or signature scent.','fashion-home','Watches','Shop watches'],
+  ['Home & kitchen','Kitchen essentials','Discover appliances and tools for everyday cooking.','home-kitchen','Home & Kitchen','Explore kitchen']
+].map(([eyebrow,title,subtitle,file,link,cta])=>({eyebrow,title,subtitle,image:'/banners/'+file+'.jpg',link,cta}));
 
 /* ---------- Persistence & Counts ---------- */
 function save() {
@@ -310,7 +98,7 @@ function renderHero() {
   const slides = state.heroSlides.length ? state.heroSlides : DEFAULT_HERO_SLIDES;
   track.innerHTML = slides.map(s => `
     <div class="hero-slide">
-      <img src="${esc(safeImg(s.image) || '/assets/banners/deals-499.jpg')}" alt="${esc(s.title)}">
+      <img src="${esc(safeImg(String(s.image||'').replace('/assets/banners/','/banners/')) || '/banners/deals-499.jpg')}" alt="${esc(s.title)}">
       <div class="hero-scrim"></div>
       <div class="hero-content">
         <div class="container">
@@ -403,7 +191,7 @@ function openPincodeModal() {
 /* ---------- Product Card Renderer (with hover secondary image!) ---------- */
 function productPrimaryImg(p) {
   const img = safeImg(p?.images?.listing || p?.image_url || p?.image_variants?.large?.url || '');
-  return img || findCategoryImage(p?.category);
+  return img || findCategoryImage(p);
 }
 function productHoverImg(p) {
   const variants = Object.values(p?.image_variants || {}).map(v => safeImg(v?.url)).filter(Boolean);
@@ -433,6 +221,7 @@ function renderCard(p) {
       <div class="pcard-body">
         <div class="pcard-cat">${esc(p.category)}</div>
         <div class="pcard-title">${esc(p.name)}</div>
+        ${p.seller_business_name?`<a class="sold" onclick="event.stopPropagation()" href="/store?id=${Number(p.public_seller_id)}">Sold by ${esc(p.seller_business_name)}</a>`:''}
         <div class="pcard-rating">${rating > 0 ? `${'★'.repeat(Math.round(rating))} ${rating.toFixed(1)}` : 'New Listing'}</div>
         <div class="pcard-prices">
           <span class="pcard-price">${rupee(price)}</span>
@@ -444,16 +233,6 @@ function renderCard(p) {
         </div>
       </div>
     </article>`;
-}
-
-function renderCategoryGrid() {
-  const el = document.getElementById('categoryGrid');
-  if (!el) return;
-  el.innerHTML = VISUAL_CATEGORIES.map(c => `
-    <a href="#catalog" class="cat-card" onclick="showCategory('${escJs(c.name)}');return false">
-      <div class="cat-img"><img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy"></div>
-      <strong>${esc(c.name)}</strong>
-    </a>`).join('');
 }
 
 function renderCarousels() {
@@ -473,6 +252,31 @@ function renderCarousels() {
 
 /* ---------- Catalog Filtering & Sorting ---------- */
 function showCategory(cat) {
+  location.assign('/?category='+encodeURIComponent(cat));
+}
+function brandOf(p){
+  const specs=p.specifications||{};
+  return String(specs.Brand||specs.parameters?.Brand||specs.brand||buyBrands.find(b=>lhNormalizeAssignedCategories(p).includes(b))||'').trim();
+}
+function browseCategory(cat) {
+  document.body.classList.add('browsing');
+  document.title=(cat==='ALL'?'All products':cat)+' | Buythinks.com';
+  const mobile=['Mobiles','Mobiles & Smartphones','Smartphones & Basic Mobiles','Mobiles & Accessories'].includes(cat);
+  const children=mobile?['Mobile Accessories','Smartphones & Basic Mobiles','Smartwatches','Cases & Covers','Power Banks','Chargers','TWS Earbuds']:buyChildren(cat);
+  const parent=lhFlattenCategories().find(x=>x.label===cat)?.dept;
+  const link=c=>`<a href="/?category=${esc(encodeURIComponent(c))}">${esc(c)}</a>`;
+  document.querySelector('#browse').innerHTML=`<div class="crumb"><a href="/">Home</a> / ${parent&&parent!==cat?link(parent)+' / ':''}${esc(cat==='ALL'?'All products':cat)}</div>
+    <div class="topics">${children.map(link).join('')}</div>`;
+  if(mobile||cat==='Mobile Accessories'){
+    document.querySelector('#browse').insertAdjacentHTML('beforeend',`
+      <div class="spotlights">
+        <a href="/?category=Mobile%20Accessories"><img src="/banners/audio-gadgets.jpg" alt="">Shop accessories →</a>
+        <a href="/?category=Mobiles"><img src="/banners/mobiles-tech.jpg" alt="">Browse phones →</a>
+      </div>`);
+  }
+  const brands=new Set([...(mobile?['Samsung','OPPO','Vivo','Apple','OnePlus',...buyBrands]:[]),...state.products.filter(p=>lhProductMatchesCategory(p,cat)).map(brandOf).filter(Boolean)]);
+  document.querySelector('#brandFilters').innerHTML=brands.size?'<strong>Brands</strong>'+[...brands].map(b=>`<label><input type="checkbox" value="${esc(b)}" onchange="applyListingControls()"> ${esc(b)}</label>`).join(''):'';
+
   const select = document.getElementById('listingCategory');
   if (select) {
     if (![...select.options].some(o => o.value === cat)) {
@@ -480,10 +284,12 @@ function showCategory(cat) {
     }
     select.value = cat;
   }
+  if(searchInput)searchInput.value=new URLSearchParams(location.search).get('q')||'';
+  document.querySelector('#searchCategory').value=cat;
   const title = document.getElementById('catalogTitle');
   if (title) title.textContent = cat === 'ALL' ? 'All Products' : cat;
   setPriceFilter('ALL', false);
-  document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+  const price=new URLSearchParams(location.search).get('price'); if(price)setPriceFilter(price);
 }
 
 function setPriceFilter(val, scroll = false) {
@@ -500,6 +306,13 @@ function applyListingControls(keepLimit = false) {
   const price = document.getElementById('listingPrice')?.value || 'ALL';
   const sort = document.getElementById('listingSort')?.value || 'featured';
   let list = state.products.filter(p => p && p.active && (cat === 'ALL' || (typeof lhProductMatchesCategory === 'function' ? lhProductMatchesCategory(p, cat) : p.category === cat)));
+  const term=new URLSearchParams(location.search).get('q')?.trim().toLowerCase();
+  if(term){
+    list=list.filter(p=>[p.name,p.category,p.description,JSON.stringify(p.specifications)].join(' ').toLowerCase().includes(term));
+    document.getElementById('catalogTitle').textContent='Results for “'+term+'”';
+  }
+  const brands=[...document.querySelectorAll('#brandFilters :checked')].map(x=>x.value.toLowerCase());
+  if(brands.length)list=list.filter(p=>brands.includes(brandOf(p).toLowerCase()));
   if (price !== 'ALL') {
     const [min, max] = price.split('-').map(Number);
     list = list.filter(p => Number(p.price) >= min && Number(p.price) <= max);
@@ -526,6 +339,7 @@ function applyListingControls(keepLimit = false) {
 }
 
 function clearListingControls() {
+  if(document.body.classList.contains('browsing'))return showCategory(document.getElementById('listingCategory').value);
   const cat = document.getElementById('listingCategory');
   const sort = document.getElementById('listingSort');
   const title = document.getElementById('catalogTitle');
@@ -596,21 +410,7 @@ if (searchInput && searchDropdown) {
 function submitStoreSearch() {
   const q = (searchInput?.value || '').trim().toLowerCase();
   const cat = document.getElementById('searchCategory')?.value || 'ALL';
-  const hits = state.products.filter(p => {
-    if (!p || !p.active) return false;
-    const inCat = cat === 'ALL' || (typeof lhProductMatchesCategory === 'function' ? lhProductMatchesCategory(p, cat) : p.category === cat);
-    if (!inCat) return false;
-    if (!q) return true;
-    const specsText = typeof p.specifications === 'object' ? JSON.stringify(p.specifications || {}) : String(p.specifications || '');
-    return `${p.name} ${p.category} ${p.description || ''} ${specsText}`.toLowerCase().includes(q);
-  });
-  const title = document.getElementById('catalogTitle');
-  if (title) title.textContent = q ? `Search results for "${searchInput.value.trim()}"` : (cat === 'ALL' ? 'All Products' : cat);
-  const grid = document.getElementById('productGrid');
-  if (grid) grid.innerHTML = hits.length ? hits.map(renderCard).join('') : '<div class="panel" style="grid-column:1/-1;text-align:center;padding:30px">No matching products found.</div>';
-  const count = document.getElementById('listingCount');
-  if (count) count.textContent = `${hits.length} result${hits.length === 1 ? '' : 's'}`;
-  document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+  location.assign('/?'+new URLSearchParams({category:cat,q}));
 }
 
 /* ---------- Slide-Out Shopping Bag ---------- */
@@ -659,7 +459,7 @@ function cartTotals() {
       ? Math.min(subtotal * state.coupon.value / 100, state.coupon.max_discount || subtotal)
       : Math.min(state.coupon.value, state.coupon.max_discount || state.coupon.value);
   }
-  const shipping = subtotal >= 499 || subtotal === 0 ? 0 : 49;
+  const shipping = subtotal >= (state.config.freeShipping??499) || subtotal === 0 ? 0 : (state.config.shippingFee??49);
   const total = Math.max(0, Math.round(subtotal - discount + shipping));
   return { subtotal, discount: Math.round(discount), shipping, total };
 }
@@ -723,7 +523,7 @@ function openSimple(title, html) {
   const content = document.getElementById('modalContent');
   if (!modal || !content) return;
   modal.classList.add('show');
-  content.innerHTML = `<button type="button" class="modal-close" onclick="closeModal()">×</button><div class="eyebrow">Luxurious Hub</div><h2 style="font-size:26px;margin-bottom:14px">${esc(title)}</h2><div>${html}</div>`;
+  content.innerHTML = `<button type="button" class="modal-close" onclick="closeModal()">×</button><div class="eyebrow">Buythinks.com</div><h2 style="font-size:26px;margin-bottom:14px">${esc(title)}</h2><div>${html}</div>`;
 }
 
 /* ---------- Multi-Payment Indian & Global Checkout ---------- */
@@ -731,7 +531,7 @@ function openCheckout() {
   if (!state.cart.length) return alert('Your bag is empty.');
   closeCart();
   const t = cartTotals();
-  state.selectedPayMethod = 'upi';
+  state.selectedPayMethod = state.config.onlinePaymentEnabled?'razorpay':state.config.codEnabled?'cod':'';
   const modal = document.getElementById('modal');
   const content = document.getElementById('modalContent');
   if (!modal || !content) return;
@@ -754,57 +554,8 @@ function openCheckout() {
       <div class="full" style="margin-top:8px">
         <strong style="font-size:13px;text-transform:uppercase;letter-spacing:0.06em">Select Payment Method</strong>
         <div class="pay-options" id="payOptions">
-          <div class="pay-option active" data-pay="upi">
-            <div class="pay-option-head"><span>UPI Instant Pay</span><span class="muted" style="font-size:11.5px">GPay · PhonePe · Paytm · UPI ID</span></div>
-            <div class="pay-option-body">
-              <div class="upi-apps">
-                ${['GPay', 'PhonePe', 'Paytm', 'Custom UPI'].map((a, i) => `<button type="button" class="upi-app-btn ${i === 0 ? 'active' : ''}" data-upi="${a}">${a}</button>`).join('')}
-              </div>
-              <input id="upiIdInput" class="form-control" placeholder="Enter UPI ID (e.g. name@okicici or name@ybl)">
-            </div>
-          </div>
-
-          <div class="pay-option" data-pay="razorpay">
-            <div class="pay-option-head"><span>Razorpay Gateway</span><span class="muted" style="font-size:11.5px">Cards · UPI · Wallets · EMI</span></div>
-            <div class="pay-option-body">
-              <p class="muted" style="margin:0;font-size:12.5px">${state.config.onlinePaymentEnabled ? 'Proceed securely via Razorpay popup.' : 'Razorpay live keys can be activated by the store administrator in Cloudflare Secrets.'}</p>
-            </div>
-          </div>
-
-          <div class="pay-option" data-pay="card">
-            <div class="pay-option-head"><span>Credit / Debit Card (Stripe)</span><span class="muted" style="font-size:11.5px">Visa · Mastercard · RuPay · Amex</span></div>
-            <div class="pay-option-body">
-              <div class="form-grid">
-                <input class="form-control full" placeholder="Card Number (Domestic &amp; International)" inputmode="numeric" maxlength="19">
-                <input class="form-control" placeholder="MM / YY" maxlength="7">
-                <input class="form-control" placeholder="CVV" maxlength="4" inputmode="numeric">
-              </div>
-              <small class="muted" style="display:block;margin-top:6px">Note: Card numbers are handled securely via payment gateway when live keys are enabled.</small>
-            </div>
-          </div>
-
-          <div class="pay-option" data-pay="netbanking">
-            <div class="pay-option-head"><span>Net Banking</span><span class="muted" style="font-size:11.5px">All Major Indian Banks</span></div>
-            <div class="pay-option-body">
-              <select id="bankSelect" class="form-control">
-                <option value="HDFC">HDFC Bank</option>
-                <option value="ICICI">ICICI Bank</option>
-                <option value="SBI">State Bank of India (SBI)</option>
-                <option value="AXIS">Axis Bank</option>
-                <option value="KOTAK">Kotak Mahindra Bank</option>
-                <option value="PNB">Punjab National Bank</option>
-                <option value="BOB">Bank of Baroda</option>
-                <option value="YES">Yes Bank</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="pay-option" data-pay="cod">
-            <div class="pay-option-head"><span>Cash on Delivery (COD)</span><span class="muted" style="font-size:11.5px">Eligible Orders</span></div>
-            <div class="pay-option-body">
-              <p class="muted" style="margin:0;font-size:12.5px">Pay when your order is delivered to your address.</p>
-            </div>
-          </div>
+          ${state.config.onlinePaymentEnabled?`<button type="button" class="pay-option active" data-pay="razorpay"><strong>Pay online via Razorpay</strong><br>UPI · Google Pay · PhonePe · Credit / debit cards · Net banking</button>`:'<p>Online payments unavailable (UPI, Google Pay, PhonePe, cards and net banking).</p>'}
+          ${state.config.codEnabled?`<button type="button" class="pay-option ${state.selectedPayMethod==='cod'?'active':''}" data-pay="cod">Cash on delivery</button>`:''}
         </div>
       </div>
 
@@ -825,13 +576,6 @@ function openCheckout() {
       content.querySelectorAll('.pay-option').forEach(o => o.classList.toggle('active', o === opt));
     });
   });
-  content.querySelectorAll('.upi-app-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.selectedUpiApp = btn.dataset.upi;
-      content.querySelectorAll('.upi-app-btn').forEach(b => b.classList.toggle('active', b === btn));
-    });
-  });
-
   document.getElementById('checkoutForm').onsubmit = submitCheckoutOrder;
   loadCheckoutAddresses();
 }
@@ -866,6 +610,7 @@ async function submitCheckoutOrder(e) {
   if (method === 'razorpay' && state.config.onlinePaymentEnabled) {
     return startRazorpay(customer);
   }
+  if(method!=='cod'||!state.config.codEnabled)return alert('No payment method available');
   const btn = document.getElementById('placeOrderBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Processing Order...'; }
   try {
@@ -873,14 +618,14 @@ async function submitCheckoutOrder(e) {
       items: state.cart.map(i => ({ productId: Number(i.id), qty: i.qty })),
       customer: { ...customer, area: customer.gstin ? `GSTIN: ${customer.gstin}` : '' },
       couponCode: state.coupon?.code || '',
-      paymentMethod: method === 'cod' ? 'cod' : 'cod',
+      paymentMethod: 'cod',
       idempotencyKey: crypto.randomUUID()
     };
     const r = await api('/api/orders', { method: 'POST', body: JSON.stringify(payload) });
     const orderId = r.order.id;
     const phone = customer.phone;
     state.cart = []; state.coupon = ''; save();
-    const labelMap = { upi: `UPI (${state.selectedUpiApp})`, razorpay: 'Razorpay', card: 'Card (Stripe)', netbanking: `Net Banking (${document.getElementById('bankSelect')?.value || ''})`, cod: 'Cash on Delivery' };
+    const labelMap = {cod:'Cash on delivery'};
     openSimple('Order Confirmed', `
       <div style="text-align:center;padding:18px 0">
         <div style="width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--gold);display:grid;place-items:center;font-size:24px;margin:0 auto 14px">✓</div>
@@ -899,6 +644,13 @@ async function submitCheckoutOrder(e) {
 }
 
 async function startRazorpay(customer) {
+  const submit=document.querySelector('#placeOrderBtn');
+  submit.disabled=true;
+  const checkout=JSON.stringify([state.cart,customer,state.coupon?.code]);
+  if(state.onlineCheckout!==checkout){
+    state.onlineCheckout=checkout;
+    state.onlineKey=crypto.randomUUID();
+  }
   try {
     if (!window.Razorpay) {
       await new Promise((res, rej) => {
@@ -907,22 +659,25 @@ async function startRazorpay(customer) {
     }
     const r = await api('/api/payment/create', {
       method: 'POST',
-      body: JSON.stringify({ items: state.cart.map(i => ({ productId: Number(i.id), qty: i.qty })), customer, couponCode: state.coupon?.code || '', paymentMethod: 'razorpay', idempotencyKey: crypto.randomUUID() })
+      body: JSON.stringify({ items: state.cart.map(i => ({ productId: Number(i.id), qty: i.qty })), customer, couponCode: state.coupon?.code || '', paymentMethod: 'razorpay', idempotencyKey: state.onlineKey })
     });
     const rz = new Razorpay({
       key: r.keyId, amount: Math.round(r.amount * 100), currency: r.currency,
-      name: 'LUXURIOUS HUB', description: 'Order ' + r.orderId, order_id: r.razorpayOrderId,
+      name: 'Buythinks.com', description: 'Order ' + r.orderId, order_id: r.razorpayOrderId,
       prefill: { name: customer.name, email: customer.email, contact: customer.phone },
       theme: { color: '#121212' },
+      modal:{ondismiss:()=>submit.disabled=false},
       handler: async resp => {
+        try {
         const vr = await api('/api/payment/verify', { method: 'POST', body: JSON.stringify({ orderId: r.orderId, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature }) });
-        state.cart = []; state.coupon = ''; save();
+        state.onlineCheckout=null; state.cart = []; state.coupon = ''; save();
         openSimple('Payment Successful', `<p>Order ID: <strong>${esc(vr.orderId)}</strong></p><button class="btn" onclick="downloadInvoice('${escJs(vr.orderId)}','${escJs(customer.phone)}')">Download GST Tax Invoice</button>`);
         await load();
+        } catch { alert('Check payment status before retrying. Order '+r.orderId); }
       }
     });
     rz.open();
-  } catch (e) { alert(e.message); }
+  } catch (e) { submit.disabled=false; alert(e.message); }
 }
 
 /* ---------- GST Tax Invoice Download / Print ---------- */
@@ -936,7 +691,7 @@ async function downloadInvoice(orderId, phone = '') {
     const addr = [inv.customer.address, inv.customer.area, inv.customer.city, inv.customer.state, inv.customer.pincode].filter(Boolean).join(', ');
     const win = window.open('', '_blank', 'width=840,height=920');
     if (!win) return alert('Please allow popups to download your invoice.');
-    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>GST Tax Invoice - ${esc(inv.orderId)}</title><style>body{font-family:Arial,sans-serif;color:#121212;padding:36px;max-width:780px;margin:auto}.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #121212;padding-bottom:16px;margin-bottom:22px}.brand{font:700 24px Georgia,serif;letter-spacing:.08em}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{padding:10px;border-bottom:1px solid #E6E6E6;text-align:left;font-size:13px}th{background:#FAFAFA}.tot{margin-left:auto;width:300px;font-size:13px}.tot div{display:flex;justify-content:space-between;padding:4px 0}.grand{font-size:16px;font-weight:700;border-top:2px solid #121212;margin-top:8px;padding-top:8px}.btn{background:#121212;color:#fff;border:0;padding:10px 20px;border-radius:4px;cursor:pointer;margin-top:18px}@media print{.btn{display:none}}</style></head><body><div class="hdr"><div><div class="brand">LUXURIOUS HUB</div><div style="font-size:12px;color:#666">Tax Invoice / Bill of Supply<br>${esc(inv.store.address || 'India')} ${inv.store.email ? '· ' + esc(inv.store.email) : ''}</div></div><div style="text-align:right;font-size:12.5px"><strong>Order ID:</strong> ${esc(inv.orderId)}<br><strong>Date:</strong> ${esc(new Date(inv.createdAt).toLocaleString('en-IN'))}<br><strong>Payment:</strong> ${esc(String(inv.paymentMethod || '').toUpperCase())} (${esc(inv.paymentStatus || '')})</div></div><div style="font-size:13px;margin-bottom:14px"><strong>Bill &amp; Ship To:</strong><br>${esc(inv.customer.name)}<br>${esc(addr)}<br>Mobile: ${esc(inv.customer.phone)}</div><table><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>${inv.items.map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${rupee(i.price)}</td><td>${rupee(i.total)}</td></tr>`).join('')}</tbody></table><div class="tot"><div><span>Taxable Value (excl. GST)</span><span>₹${taxable.toLocaleString('en-IN')}</span></div><div><span>CGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>SGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>Discount</span><span>${inv.discount ? '− ' + rupee(inv.discount) : '₹0'}</span></div><div><span>Shipping</span><span>${inv.shipping ? rupee(inv.shipping) : 'Free'}</span></div><div class="grand"><span>Total (incl. GST)</span><span>${rupee(inv.total)}</span></div></div><button class="btn" onclick="window.print()">Print / Save PDF</button></body></html>`);
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>GST Tax Invoice - ${esc(inv.orderId)}</title><style>body{font-family:Arial,sans-serif;color:#121212;padding:36px;max-width:780px;margin:auto}.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #121212;padding-bottom:16px;margin-bottom:22px}.brand{font:700 24px Georgia,serif;letter-spacing:.08em}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{padding:10px;border-bottom:1px solid #E6E6E6;text-align:left;font-size:13px}th{background:#FAFAFA}.tot{margin-left:auto;width:300px;font-size:13px}.tot div{display:flex;justify-content:space-between;padding:4px 0}.grand{font-size:16px;font-weight:700;border-top:2px solid #121212;margin-top:8px;padding-top:8px}.btn{background:#121212;color:#fff;border:0;padding:10px 20px;border-radius:4px;cursor:pointer;margin-top:18px}@media print{.btn{display:none}}</style></head><body><div class="hdr"><div><div class="brand">Buythinks.com</div><div style="font-size:12px;color:#666">Tax Invoice / Bill of Supply<br>${esc(inv.store.address || 'India')} ${inv.store.email ? '· ' + esc(inv.store.email) : ''}</div></div><div style="text-align:right;font-size:12.5px"><strong>Order ID:</strong> ${esc(inv.orderId)}<br><strong>Date:</strong> ${esc(new Date(inv.createdAt).toLocaleString('en-IN'))}<br><strong>Payment:</strong> ${esc(String(inv.paymentMethod || '').toUpperCase())} (${esc(inv.paymentStatus || '')})</div></div><div style="font-size:13px;margin-bottom:14px"><strong>Bill &amp; Ship To:</strong><br>${esc(inv.customer.name)}<br>${esc(addr)}<br>Mobile: ${esc(inv.customer.phone)}</div><table><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>${inv.items.map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${rupee(i.price)}</td><td>${rupee(i.total)}</td></tr>`).join('')}</tbody></table><div class="tot"><div><span>Taxable Value (excl. GST)</span><span>₹${taxable.toLocaleString('en-IN')}</span></div><div><span>CGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>SGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>Discount</span><span>${inv.discount ? '− ' + rupee(inv.discount) : '₹0'}</span></div><div><span>Shipping</span><span>${inv.shipping ? rupee(inv.shipping) : 'Free'}</span></div><div class="grand"><span>Total (incl. GST)</span><span>${rupee(inv.total)}</span></div></div><button class="btn" onclick="window.print()">Print / Save PDF</button></body></html>`);
     win.document.close();
   } catch (e) { alert(e.message); }
 }
@@ -1069,7 +824,7 @@ function openPolicy(title) {
 async function load() {
   const pinLbl = document.getElementById('headerLocation');
   if (pinLbl) pinLbl.textContent = `${state.city} ${state.pincode}`;
-  renderCategoryGrid();
+
   renderHero();
 
   try {
@@ -1090,6 +845,9 @@ async function load() {
     const lCat = document.getElementById('listingCategory');
     if (lCat) lCat.innerHTML = '<option value="ALL">All categories</option>' + ALL_CATEGORY_NAMES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
     renderCarousels();
+    const query=new URLSearchParams(location.search);
+    if(query.has('category'))browseCategory(query.get('category'));
+    if(query.has('checkout')){history.replaceState({},'','/');openCheckout();}
     applyListingControls();
     if (new URLSearchParams(location.search).get('cart') === '1') {
       history.replaceState({}, '', '/');

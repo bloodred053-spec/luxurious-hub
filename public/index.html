@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>LUXURIOUS HUB | Premier Online Marketplace in India</title>
-  <meta name="description" content="Shop Electronics, Fashion, Watches, Fine Jewelry, Beauty, Perfumes, Home & Kitchen, Appliances and more at Luxurious Hub.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23121212' stroke='%23C5A059' stroke-width='3'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='28' fill='%23C5A059'%3ELH%3C/text%3E%3C/svg%3E">
+  <title>Buythinks.com | Premier Online Marketplace in India</title>
+  <meta name="description" content="Shop Electronics, Fashion, Watches, Fine Jewelry, Beauty, Perfumes, Home & Kitchen, Appliances and more at Buythinks.com.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23121212' stroke='%23C5A059' stroke-width='3'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='28' fill='%23C5A059'%3EB%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/luxury-hub.css">
-</head>
+<link rel="stylesheet" href="/buy.css"></head>
 <body>
   <div class="site-announcement">
     Complimentary Shipping Across India Above ₹499 <span>·</span> Verified Curated Sellers <span>·</span> GST Tax Invoices Available
@@ -19,10 +19,10 @@
   <header class="site-header" id="top">
     <div class="container">
       <div class="header-main">
-        <a class="brand-mark" href="/" aria-label="Luxurious Hub Home">
-          <div class="brand-monogram">LH</div>
+        <a class="brand-mark" href="/" aria-label="Buythinks.com Home">
+          <div class="brand-monogram">B</div>
           <div class="brand-name">
-            <strong>LUXURIOUS HUB</strong>
+            <strong>Buythinks.com</strong>
             <small>Curated Marketplace</small>
           </div>
         </a>
@@ -45,7 +45,7 @@
           </button>
         </div>
 
-        <div class="header-actions">
+        <div class="header-actions"><a class="sell" href="/seller">Sell on Buythinks</a>
           <button type="button" class="icon-action" onclick="openAccount()" aria-label="Account">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span class="action-text"><small>Account</small><strong>Orders &amp; Profile</strong></span>
@@ -57,7 +57,7 @@
           <button type="button" class="icon-action" onclick="openCart()" aria-label="Shopping Bag">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
             <span id="bagCount" class="count-badge">0</span>
-            <span class="action-text"><strong>Bag</strong></span>
+            <span class="action-text"><strong>Cart</strong></span>
           </button>
         </div>
       </div>
@@ -70,7 +70,10 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             All Categories
           </button>
-          <button type="button" class="nav-item" onclick="showCategory('Mobiles &amp; Smartphones')">Electronics</button>
+          <a class="nav-item" href="/?category=Mobiles">Mobiles</a>
+          <a class="nav-item" href="/?category=Mobile%20Accessories">Accessories</a>
+          <a class="nav-item" href="/?category=ALL&price=0-499">Today's Deals</a>
+          <button type="button" class="nav-item" onclick="showCategory('Electronics')">Electronics</button>
           <button type="button" class="nav-item" onclick="showCategory('Clothing &amp; Fashion')">Fashion</button>
           <button type="button" class="nav-item" onclick="showCategory('Watches')">Watches &amp; Jewelry</button>
           <button type="button" class="nav-item" onclick="showCategory('Perfumes')">Beauty &amp; Perfumes</button>
@@ -111,19 +114,12 @@
       <div id="heroDots" class="hero-dots"></div>
     </section>
 
-    <!-- Visual Shop by Category Grid (all 15 local .webp assets) -->
-    <section class="section-block alt" id="categories">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <div class="eyebrow">Explore the Marketplace</div>
-            <h2>Shop by Category</h2>
-          </div>
-          <button type="button" class="section-link" onclick="openMegaMenu()">View All 12 Departments</button>
-        </div>
-        <div id="categoryGrid" class="category-grid"></div>
-      </div>
-    </section>
+    <div class="shelves container">
+      <a href="/?category=Mobile%20Accessories"><img src="/banners/audio-gadgets.jpg" alt="">Mobile accessories</a>
+      <a href="/?category=Watches"><img src="/assets/categories/watches.webp" alt="">Watches</a>
+      <a href="/?category=Perfumes"><img src="/assets/categories/perfumes.webp" alt="">Perfumes</a>
+      <a href="/?category=Home%20%26%20Kitchen"><img src="/banners/home-kitchen.jpg" alt="">Home & kitchen</a>
+    </div>
 
     <!-- Curated Horizontal Carousel: Best Sellers -->
     <section class="section-block" id="best-sellers">
@@ -182,7 +178,7 @@
     </section>
 
     <!-- Full Filterable Catalog -->
-    <section class="section-block" id="catalog">
+    <section class="section-block" id="catalog"><div class="container" id="browse"></div>
       <div class="container">
         <div class="section-header">
           <div>
@@ -192,10 +188,10 @@
         </div>
         <div class="catalog-wrap">
           <aside class="filter-box" aria-label="Filters">
-            <h3>Refine Results</h3>
+            <button type="button" class="compact-filter" aria-expanded="false" onclick="this.setAttribute('aria-expanded',this.parentNode.classList.toggle('expanded'))">Category &amp; price filters ▾</button><h3>Filters</h3><div id="brandFilters"></div>
             <div class="filter-group">
               <label class="f-title" for="listingCategory">Department / Category</label>
-              <select id="listingCategory" onchange="applyListingControls()">
+              <select id="listingCategory" onchange="showCategory(this.value)">
                 <option value="ALL">All categories</option>
               </select>
             </div>
@@ -239,15 +235,15 @@
     </section>
   </main>
 
-  <!-- Pure Customer Footer (Strictly ZERO Admin / Seller / Debug links) -->
+
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
         <div>
           <div class="brand-mark" style="margin-bottom:14px">
-            <div class="brand-monogram">LH</div>
+            <div class="brand-monogram">B</div>
             <div class="brand-name">
-              <strong style="color:#FFFFFF">LUXURIOUS HUB</strong>
+              <strong style="color:#FFFFFF">Buythinks.com</strong>
               <small style="color:var(--gold)">Curated Marketplace</small>
             </div>
           </div>
@@ -257,7 +253,7 @@
         </div>
         <div>
           <h4>Departments</h4>
-          <button type="button" class="footer-link" onclick="showCategory('Mobiles &amp; Smartphones')">Electronics &amp; Gadgets</button>
+          <button type="button" class="footer-link" onclick="showCategory('Electronics')">Electronics &amp; Gadgets</button>
           <button type="button" class="footer-link" onclick="showCategory('Clothing &amp; Fashion')">Fashion &amp; Apparel</button>
           <button type="button" class="footer-link" onclick="showCategory('Watches')">Watches &amp; Jewelry</button>
           <button type="button" class="footer-link" onclick="showCategory('Perfumes')">Beauty &amp; Perfumes</button>
@@ -280,7 +276,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© 2026 Luxurious Hub. All rights reserved.</span>
+        <span>© 2026 Buythinks.com. All rights reserved.</span>
         <span>India · INR (₹) · Secure Multi-Payment Checkout</span>
       </div>
     </div>
@@ -307,14 +303,14 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="Mobile navigation">
-    <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})">Home</button>
+    <button type="button" onclick="location.href='/'">Home</button>
     <button type="button" onclick="openMegaMenu()">Categories</button>
     <button type="button" onclick="openAccount()">Account</button>
     <button type="button" onclick="openWishlist()">Wishlist</button>
-    <button type="button" class="primary" onclick="openCart()">Bag (<span id="mobileBagCount">0</span>)</button>
+    <button type="button" class="primary" onclick="openCart()">Cart (<span id="mobileBagCount">0</span>)</button>
   </nav>
 
   <script src="/categories-tree.js"></script>
-  <script src="/app.js"></script>
+  <script src="/fallback.js"></script><script src="/app.js"></script>
 </body>
 </html>

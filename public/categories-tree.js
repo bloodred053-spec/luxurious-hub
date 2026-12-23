@@ -1,4 +1,4 @@
-/* Shared Amazon-style Hierarchical Category & Sub-Category Tree for Luxurious Hub.
+/* Shared Amazon-style Hierarchical Category & Sub-Category Tree for Buythinks.com.
  * Used identically by Admin (Product Maintenance & Manage Categories/Parameters)
  * and Customer Storefront (Mega-Menu & Multi-Category Filtering).
  */
@@ -206,6 +206,74 @@
 
   // Build flat list of unique paths:
   // e.g. "Electronics", "Electronics > Mobiles & Accessories", "Electronics > Mobiles & Accessories > Power Banks"
+
+  const electronics=LH_CATEGORY_TREE[0].groups;
+  electronics[2].items.push('OPPO','Realme','Redmi','iQOO','Nothing','Google Pixel');
+  electronics[1].items.push('Charger','Smartwatches & Wearables');
+  electronics[1].items[2]='Mobile Accessories';
+  const additions={
+    "Men's Clothing":{'Men’s Fashion':'Shirts|T-Shirts|Jeans|Trousers|Kurtas|Innerwear|Men’s Sportswear|Men’s Shoes'},
+    "Women's Clothing":{'Women’s Fashion':'Sarees|Kurtis|Salwar Suits|Dresses|Tops|Women’s Jeans|Women’s Shoes|Handbags'},
+    'Kids & Baby Fashion':{'Kids’ Fashion':'Boys’ Clothing|Girls’ Clothing|Baby Clothing|Kids’ Footwear'},
+    'Beauty & Personal Care':{'Beauty':'Makeup|Skin Care|Hair Care|Bath & Body|Fragrances|Nail Care|Shaving & Grooming'},
+    'Furniture':{'Furniture by Room':'Sofas|Beds|Wardrobes|Dining Tables|Mattresses|Office Chairs|Study Tables'},
+    'Kitchen & Dining':{'Kitchen Essentials':'Cookware|Dinnerware|Water Bottles|Kitchen Storage|Bakeware|Kitchen Tools'},
+    'Large Appliances':{'Major Appliances':'Air Conditioners|Refrigerators|Washing Machines|Dishwashers|Microwave Ovens'},
+    'Home Appliances':{'Small Appliances':'Mixer Grinders|Air Fryers|Induction Cooktops|Vacuum Cleaners|Water Purifiers|Irons|Geysers'},
+    'Cameras & Photography':{'Photography':'DSLR Cameras|Mirrorless Cameras|Action Cameras|Camera Lenses|Tripods|Camera Bags'},
+    'Jewellery':{'Fine Jewellery':'Rings|Earrings|Necklaces|Bracelets|Bangles'},
+    'Handmade':{'Indian Handicrafts':'Handloom|Pottery|Traditional Art|Handcrafted Decor'},
+    'Travel & Tickets':{'Travel':'Flights|Bus Tickets|Train Tickets|Hotels'},
+
+    'Computers & Accessories':{'Laptops & Tablets':'Gaming Laptops|Business Laptops|Chromebooks|Desktop PCs|Monitors|Printers|Routers|Computer Components'},
+    'TVs & Home Entertainment':{'TV & Audio':'Smart TVs|Projectors|Soundbars|Home Theatre|Streaming Devices'},
+    'Books':{'Books by genre':'Fiction|Non-fiction|Exam Preparation|Textbooks|Comics|Children’s Books|Kindle eBooks|Audiobooks'},
+    'Grocery & Gourmet Foods':{'Fresh & Pantry':'Fruit & Vegetables|Dairy|Snacks|Beverages|Rice & Flour|Cooking Oils|Spices|Dry Fruits|Breakfast Foods'},
+    'Health & Household':{'Health & Wellness':'Vitamins|Medical Supplies|Personal Hygiene|Nutrition|Household Cleaning|Laundry'},
+    'Baby Products':{'Baby Care':'Diapers|Feeding|Baby Clothing|Strollers|Nursery'},
+    'Toys & Games':{'Play':'Board Games|Building Sets|Puzzles|Dolls|Outdoor Toys|Learning Toys'},
+    'Sports & Fitness':{'Sports Equipment':'Cricket|Football|Badminton|Cycling|Yoga|Gym Equipment|Camping'},
+    'Automotive':{'Car & Motorbike Accessories':'Car Care|Helmets|Tyres|Car Electronics|Motorbike Parts'},
+    'Pet Supplies':{'Pets':'Dogs|Cats|Birds|Aquariums'},
+    'Industrial & Scientific':{'Business Supplies':'Lab Equipment|Safety Equipment|Power Tools|Electrical Supplies'},
+    'Office Products':{'Stationery & School Supplies':'Pens|Notebooks|Paper|Desk Organisers|Art Supplies'},
+    'Musical Instruments':{'Instruments':'Guitars|Pianos|Drums|Studio Equipment'},
+    'Movies & Music':{'Entertainment':'DVDs|Blu-ray|CDs|Vinyl'},
+    'Video Games & Consoles':{'Gaming':'PlayStation|Xbox|Nintendo|PC Games|Controllers'},
+    'Software & Digital Tools':{'Software':'Office Suites|Operating Systems|Accounting'},
+    'Luggage & Travel':{'Travel Gear':'Suitcases|Backpacks|Travel Accessories|Duffle Bags'},
+    'Garden & Outdoors':{'Gardening':'Plants|Seeds|Pots|Garden Tools|Outdoor Furniture'},
+    'Gift Cards & Gifts':{'Gifting':'Gift Cards|Gift Hampers|Personalised Gifts'},
+    'Home Improvement':{'DIY':'Hardware|Lighting|Bathroom Fittings|Paint|Solar & Smart Home'}
+  };
+  for(const [name,groups] of Object.entries(additions)){
+    LH_CATEGORY_TREE.push({name,groups:Object.entries(groups).map(([name,items])=>({name,items:items.split('|')}))});
+  }
+  const groups=LH_CATEGORY_TREE.flatMap(d=>d.groups);
+  const accessories=electronics[1].items.slice(2).filter(x=>!x.match(/Smart|SIM|Broadband/));
+  global.buyChildren=name=>{
+    if(name==='Mobile Accessories'||name==='Accessories')return accessories.filter(x=>x!=='Mobile Accessories');
+    if(name==='Home & Kitchen')return ['Kitchen & Dining','Furniture','Bedding & Bath','Home Decor & Lighting','Home Appliances'];
+    if(name==='Clothing & Fashion')return ["Men's Clothing","Women's Clothing","Kids & Baby Fashion","Shoes & Handbags"];
+    const dept=LH_CATEGORY_TREE.find(d=>d.name===name);
+    if(dept)return dept.groups.map(g=>g.name);
+    return groups.find(g=>g.name===name)?.items||[];
+  };
+  global.buyBrands=electronics[2].items;
+  global.buyCategories=[...new Set(lhFlattenCategories().map(x=>x.label))];
+  const parents=new Map();
+  for(const {label,dept,group} of lhFlattenCategories()){
+    const key=label.toLowerCase();
+    if(!parents.has(key))parents.set(key,new Set());
+    for(const value of [dept,group])parents.get(key).add(value.toLowerCase());
+  }
+  for(const root of ['Home & Kitchen','Clothing & Fashion','Accessories']){
+    for(const child of global.buyChildren(root))parents.get(child.toLowerCase())?.add(root.toLowerCase());
+  }
+  for(const a of accessories)parents.get(a.toLowerCase()).add('mobile accessories');
+  for(const a of ['mobiles','mobiles & smartphones','smartphones & basic mobiles']){
+    for(const b of ['mobiles','mobiles & smartphones','smartphones & basic mobiles'])parents.get(a).add(b);
+  }
   function lhFlattenCategories() {
     const out = [];
     const seen = new Set();
@@ -227,6 +295,12 @@
     return out;
   }
 
+  // A category may also be a department with its own sections.
+  for(const [label,values] of parents){
+    for(const value of values){
+      for(const parent of parents.get(value)||[])values.add(parent);
+    }
+  }
   function lhNormalizeAssignedCategories(product) {
     const specs = product?.specifications && typeof product.specifications === 'object'
       ? product.specifications
@@ -249,7 +323,7 @@
       const lower = entry.toLowerCase();
       if (lower === target) return true;
       const parts = lower.split('>').map(s => s.trim()).filter(Boolean);
-      if (parts.includes(target)) return true;
+      if (parts.includes(target) || parts.some(part=>parents.get(part)?.has(target))) return true;
     }
 
     // Fallback: check product Brand parameter if user clicks a brand category (e.g., Samsung, Apple, OnePlus)

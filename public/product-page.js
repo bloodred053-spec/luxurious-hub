@@ -19,7 +19,7 @@ function addCart(p, buy) {
   const old = cart.find(x => Number(x.id) === Number(p.id));
   if (old) old.qty = Math.min(Number(p.stock), old.qty + qty); else cart.push({ id: Number(p.id), qty });
   localStorage.setItem('lh_cart', JSON.stringify(cart));
-  location.href = '/?cart=1';
+  location.href = buy?'/?checkout=1':'/?cart=1';
 }
 
 function openZoom(src, alt) {
@@ -67,7 +67,7 @@ async function loadReviews(productId) {
               <div id="revMsg" class="muted" style="font-size:12px"></div>
             </form>` : `
             <h3 style="font-size:18px;margin-bottom:6px">Share Your Experience</h3>
-            <p class="muted" style="font-size:13px">Sign in to your Luxurious Hub account to post a verified rating and review.</p>
+            <p class="muted" style="font-size:13px">Sign in to your Buythinks.com account to post a verified rating and review.</p>
             <a class="btn btn-outline btn-sm" href="/">Sign in from Storefront</a>`}
         </div>
       </div>
@@ -104,14 +104,15 @@ async function loadReviews(productId) {
 }
 
 function render(p) {
-  document.title = `${p.name} | LUXURIOUS HUB`;
+  document.title = `${p.name} | Buythinks.com`;
+  document.getElementById('crumbCategory').href='/?category='+encodeURIComponent(p.category);
   document.getElementById('crumbCategory').textContent = p.category || 'Product';
-  const mainUrl = p.images?.large || p.image_url || '/assets/banners/deals-499.jpg';
+  const mainUrl = p.images?.large || p.image_url || findCategoryImage(p);
   const pics = [...new Set([mainUrl, ...Object.values(p.image_variants || {}).map(v => v?.url)].filter(Boolean))];
   const off = Number(p.mrp) > Number(p.price) ? Math.round((1 - p.price / p.mrp) * 100) : 0;
   const seller = p.seller_business_name
     ? `<a href="/store?id=${Number(p.public_seller_id)}" style="font-weight:600;border-bottom:1px solid var(--gold)">${esc(p.seller_business_name)}</a>`
-    : '<strong>Luxurious Hub Direct</strong>';
+    : '<strong>Buythinks.com Direct</strong>';
   const specs = parseSpecs(p);
   const specRows = Object.entries(specs).filter(([k]) => !['benefits', 'whats_in_box', 'gst_percent', 'sku'].includes(k.toLowerCase()))
     .flatMap(([k, v]) => typeof v === 'object' && v !== null ? Object.entries(v).map(([a, b]) => [k + ' · ' + a, String(b)]) : [[k, String(v)]]);
@@ -136,7 +137,7 @@ function render(p) {
           <span class="gst-badge">Inclusive of all taxes (GST ${Number(specs.gst_percent || 18)}%)</span>
         </div>
 
-        <p style="font-size:14px;color:var(--ink-soft);line-height:1.65;margin:0 0 14px">${esc(p.description || 'Curated quality product available exclusively on Luxurious Hub.')}</p>
+        <p style="font-size:14px;color:var(--ink-soft);line-height:1.65;margin:0 0 14px">${esc(p.description || 'Curated quality product available exclusively on Buythinks.com.')}</p>
 
         <div class="pdp-box">
           <div style="font-size:12px;color:var(--muted)">Sold by</div>
