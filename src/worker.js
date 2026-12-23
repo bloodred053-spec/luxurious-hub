@@ -102,11 +102,16 @@ async function restoreInventory(env,orderId){const order=await env.DB.prepare('S
 function razorpayAuth(env){return `Basic ${btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`)}`;}
 async function razorpayOrder(env,orderId,amount){if(!env.RAZORPAY_KEY_ID||!env.RAZORPAY_KEY_SECRET)return null;const res=await fetch('https://api.razorpay.com/v1/orders',{method:'POST',headers:{Authorization:razorpayAuth(env),'content-type':'application/json'},body:JSON.stringify({amount:Math.round(amount*100),currency:'INR',receipt:orderId,notes:{internal_order_id:orderId}})});if(!res.ok)throw new Error('Razorpay order creation failed');return res.json();}
 async function razorpayPayment(env,paymentId){const res=await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,{headers:{Authorization:razorpayAuth(env)}});if(!res.ok)throw new Error('Unable to confirm payment with Razorpay');return res.json();}
-async function withHeaders(response){const h=new Headers(response.headers);h.set('x-content-type-options','nosniff');h.set('referrer-policy','strict-origin-when-cross-origin');h.set('x-frame-options','SAMEORIGIN');h.set('permissions-policy','camera=(),microphone=(),geolocation=()');h.set('content-security-policy',"default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://checkout.razorpay.com; connect-src 'self' https://api.razorpay.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self';");return new Response(response.body,{status:response.status,headers:h});}
+async function withHeaders(response){const h=new Headers(response.headers);h.set('x-content-type-options','nosniff');h.set('referrer-policy','strict-origin-when-cross-origin');h.set('x-frame-options','SAMEORIGIN');h.set('permissions-policy','camera=(),microphone=(),geolocation=()');h.set('content-security-policy',"default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' https://checkout.razorpay.com; connect-src 'self' https://api.razorpay.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self';");return new Response(response.body,{status:response.status,headers:h});}
 export default {async fetch(request,env){const url=new URL(request.url);try{
   if(url.pathname.startsWith('/api/')){
     if(request.method==='GET'&&url.pathname==='/api/config'){const s=await getSettings(env);return json({storeName:s.store_name||'LUXURIOUS HUB',tagline:s.tagline||'THE EVERYDAY EDIT',whatsapp:s.whatsapp||'',codEnabled:s.cod_enabled!=='0',onlinePaymentEnabled:Boolean(env.RAZORPAY_KEY_ID&&env.RAZORPAY_KEY_SECRET)})}
     if(request.method==='GET'&&url.pathname==='/api/categories')return json({categories:SELLER_CATEGORIES});
+    if(request.method==='GET'&&url.pathname==='/api/banners'){
+      const s=await getSettings(env);let banners=[];
+      try{if(s.homepage_banners_json)banners=JSON.parse(s.homepage_banners_json);}catch{banners=[];}
+      return json({banners:Array.isArray(banners)?banners:[]});
+    }
     if(request.method==='GET'&&url.pathname==='/api/products')return json({products:await listProducts(env,url,false)});
     if(request.method==='GET'&&/^\/api\/stores\/\d+$/.test(url.pathname)){const sellerId=Number(url.pathname.split('/').pop());const seller=await env.DB.prepare("SELECT id,business_name,contact_name,address,created_at FROM sellers WHERE id=? AND status='approved'").bind(sellerId).first();if(!seller)return bad('Store not found',404);const {results=[]}=await env.DB.prepare("SELECT * FROM products WHERE seller_id=? AND active=1 AND approval_status='approved' ORDER BY created_at DESC").bind(sellerId).all();return json({store:{id:Number(seller.id),business_name:seller.business_name,address:seller.address,created_at:seller.created_at},products:await attachImageVariants(env,results)}); }
     if(request.method==='GET'&&/^\/api\/products\/[^/]+\/reviews$/.test(url.pathname)){
@@ -340,14 +345,38 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
         return json({ok:true,image_url:imageUrl(key),message:'Image uploaded.'},201);
       }
       if(request.method==='GET'&&url.pathname==='/api/seller/orders'){
-        const {results=[]}=await env.DB.prepare(`SELECT oi.id AS item_id,oi.order_id,oi.name_snapshot,oi.price_snapshot,oi.qty,oi.seller_status,oi.seller_tracking_number,o.customer_name,o.phone,o.email,o.address,o.area,o.landmark,o.city,o.state,o.pincode,o.payment_method,o.payment_status,o.status AS order_status,o.created_at FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.seller_id=? ORDER BY o.created_at DESC,oi.id DESC LIMIT 500`).bind(seller.id).all();
+        const {results=[]}=await env.DB.prepare(`SELECT oi.id AS item_id,oi.order_id,oi.name_snapshot,oi.price_snapshot,oi.qty,oi.seller_status,oi.seller_tracking_number,o.customer_name,o.phone,o.email,o.address,o.area,o.landmark,o.city,o.state,o.pincode,o.payment_method,o.payment_status,o.status AS order_status,o.created_at,sh.carrier AS shipment_carrier,sh.tracking_url AS shipment_tracking_url,sh.shipment_status FROM order_items oi JOIN orders o ON o.id=oi.order_id LEFT JOIN shipments sh ON sh.order_id=oi.order_id WHERE oi.seller_id=? ORDER BY o.created_at DESC,oi.id DESC LIMIT 500`).bind(seller.id).all();
         return json({orders:results.map(x=>({...x,price_snapshot:Number(x.price_snapshot),qty:Number(x.qty)})),csrf:seller.csrf_token});
       }
       if(request.method==='PATCH'&&/^\/api\/seller\/orders\/\d+$/.test(url.pathname)){
-        const id=Number(url.pathname.split('/').pop());const d=await bodyJSON(request)||{};const status=text(d.status);if(!['Accepted','Packed','Shipped','Delivered'].includes(status))return bad('Invalid fulfilment status.');
-        const row=await env.DB.prepare('SELECT oi.id,o.status AS order_status FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.id=? AND oi.seller_id=?').bind(id,seller.id).first();if(!row)return bad('Order item not found.',404);if(['Cancelled','Returned'].includes(row.order_status))return bad('This order has been cancelled or returned.');
-        const tracking=text(d.trackingNumber).trim().slice(0,120);await env.DB.prepare('UPDATE order_items SET seller_status=?,seller_tracking_number=CASE WHEN ?<>\'\' THEN ? ELSE seller_tracking_number END WHERE id=? AND seller_id=?').bind(status,tracking,tracking,id,seller.id).run();
-        return json({ok:true,status,trackingNumber:tracking});
+        const id=Number(url.pathname.split('/').pop());const d=await bodyJSON(request)||{};const status=text(d.status);
+        if(!['Accepted','Packed','Shipped','In Transit','Out for Delivery','Delivered'].includes(status))return bad('Invalid fulfilment status.');
+        const row=await env.DB.prepare('SELECT oi.id,oi.order_id,o.status AS order_status FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.id=? AND oi.seller_id=?').bind(id,seller.id).first();
+        if(!row)return bad('Order item not found.',404);
+        if(['Cancelled','Returned'].includes(row.order_status))return bad('This order has been cancelled or returned.');
+        const carrier=text(d.carrier).trim().slice(0,60)||'Shiprocket';
+        const tracking=text(d.trackingNumber).trim().slice(0,120);
+        const trackingUrl=tracking?(carrier.toLowerCase().includes('delhivery')?`https://www.delhivery.com/track/package/${encodeURIComponent(tracking)}`:`https://shiprocket.co/tracking/${encodeURIComponent(tracking)}`):'';
+        await env.DB.prepare("UPDATE order_items SET seller_status=?,seller_tracking_number=CASE WHEN ?<>'' THEN ? ELSE seller_tracking_number END WHERE id=? AND seller_id=?").bind(status,tracking,tracking,id,seller.id).run();
+        const shipStatusMap={Accepted:'Label Created',Packed:'Label Created',Shipped:'Picked Up','In Transit':'In Transit','Out for Delivery':'Out for Delivery',Delivered:'Delivered'};
+        const shipStatus=shipStatusMap[status]||'Label Created';
+        try{
+          await env.DB.prepare('INSERT INTO shipments(order_id,carrier,tracking_number,tracking_url,estimated_delivery,shipment_status,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET carrier=excluded.carrier,tracking_number=CASE WHEN excluded.tracking_number<>\'\' THEN excluded.tracking_number ELSE shipments.tracking_number END,tracking_url=CASE WHEN excluded.tracking_url<>\'\' THEN excluded.tracking_url ELSE shipments.tracking_url END,shipment_status=excluded.shipment_status,updated_at=excluded.updated_at').bind(row.order_id,carrier,tracking,trackingUrl,text(d.estimatedDelivery).trim().slice(0,60),shipStatus,now()).run();
+          await env.DB.prepare('INSERT INTO shipment_events(order_id,status,description,location,created_at) VALUES(?,?,?,?,?)').bind(row.order_id,shipStatus,`${carrier}: Status updated to ${status}${tracking?` (AWB: ${tracking})`:''}.`,seller.business_name||'',now()).run();
+        }catch(e){if(!/no such table: shipments/i.test(e?.message||''))console.error(e);}
+        return json({ok:true,status,carrier,trackingNumber:tracking,trackingUrl});
+      }
+      if(request.method==='PATCH'&&url.pathname==='/api/seller/profile'){
+        const d=await bodyJSON(request)||{};
+        const businessName=text(d.business_name||seller.business_name).trim().slice(0,140);
+        const contactName=text(d.contact_name||seller.contact_name).trim().slice(0,120);
+        const phone=text(d.phone||seller.phone).replace(/\D/g,'').slice(-10);
+        const gstin=text(d.gstin??seller.gstin).trim().toUpperCase().slice(0,20);
+        const address=text(d.address??seller.address).trim().slice(0,400);
+        if(!businessName||!contactName)return bad('Business name and contact person are required.');
+        if(!/^\d{10}$/.test(phone))return bad('Enter a valid 10-digit mobile number.');
+        await env.DB.prepare('UPDATE sellers SET business_name=?,contact_name=?,phone=?,gstin=?,address=?,updated_at=? WHERE id=?').bind(businessName,contactName,phone,gstin,address,now(),seller.id).run();
+        return json({ok:true,seller:{...seller,business_name:businessName,contact_name:contactName,phone,gstin,address}});
       }
       if(request.method==='GET'&&url.pathname==='/api/seller/payouts'){
         const settings=await getSettings(env);
@@ -509,10 +538,17 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
     if(request.method==='PATCH'&&url.pathname.startsWith('/api/admin/coupons/')){const code=decodeURIComponent(url.pathname.split('/').pop()).toUpperCase();const d=await bodyJSON(request);await env.DB.prepare('UPDATE coupons SET enabled=?,value=?,min_cart=?,max_discount=?,expires_at=?,usage_limit=?,updated_at=? WHERE code=?').bind(d?.enabled===false?0:1,Number(d?.value||0),Number(d?.minCart||0),Number(d?.maxDiscount||0),text(d?.expiresAt)||null,d?.usageLimit==null?null:Number(d.usageLimit),now(),code).run();return json({ok:true});}
     if(request.method==='GET'&&url.pathname==='/api/admin/settings'){return json({settings:await getSettings(env),csrf:auth.session.csrf_token});}
     if(request.method==='PUT'&&url.pathname==='/api/admin/settings'){const d=await bodyJSON(request);for(const [key,value] of Object.entries(d||{}))await env.DB.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(key,text(value)).run();return json({ok:true});}
+    if(request.method==='GET'&&url.pathname==='/api/admin/banners'){const s=await getSettings(env);let banners=[];try{if(s.homepage_banners_json)banners=JSON.parse(s.homepage_banners_json);}catch{banners=[];}return json({banners:Array.isArray(banners)?banners:[],csrf:auth.session.csrf_token});}
+    if(request.method==='PUT'&&url.pathname==='/api/admin/banners'){const d=await bodyJSON(request)||{};const banners=Array.isArray(d.banners)?d.banners.slice(0,12).map(b=>({title:text(b?.title).trim().slice(0,120),subtitle:text(b?.subtitle).trim().slice(0,220),image:text(b?.image).trim().slice(0,400),link:text(b?.link).trim().slice(0,200),cta:text(b?.cta||'Explore').trim().slice(0,40)})):[];await env.DB.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind('homepage_banners_json',JSON.stringify(banners)).run();return json({ok:true,banners});}
     if(request.method==='GET'&&url.pathname==='/api/admin/customers'){const {results=[]}=await env.DB.prepare('SELECT customer_name,phone,email,COUNT(*) orders,COALESCE(SUM(total),0) spent,MAX(created_at) last_order FROM orders GROUP BY phone,email,customer_name ORDER BY last_order DESC LIMIT 500').all();return json({customers:results.map(x=>({...x,orders:Number(x.orders),spent:Number(x.spent)})),csrf:auth.session.csrf_token});}
     return bad('Not found',404);
   }
   if(url.pathname==='/media/'||url.pathname.startsWith('/media/')){const key=decodeURIComponent(url.pathname.slice('/media/'.length));if(!key)return bad('Not found',404);const obj=await env.IMAGES.get(key);if(!obj)return bad('Image not found',404);const headers=new Headers();obj.writeHttpMetadata(headers);headers.set('cache-control','public, max-age=31536000, immutable');headers.set('etag',obj.httpEtag);headers.set('x-content-type-options','nosniff');return new Response(obj.body,{headers});}
-  if(url.pathname==='/'||url.pathname.startsWith('/index.html')||url.pathname.startsWith('/admin.html'))return withHeaders(await env.ASSETS.fetch(request));
+  const cleanRoutes={'/admin':'/admin.html','/admin/':'/admin.html','/seller':'/seller.html','/seller/':'/seller.html','/product':'/product.html','/product/':'/product.html','/store':'/seller-store.html','/store/':'/seller-store.html'};
+  if(cleanRoutes[url.pathname]){
+    const targetUrl=new URL(url.toString());targetUrl.pathname=cleanRoutes[url.pathname];
+    return withHeaders(await env.ASSETS.fetch(new Request(targetUrl.toString(),request)));
+  }
+  if(url.pathname==='/'||url.pathname.startsWith('/index.html')||url.pathname.startsWith('/admin.html')||url.pathname.startsWith('/seller.html')||url.pathname.startsWith('/product.html')||url.pathname.startsWith('/seller-store.html'))return withHeaders(await env.ASSETS.fetch(request));
   return withHeaders(await env.ASSETS.fetch(request));
  }catch(e){console.error(e);return bad(e?.message||'Server error',500)}}};
