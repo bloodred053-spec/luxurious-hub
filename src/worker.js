@@ -79,7 +79,7 @@ async function attachImageVariants(env, rows){
     return p;
   });
 }
-async function listProducts(env,url,includeInactive=false){let q="SELECT p.*,s.business_name AS seller_business_name,s.id AS public_seller_id FROM products p LEFT JOIN sellers s ON s.id=p.seller_id";const where=[];const binds=[];const search=url.searchParams.get('q');const category=url.searchParams.get('category');if(!includeInactive){where.push('p.active=1');where.push("(p.seller_id IS NULL OR (p.approval_status='approved' AND s.status='approved'))");}if(search){where.push('(p.name LIKE ? OR p.slug LIKE ? OR p.category LIKE ?)');const v=`%${search}%`;binds.push(v,v,v);}if(category){where.push('p.category=?');binds.push(category);}if(where.length)q+=' WHERE '+where.join(' AND ');q+=' ORDER BY p.created_at DESC';const {results=[]}=await env.DB.prepare(q).bind(...binds).all();return attachImageVariants(env,results)}
+async function listProducts(env,url,includeInactive=false){let q="SELECT p.*,s.business_name AS seller_business_name,s.id AS public_seller_id FROM products p LEFT JOIN sellers s ON s.id=p.seller_id";const where=[];const binds=[];const search=(url.searchParams.get('q')||'').trim();const category=(url.searchParams.get('category')||'').trim();if(!includeInactive){where.push('p.active=1');where.push("(p.seller_id IS NULL OR (p.approval_status='approved' AND s.status='approved'))");}if(search){where.push('(p.name LIKE ? OR p.slug LIKE ? OR p.category LIKE ? OR p.specifications LIKE ?)');const v=`%${search}%`;binds.push(v,v,v,v);}if(where.length)q+=' WHERE '+where.join(' AND ');q+=' ORDER BY p.created_at DESC';let {results=[]}=await env.DB.prepare(q).bind(...binds).all();if(category){const target=category.toLowerCase();results=results.filter(p=>{if(String(p.category||'').trim().toLowerCase()===target)return true;let specs={};try{specs=typeof p.specifications==='string'?JSON.parse(p.specifications||'{}'):(p.specifications||{});}catch{}const assigned=Array.isArray(specs.assigned_categories)?specs.assigned_categories:[];for(const entry of assigned){const lower=String(entry||'').toLowerCase();if(lower===target)return true;if(lower.split('>').map(x=>x.trim()).includes(target))return true;}const brand=String(specs.Brand||specs.brand||'').trim().toLowerCase();return Boolean(brand&&brand===target);});}return attachImageVariants(env,results)}
 async function createOrder(env,data,paymentMethod,customerId=null){if(!data||!Array.isArray(data.items)||!data.items.length)return bad('Cart is empty');const customer=data.customer||{};for(const k of ['name','phone','address','city','state','pincode'])if(!text(customer[k]).trim())return bad(`Missing ${k}`);if(!/^\d{10}$/.test(text(customer.phone).replace(/\D/g,'')))return bad('Invalid mobile number');if(!/^\d{6}$/.test(text(customer.pincode)))return bad('Invalid pincode');
   if(data.items.length>50)return bad('Too many items in one order.');
   const quantities=new Map();for(const x of data.items){const id=Number(x?.productId),qty=Number(x?.qty);if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(qty)||qty<1||qty>100)return bad('Invalid cart item');quantities.set(id,(quantities.get(id)||0)+qty);}
@@ -483,6 +483,42 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
     if(request.method==='GET'&&/^\/api\/admin\/products\/\d+$/.test(url.pathname)){const id=Number(url.pathname.split('/').pop());const p=await env.DB.prepare('SELECT * FROM products WHERE id=?').bind(id).first();if(!p)return bad('Product not found',404);return json({product:(await attachImageVariants(env,[p]))[0],csrf:auth.session.csrf_token});}
     if(request.method==='GET'&&url.pathname==='/api/admin/products')return json({products:await listProducts(env,url,true),csrf:auth.session.csrf_token});
     if(request.method==='POST'&&url.pathname==='/api/admin/products'){const d=await bodyJSON(request);const slug=slugify(d?.slug||d?.name);const r=await env.DB.prepare('INSERT INTO products(slug,name,category,price,mrp,stock,tag,rating,description,specifications,active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(slug,text(d?.name),text(d?.category),Number(d?.price||0),Number(d?.mrp||0),Number(d?.stock||0),text(d?.tag||'New'),Number(d?.rating||0),text(d?.description||''),JSON.stringify(d?.specifications||{}),d?.active===false?0:1,now(),now()).run();return json({id:r.meta?.last_row_id,slug});}
+    if(request.method==='PATCH'&&/^\/api\/admin\/products\/\d+\/quick$/.test(url.pathname)){
+      const id=Number(url.pathname.split('/')[4]);const d=await bodyJSON(request)||{};
+      const p=await env.DB.prepare('SELECT * FROM products WHERE id=?').bind(id).first();
+      if(!p)return bad('Product not found',404);
+      let specs={};try{specs=typeof p.specifications==='string'?JSON.parse(p.specifications||'{}'):(p.specifications||{});}catch{}
+      if(d.sku!==undefined)specs.sku=text(d.sku).trim().slice(0,80);
+      if(d.shippingCost!==undefined)specs.shipping_cost=String(d.shippingCost??'').trim().slice(0,40);
+      if(d.parcelSize!==undefined)specs.parcel_size=text(d.parcelSize).trim().slice(0,80);
+      if(Array.isArray(d.mfcCodes))specs.mfc_codes=d.mfcCodes.map(x=>text(x).trim().slice(0,60));
+      if(Array.isArray(d.opCodes))specs.op_codes=d.opCodes.map(x=>text(x).trim().slice(0,60));
+      const nextName=d.name!==undefined?text(d.name).trim():p.name;
+      const nextActive=d.active!==undefined?(d.active?1:0):Number(p.active);
+      await env.DB.prepare('UPDATE products SET name=?,active=?,specifications=?,updated_at=? WHERE id=?').bind(nextName||p.name,nextActive,JSON.stringify(specs),now(),id).run();
+      return json({ok:true,id,name:nextName||p.name,active:Boolean(nextActive),specifications:specs});
+    }
+    if(request.method==='PUT'&&/^\/api\/admin\/products\/\d+\/categories$/.test(url.pathname)){
+      const id=Number(url.pathname.split('/')[4]);const d=await bodyJSON(request)||{};
+      const p=await env.DB.prepare('SELECT * FROM products WHERE id=?').bind(id).first();
+      if(!p)return bad('Product not found',404);
+      let specs={};try{specs=typeof p.specifications==='string'?JSON.parse(p.specifications||'{}'):(p.specifications||{});}catch{}
+      const assigned=Array.isArray(d.assigned_categories)?[...new Set(d.assigned_categories.map(x=>text(x).trim()).filter(Boolean))].slice(0,120):(Array.isArray(specs.assigned_categories)?specs.assigned_categories:[]);
+      specs.assigned_categories=assigned;
+      if(d.parameters&&typeof d.parameters==='object'&&!Array.isArray(d.parameters)){
+        const cleanParams={};
+        for(const [k,v] of Object.entries(d.parameters)){
+          const key=text(k).trim().slice(0,80),val=text(v).trim().slice(0,300);
+          if(key&&val)cleanParams[key]=val;
+        }
+        specs.parameters=cleanParams;
+        if(cleanParams.Brand)specs.Brand=cleanParams.Brand;
+      }
+      if(d.brand!==undefined&&text(d.brand).trim())specs.Brand=text(d.brand).trim().slice(0,100);
+      const nextPrimary=d.primary_category?text(d.primary_category).trim():p.category;
+      await env.DB.prepare('UPDATE products SET category=?,specifications=?,updated_at=? WHERE id=?').bind(nextPrimary||p.category,JSON.stringify(specs),now(),id).run();
+      return json({ok:true,id,category:nextPrimary||p.category,assigned_categories:assigned,parameters:specs.parameters||{}});
+    }
     if(request.method==='PUT'&&url.pathname.startsWith('/api/admin/products/')){const id=Number(url.pathname.split('/').pop());const d=await bodyJSON(request);const p=await env.DB.prepare('SELECT * FROM products WHERE id=?').bind(id).first();if(!p)return bad('Product not found',404);const slug=slugify(d?.slug||d?.name||p.name);await env.DB.prepare('UPDATE products SET slug=?,name=?,category=?,price=?,mrp=?,stock=?,tag=?,rating=?,description=?,specifications=?,active=?,updated_at=? WHERE id=?').bind(slug,text(d?.name??p.name),text(d?.category??p.category),Number(d?.price??p.price),Number(d?.mrp??p.mrp),Number(d?.stock??p.stock),text(d?.tag??p.tag),Number(d?.rating??p.rating),text(d?.description??p.description),JSON.stringify(d?.specifications??JSON.parse(p.specifications||'{}')),d?.active===false?0:1,now(),id).run();return json({ok:true});}
     if(request.method==='DELETE'&&/^\/api\/admin\/products\/\d+\/image-variant\/(large|medium|listing|small)$/.test(url.pathname)){
       const parts=url.pathname.split('/');const id=Number(parts[4]);const sizeType=parts[6];
