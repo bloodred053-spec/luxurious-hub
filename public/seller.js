@@ -5,7 +5,7 @@ let productCache=[];
 let orderCache=[];
 let currentSellerView='overview';
 const sellerApp=document.getElementById('sellerApp');
-const SELLER_CATEGORIES=['Watches','Perfumes','Attar','Wireless Speakers','Wireless Neckband','Wired Earphones','TWS Earbuds','Power Banks','Mobile Accessories','Microphones','Holders & Stands','Headphone','Fans','Data Cables','Charger','Mobiles & Smartphones','Computers & Accessories','TVs & Home Entertainment','Large Appliances','Home & Kitchen','Kitchen & Dining','Furniture','Home Improvement','Garden & Outdoors','Clothing & Fashion','Shoes & Handbags','Jewellery','Beauty & Personal Care','Health & Household','Grocery & Gourmet Foods','Books','Office Products','Toys & Games','Baby Products','Sports & Fitness','Automotive','Pet Supplies','Musical Instruments','Luggage & Travel','Industrial & Scientific','Video Games & Consoles','Movies & Music','Gift Cards & Gifts'];
+const SELLER_CATEGORIES=['Mobiles & Smartphones','Laptops & Tablets','Computers & Accessories','TVs & Home Entertainment','Cameras & Photography','Smartwatches & Wearables','Large Appliances','Home Appliances','Air Conditioners & Coolers','Refrigerators & Washing Machines','Watches','Perfumes','Attar','Clothing & Fashion',"Men's Clothing","Women's Clothing",'Kids & Baby Fashion','Shoes & Handbags','Bags, Wallets & Luggage','Jewellery','Sunglasses & Eyewear','Beauty & Personal Care','Luxury Beauty & Skincare','Hair Care & Grooming','Health & Household','Grocery & Gourmet Foods','Home & Kitchen','Kitchen & Dining','Furniture','Home Decor & Lighting','Bedding & Bath','Home Improvement','Garden & Outdoors','Solar & Smart Home','Mobile Accessories','TWS Earbuds','Wireless Neckband','Wireless Speakers','Headphone','Wired Earphones','Power Banks','Charger','Data Cables','Holders & Stands','Microphones','Fans','Sports & Fitness','Toys & Games','Baby Products','Books','Office Products','Stationery & School Supplies','Software & Digital Tools','Automotive','Car & Motorbike Accessories','Pet Supplies','Musical Instruments','Luggage & Travel','Industrial & Scientific','Video Games & Consoles','Movies & Music','Gift Cards & Gifts'];
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 async function sellerApi(path,opt={}){
@@ -122,12 +122,18 @@ async function loadProducts(){
 function validSellerImage(value){try{const url=new URL(String(value||''),location.origin);return ['http:','https:'].includes(url.protocol)?url.href:'';}catch{return '';}}
 function renderProductForm(product=null){
   const panel=document.getElementById('sellerPanel');if(!panel)return;
-  const specs=product?.specifications&&typeof product.specifications==='object'?JSON.stringify(product.specifications,null,2):'{}';
+  const specObj=(product?.specifications&&typeof product.specifications==='object'&&!Array.isArray(product.specifications))?product.specifications:{};
+  const existingBenefits=Array.isArray(specObj.benefits)?specObj.benefits.join('\n'):String(specObj.benefits||'');
+  const existingBox=Array.isArray(specObj.whats_in_box)?specObj.whats_in_box.join('\n'):String(specObj.whats_in_box||'');
+  const specs=JSON.stringify(specObj,null,2);
   panel.innerHTML=`<div class="seller-panel-title"><div><h3>${product?'Edit product':'Add a product'}</h3><p>${product?'Saving changes sends the listing back to admin review.':'New listings stay hidden from customers until approved.'}</p></div><button type="button" class="mini" id="sellerCancelEdit">← Back to products</button></div><form id="sellerProductForm" class="seller-form seller-product-form">
     <label>Product name *<input name="name" required maxlength="160" value="${esc(product?.name||'')}" placeholder="e.g. Classic Gold Watch"></label>
     <div class="seller-form-two"><label>Category *<select name="category" required>${SELLER_CATEGORIES.map(category=>`<option value="${esc(category)}" ${product?.category===category?'selected':''}>${esc(category)}</option>`).join('')}</select></label><label>Available stock *<input name="stock" type="number" min="0" max="1000000" step="1" required value="${Number(product?.stock||0)}"></label></div>
     <div class="seller-form-two"><label>Selling price (₹) *<input name="price" type="number" min="1" step="1" required value="${Number(product?.price||'')}" placeholder="799"></label><label>MRP (₹) *<input name="mrp" type="number" min="1" step="1" required value="${Number(product?.mrp||'')}" placeholder="1199"></label></div>
+    <div class="seller-form-two"><label>SKU Code (optional)<input name="sku" maxlength="60" value="${esc(specObj.sku||'')}" placeholder="e.g. LH-WT-001"></label><label>GST %<select name="gst_percent">${[0,5,12,18,28].map(g=>`<option value="${g}" ${Number(specObj.gst_percent??18)===g?'selected':''}>${g}% GST</option>`).join('')}</select></label></div>
     <label>Product description<textarea name="description" rows="4" maxlength="5000" placeholder="Describe the product clearly">${esc(product?.description||'')}</textarea></label>
+    <label>Key Benefits / Fayde (one per line, optional)<textarea name="benefits" rows="3" placeholder="Long battery life&#10;1 year warranty&#10;Fast charging supported">${esc(existingBenefits)}</textarea><small class="seller-help">Shown automatically in the Smart Product Guide on the product page.</small></label>
+    <label>What's in the Box (one item per line, optional)<textarea name="whats_in_box" rows="2" placeholder="1 × Product&#10;1 × Charging cable&#10;1 × User manual">${esc(existingBox)}</textarea></label>
     <label>Specifications (JSON, optional)<textarea name="specifications" rows="4" spellcheck="false">${esc(specs)}</textarea><small class="seller-help">Example: {"colour":"Black","material":"Steel"}</small></label>
     <label>Product image ${product?'(optional when editing)':'*'}<input name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" ${product?'':'required'}><small class="seller-help">JPG, PNG, WebP or GIF · Maximum 5 MB.</small></label>
     ${product?.image_url?`<div class="seller-current-image"><span>Current image</span><img src="${esc(product.image_url)}" alt="Current product image"></div>`:''}
@@ -137,6 +143,12 @@ function renderProductForm(product=null){
   document.getElementById('sellerProductForm').addEventListener('submit',async event=>{
     event.preventDefault();const form=event.currentTarget;const formData=new FormData(form);const specificationsText=String(formData.get('specifications')||'{}').trim()||'{}';let specifications;
     try{specifications=JSON.parse(specificationsText);if(!specifications||typeof specifications!=='object'||Array.isArray(specifications))throw new Error();}catch{form.querySelector('#sellerFormError').textContent='Specifications must be valid JSON, e.g. {"colour":"Black"}.';form.querySelector('#sellerFormError').className='seller-notice is-error';form.querySelector('#sellerFormError').hidden=false;return;}
+    const benefits=String(formData.get('benefits')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const whatsInBox=String(formData.get('whats_in_box')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    if(benefits.length)specifications.benefits=benefits;
+    if(whatsInBox.length)specifications.whats_in_box=whatsInBox;
+    const sku=String(formData.get('sku')||'').trim();if(sku)specifications.sku=sku;
+    specifications.gst_percent=Number(formData.get('gst_percent')||18);
     const payload={name:formData.get('name'),category:formData.get('category'),stock:Number(formData.get('stock')),price:Number(formData.get('price')),mrp:Number(formData.get('mrp')),description:formData.get('description'),specifications};
     const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent='Saving…';
     try{
@@ -148,16 +160,68 @@ function renderProductForm(product=null){
     finally{const current=form.querySelector('button[type="submit"]');if(current){current.disabled=false;current.textContent=product?'Save changes for review':'Submit product for review →';}}
   });
 }
+function printShippingLabel(order){
+  const carrier=order.shipment_carrier||'Shiprocket';
+  const awb=order.seller_tracking_number||'PENDING-AWB';
+  const addr=[order.address,order.area,order.landmark,order.city,order.state,order.pincode].filter(Boolean).join(', ');
+  const total=Number(order.price_snapshot)*Number(order.qty);
+  const win=window.open('','_blank','width=620,height=720');
+  if(!win){alert('Please allow popups to print the GST shipping label.');return;}
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Shipping Label ${esc(order.order_id)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#121212;max-width:460px;margin:auto;border:2px solid #121212}.row{display:flex;justify-content:space-between;border-bottom:1px solid #121212;padding:8px 0}.barcode{font-family:monospace;font-size:20px;font-weight:700;letter-spacing:3px;text-align:center;border:1px dashed #121212;padding:12px;margin:12px 0}.btn{width:100%;padding:10px;background:#121212;color:#fff;border:0;cursor:pointer;margin-top:14px}@media print{.btn{display:none}}</style></head><body><div class="row"><strong>LUXURIOUS HUB</strong><span>${esc(carrier.toUpperCase())}</span></div><div class="barcode">${esc(awb)}</div><div class="row"><span><strong>Order:</strong> ${esc(order.order_id)}</span><span><strong>${esc(String(order.payment_method||'').toUpperCase())}</strong></span></div><div style="padding:10px 0;border-bottom:1px solid #121212"><strong>SHIP TO:</strong><br>${esc(order.customer_name)}<br>${esc(addr)}<br>Ph: ${esc(order.phone)}</div><div style="padding:10px 0;border-bottom:1px solid #121212"><strong>ITEM:</strong> ${esc(order.name_snapshot)} × ${Number(order.qty)}<br><strong>VALUE (incl. GST):</strong> ${money(total)}</div><div style="padding:10px 0;font-size:12px"><strong>SOLD BY:</strong> ${esc(currentSeller?.business_name||'Luxurious Hub Seller')}<br>GSTIN: ${esc(currentSeller?.gstin||'Applied / Unregistered')}<br>${esc(currentSeller?.address||'')}</div><button class="btn" onclick="window.print()">Print Shipping Label</button></body></html>`);
+  win.document.close();
+}
 async function loadOrders(){
   const result=await sellerApi('/api/seller/orders');sellerCsrf=result.csrf||sellerCsrf;orderCache=result.orders||[];
   const panel=document.getElementById('sellerPanel');if(!panel)return;
-  panel.innerHTML=`<div class="seller-panel-title"><div><h3>Orders for my products</h3><p>Only order items assigned to your seller account are shown. Updating your fulfilment status does not change other sellers' items.</p></div></div><div class="seller-list-filters"><label>Search orders<input type="search" id="sellerOrderSearch" placeholder="Order ID, product or customer"></label><label>Fulfilment status<select id="sellerOrderStatus"><option value="all">All statuses</option>${['New','Accepted','Packed','Shipped','Delivered'].map(x=>`<option value="${x}">${x}</option>`).join('')}</select></label></div><div id="sellerOrderResults"></div>`;
+  panel.innerHTML=`<div class="seller-panel-title"><div><h3>Shiprocket &amp; Delhivery Order Fulfilment</h3><p>Select courier partner, generate AWB tracking number, print GST shipping labels, and update live milestones.</p></div></div><div class="seller-list-filters"><label>Search orders<input type="search" id="sellerOrderSearch" placeholder="Order ID, AWB, product or customer"></label><label>Fulfilment status<select id="sellerOrderStatus"><option value="all">All statuses</option>${['New','Accepted','Packed','Shipped','In Transit','Out for Delivery','Delivered'].map(x=>`<option value="${x}">${x}</option>`).join('')}</select></label></div><div id="sellerOrderResults"></div>`;
   const results=panel.querySelector('#sellerOrderResults');
-  const draw=()=>{const q=panel.querySelector('#sellerOrderSearch').value.trim().toLowerCase();const status=panel.querySelector('#sellerOrderStatus').value;const filtered=orderCache.filter(o=>`${o.order_id||''} ${o.name_snapshot||''} ${o.customer_name||''} ${o.phone||''}`.toLowerCase().includes(q)&&(status==='all'||(o.seller_status||'New')===status));
-    results.innerHTML=filtered.length?`<div class="seller-order-list">${filtered.map(order=>`<article class="seller-order-card"><div class="seller-order-title"><div><strong>${esc(order.order_id)}</strong><div class="muted">${order.created_at?new Date(order.created_at).toLocaleString('en-IN'):'Date unavailable'}</div></div><span class="seller-status status-${esc(String(order.seller_status||'New').toLowerCase())}">${esc(order.seller_status||'New')}</span></div><h4>${esc(order.name_snapshot)} × ${Number(order.qty)}</h4><p><strong>${money(Number(order.price_snapshot)*Number(order.qty))}</strong> · ${esc(order.payment_method)} payment · ${esc(order.payment_status||'')}</p><div class="seller-order-address"><strong>${esc(order.customer_name)}</strong> · ${esc(order.phone)}${order.email?` · ${esc(order.email)}`:''}<br>${esc([order.address,order.area,order.landmark,order.city,order.state,order.pincode].filter(Boolean).join(', '))}</div><div class="seller-order-actions"><label>Fulfilment status<select data-order-status="${Number(order.item_id)}" ${['Cancelled','Returned'].includes(order.order_status)?'disabled':''}>${['New','Accepted','Packed','Shipped','Delivered'].map(st=>`<option value="${st}" ${(order.seller_status||'New')===st?'selected':''} ${st==='New'?'disabled':''}>${st}</option>`).join('')}</select></label><label>Tracking number<input data-order-tracking="${Number(order.item_id)}" value="${esc(order.seller_tracking_number||'')}" placeholder="Optional tracking number" ${['Cancelled','Returned'].includes(order.order_status)?'disabled':''}></label><button type="button" class="mini" data-order-save="${Number(order.item_id)}" ${['Cancelled','Returned'].includes(order.order_status)?'disabled':''}>Save status</button></div><div class="muted">Overall store order status: ${esc(order.order_status)}</div></article>`).join('')}</div>`:'<div class="seller-empty"><h3>No matching orders</h3><p>There are no order items matching the current search and filter.</p></div>';
-    results.querySelectorAll('[data-order-save]').forEach(button=>button.addEventListener('click',async()=>{const id=Number(button.dataset.orderSave);const status=results.querySelector(`[data-order-status="${id}"]`)?.value;const trackingNumber=results.querySelector(`[data-order-tracking="${id}"]`)?.value||'';if(!status||status==='New'){showNotice('Choose a fulfilment status first.','error');return;}button.disabled=true;try{await sellerApi(`/api/seller/orders/${id}`,{method:'PATCH',headers:{'X-CSRF-Token':sellerCsrf},body:JSON.stringify({status,trackingNumber})});await loadOrders();showNotice('Order item status updated.');}catch(error){showNotice(error.message,'error');button.disabled=false;}}));
+  const draw=()=>{
+    const q=panel.querySelector('#sellerOrderSearch').value.trim().toLowerCase();
+    const status=panel.querySelector('#sellerOrderStatus').value;
+    const filtered=orderCache.filter(o=>`${o.order_id||''} ${o.seller_tracking_number||''} ${o.name_snapshot||''} ${o.customer_name||''} ${o.phone||''}`.toLowerCase().includes(q)&&(status==='all'||(o.seller_status||'New')===status));
+    results.innerHTML=filtered.length?`<div class="seller-order-list">${filtered.map(order=>{
+      const disabled=['Cancelled','Returned'].includes(order.order_status)?'disabled':'';
+      return `<article class="seller-order-card">
+        <div class="seller-card-top"><div><strong>${esc(order.order_id)}</strong> <span class="muted">${order.created_at?new Date(order.created_at).toLocaleString('en-IN'):''}</span></div><span class="seller-status status-${esc(String(order.seller_status||'New').toLowerCase().replace(/\s+/g,'-'))}">${esc(order.seller_status||'New')}</span></div>
+        <h4 style="margin:6px 0">${esc(order.name_snapshot)} × ${Number(order.qty)} — ${money(Number(order.price_snapshot)*Number(order.qty))}</h4>
+        <div class="muted" style="font-size:12.5px"><strong>${esc(order.customer_name)}</strong> · ${esc(order.phone)}<br>${esc([order.address,order.area,order.city,order.state,order.pincode].filter(Boolean).join(', '))}</div>
+        <div class="seller-order-actions">
+          <label>Courier Partner<select data-order-carrier="${Number(order.item_id)}" ${disabled}><option value="Shiprocket" ${(order.shipment_carrier||'Shiprocket')==='Shiprocket'?'selected':''}>Shiprocket</option><option value="Delhivery" ${order.shipment_carrier==='Delhivery'?'selected':''}>Delhivery</option></select></label>
+          <label>AWB Tracking Number<input data-order-tracking="${Number(order.item_id)}" value="${esc(order.seller_tracking_number||'')}" placeholder="e.g. SR123456789IN" ${disabled}></label>
+          <label>Live Status<select data-order-status="${Number(order.item_id)}" ${disabled}>${['Packed','Shipped','In Transit','Out for Delivery','Delivered'].map(st=>`<option value="${st}" ${(order.seller_status||'Packed')===st?'selected':''}>${st}</option>`).join('')}</select></label>
+          <button type="button" class="btn btn-outline btn-sm" data-gen-awb="${Number(order.item_id)}" ${disabled}>Generate AWB</button>
+          <button type="button" class="btn btn-sm" data-order-save="${Number(order.item_id)}" ${disabled}>Save &amp; Sync</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-print-label="${Number(order.item_id)}">Print GST Label</button>
+        </div>
+        ${order.shipment_tracking_url?`<div style="margin-top:8px;font-size:12px"><a href="${esc(order.shipment_tracking_url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:600">Open Live ${esc(order.shipment_carrier||'Courier')} Tracking</a></div>`:''}
+      </article>`;
+    }).join('')}</div>`:'<div class="panel muted">No matching orders found.</div>';
+
+    results.querySelectorAll('[data-gen-awb]').forEach(btn=>btn.onclick=()=>{
+      const id=btn.dataset.genAwb;
+      const carrier=results.querySelector(`[data-order-carrier="${id}"]`)?.value||'Shiprocket';
+      const prefix=carrier==='Delhivery'?'DLV':'SRK';
+      const code=`${prefix}${Date.now().toString().slice(-7)}${Math.floor(10+Math.random()*89)}`;
+      const input=results.querySelector(`[data-order-tracking="${id}"]`);
+      if(input)input.value=code;
+    });
+    results.querySelectorAll('[data-print-label]').forEach(btn=>btn.onclick=()=>{
+      const order=orderCache.find(o=>Number(o.item_id)===Number(btn.dataset.printLabel));
+      if(order)printShippingLabel(order);
+    });
+    results.querySelectorAll('[data-order-save]').forEach(button=>button.addEventListener('click',async()=>{
+      const id=Number(button.dataset.orderSave);
+      const status=results.querySelector(`[data-order-status="${id}"]`)?.value||'Packed';
+      const carrier=results.querySelector(`[data-order-carrier="${id}"]`)?.value||'Shiprocket';
+      const trackingNumber=results.querySelector(`[data-order-tracking="${id}"]`)?.value||'';
+      button.disabled=true;
+      try{await sellerApi(`/api/seller/orders/${id}`,{method:'PATCH',headers:{'X-CSRF-Token':sellerCsrf},body:JSON.stringify({status,carrier,trackingNumber})});await loadOrders();showNotice(`Updated via ${carrier} (${status}).`);}
+      catch(error){showNotice(error.message,'error');button.disabled=false;}
+    }));
   };
-  panel.querySelector('#sellerOrderSearch').addEventListener('input',draw);panel.querySelector('#sellerOrderStatus').addEventListener('change',draw);draw();
+  panel.querySelector('#sellerOrderSearch').addEventListener('input',draw);
+  panel.querySelector('#sellerOrderStatus').addEventListener('change',draw);
+  draw();
 }
 async function loadPayouts(){
   const panel=document.getElementById('sellerPanel');if(!panel)return;
@@ -173,9 +237,36 @@ async function loadPayouts(){
     </div>
     <div class="panel">
       <h4>Payout History</h4>
-      ${list.length?`<div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>Date</th><th>Gross</th><th>Commission</th><th>Net Payout</th><th>Status</th><th>Reference</th></tr></thead><tbody>${list.map(p=>`<tr><td>${esc(new Date(p.created_at).toLocaleDateString('en-IN'))}</td><td>${money(p.gross_amount)}</td><td>${money(p.commission_amount)} (${Number(p.commission_rate)}%)</td><td><strong>${money(p.net_amount)}</strong></td><td><span class="seller-status status-${esc(p.status)}">${esc(p.status)}</span></td><td>${esc(p.reference_id||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No payouts recorded yet. Once the store admin settles a payout, it will appear here.</p>'}
+      ${list.length?`<div class="table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Gross</th><th>Commission</th><th>Net Payout</th><th>Status</th><th>Reference</th></tr></thead><tbody>${list.map(p=>`<tr><td>${esc(new Date(p.created_at).toLocaleDateString('en-IN'))}</td><td>${money(p.gross_amount)}</td><td>${money(p.commission_amount)} (${Number(p.commission_rate)}%)</td><td><strong>${money(p.net_amount)}</strong></td><td><span class="seller-status status-${esc(p.status)}">${esc(p.status)}</span></td><td>${esc(p.reference_id||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No payouts recorded yet.</p>'}
     </div>`;
 }
-function loadProfile(){const panel=document.getElementById('sellerPanel');if(!panel)return;panel.innerHTML=`<div class="seller-profile panel"><div class="eyebrow">SELLER PROFILE</div><h3>${esc(currentSeller.business_name)}</h3><dl><dt>Contact person</dt><dd>${esc(currentSeller.contact_name)}</dd><dt>Email</dt><dd>${esc(currentSeller.email)}</dd><dt>Mobile</dt><dd>${esc(currentSeller.phone)}</dd><dt>GSTIN</dt><dd>${esc(currentSeller.gstin||'Not provided')}</dd><dt>Business address</dt><dd>${esc(currentSeller.address||'Not provided')}</dd><dt>Account status</dt><dd><span class="seller-status status-approved">Approved</span></dd><dt>Member since</dt><dd>${currentSeller.created_at?new Date(currentSeller.created_at).toLocaleDateString('en-IN'):'—'}</dd></dl><p class="seller-help">To change your registered contact details, contact the store admin for now.</p></div>`;}
+function loadProfile(){
+  const panel=document.getElementById('sellerPanel');if(!panel)return;
+  panel.innerHTML=`
+    <div class="data-card">
+      <div class="eyebrow">Merchant Verification</div>
+      <h3 style="font-size:24px;margin-bottom:14px">KYC &amp; GSTIN Profile</h3>
+      <form id="sellerProfileForm" class="seller-form">
+        <div class="seller-form-two">
+          <label>Business Name *<input name="business_name" required value="${esc(currentSeller.business_name||'')}"></label>
+          <label>Contact Person *<input name="contact_name" required value="${esc(currentSeller.contact_name||'')}"></label>
+        </div>
+        <div class="seller-form-two">
+          <label>Registered Email<input disabled value="${esc(currentSeller.email||'')}"></label>
+          <label>10-Digit Mobile *<input name="phone" required pattern="[0-9]{10}" value="${esc(currentSeller.phone||'')}"></label>
+        </div>
+        <label>GSTIN (15 characters)<input name="gstin" maxlength="20" value="${esc(currentSeller.gstin||'')}" placeholder="e.g. 27AABCU9603R1ZM" style="text-transform:uppercase"></label>
+        <label>Registered Warehouse / Business Address<textarea name="address" rows="3">${esc(currentSeller.address||'')}</textarea></label>
+        <div><button type="submit" class="btn">Save KYC &amp; GSTIN Details</button></div>
+      </form>
+    </div>`;
+  document.getElementById('sellerProfileForm')?.addEventListener('submit',async e=>{
+    e.preventDefault();
+    try{
+      const r=await sellerApi('/api/seller/profile',{method:'PATCH',headers:{'X-CSRF-Token':sellerCsrf},body:JSON.stringify(Object.fromEntries(new FormData(e.target).entries()))});
+      currentSeller=r.seller;showNotice('Seller KYC & GSTIN profile updated successfully.');
+    }catch(err){showNotice(err.message,'error');}
+  });
+}
 async function logoutSeller(){try{await sellerApi('/api/seller/logout',{method:'POST'});}finally{showAuth('login','You have been logged out.');}}
 (async function initSeller(){try{const session=await sellerApi('/api/seller/session');if(session.authenticated){currentSeller=session.seller;sellerCsrf=session.csrf;currentSellerView='overview';renderDashboardShell();await loadSellerView();}else showAuth('register');}catch(error){sellerApp.innerHTML=`<div class="seller-notice is-error">Seller Centre could not connect to the server: ${esc(error.message)}. Confirm the marketplace database migration is deployed, then refresh.</div>`;}})();

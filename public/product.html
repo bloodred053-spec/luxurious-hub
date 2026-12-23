@@ -3,35 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Product | Luxurious Hub</title>
-  <meta name="description" content="Shop products on Luxurious Hub">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318392b'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='28' fill='%23e0c892'%3ELH%3C/text%3E%3C/svg%3E">
+  <title>Product | LUXURIOUS HUB</title>
+  <meta name="description" content="Shop curated products on Luxurious Hub">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23121212' stroke='%23C5A059' stroke-width='3'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='28' fill='%23C5A059'%3ELH%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/marketplace.css">
-  <link rel="stylesheet" href="/amazon-exact.css">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/luxury-hub.css">
 </head>
-<body class="lh-amazon-theme">
-  <header class="header amazon-header">
-    <div class="shell amazon-top-shell product-page-head">
-      <a class="brand amazon-brand" href="/"><div class="logo">LH</div><div class="brand-text"><strong>LUXURIOUS HUB</strong><span>.in</span></div></a>
-      <div class="product-head-links">
-        <a href="/">Home</a>
-        <a href="/seller.html">Sell on Luxurious Hub</a>
-        <a href="/?cart=1">Cart</a>
+<body>
+  <div class="site-announcement">
+    Complimentary Shipping Across India Above ₹499 <span>·</span> GST Tax Invoices Available
+  </div>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-main" style="grid-template-columns:auto 1fr auto">
+        <a class="brand-mark" href="/">
+          <div class="brand-monogram">LH</div>
+          <div class="brand-name"><strong>LUXURIOUS HUB</strong><small>Curated Marketplace</small></div>
+        </a>
+        <div></div>
+        <div class="header-actions">
+          <a class="btn btn-ghost btn-sm" href="/">Continue Shopping</a>
+          <a class="btn btn-sm" href="/?cart=1">Shopping Bag</a>
+        </div>
       </div>
     </div>
   </header>
-  <main class="shell product-page-main">
+
+  <main class="container" style="padding-bottom:48px">
     <div class="breadcrumbs"><a href="/">Home</a> / <span id="crumbCategory">Product</span></div>
-    <div id="productPageContent" class="page-loading">Loading product…</div>
+    <div id="productPageContent" class="panel">Loading product details...</div>
   </main>
-  <footer class="amazon-footer">
-    <div class="amazon-footer-legal">
-      <div class="shell legal-inner">
-        <span>© 2026 Luxurious Hub · <a href="/seller.html" style="color:#d3ba7d;text-decoration:none">Sell on Luxurious Hub</a></span>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>© 2026 Luxurious Hub. All rights reserved.</span>
+        <span>India · INR (₹) · Secure Multi-Payment Checkout</span>
       </div>
     </div>
   </footer>

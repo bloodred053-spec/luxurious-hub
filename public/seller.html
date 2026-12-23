@@ -3,36 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Become a Seller | Luxurious Hub</title>
-  <meta name="description" content="Apply to sell your products on Luxurious Hub and manage your product listings and orders.">
+  <title>Seller Central | LUXURIOUS HUB</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23121212' stroke='%23C5A059' stroke-width='3'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='28' fill='%23C5A059'%3ELH%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/marketplace.css">
-  <link rel="stylesheet" href="/luxury-polish.css">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/luxury-hub.css">
 </head>
-<body class="seller-body">
-  <div class="topbar"><span>Luxurious Hub Seller Centre</span><span>Apply · List products · Manage orders</span></div>
-  <header class="seller-header">
-    <div class="shell seller-header-inner">
-      <a class="brand amazon-brand" href="/"><div class="logo">LH</div><div class="brand-text"><strong>LUXURIOUS HUB</strong><span>.in</span></div></a>
-      <a class="seller-back" href="/">← Back to store</a>
+<body>
+  <header class="portal-header">
+    <div class="container portal-header-inner">
+      <a class="brand-mark" href="/seller">
+        <div class="brand-monogram">LH</div>
+        <div class="brand-name"><strong>LUXURIOUS HUB</strong><small>Seller Central</small></div>
+      </a>
+      <span class="portal-badge">Merchant Portal · KYC &amp; Logistics</span>
     </div>
   </header>
-  <main class="shell seller-main">
-    <section class="seller-hero">
-      <div class="eyebrow">LUXURIOUS HUB SELLER CENTRE</div>
-      <h1>Bring your products to<br><em>more customers.</em></h1>
-      <p>Create a seller application, add your catalogue and manage the orders assigned to your store account.</p>
-      <div class="seller-points"><span>✓ Seller application review</span><span>✓ Product approval before listing</span><span>✓ Your own seller dashboard</span></div>
+
+  <main class="container portal-shell">
+    <section id="sellerApp" aria-live="polite">
+      <div class="panel">Loading Seller Central...</div>
     </section>
-    <section id="sellerApp" class="seller-app" aria-live="polite">
-      <div class="panel">Loading Seller Centre…</div>
-    </section>
-    <p class="seller-disclaimer">Seller accounts and product listings require approval by Luxurious Hub. Seller payouts, commission settlement and tax/KYC verification are not automated by this portal; confirm these policies with the store administrator before accepting real orders.</p>
   </main>
-  <footer class="seller-footer"><div class="shell"><span>© 2026 Luxurious Hub</span><a href="/">Continue shopping →</a></div></footer>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>© 2026 Luxurious Hub Seller Central</span>
+        <span>Shiprocket &amp; Delhivery Integrated Logistics · GST Compliant</span>
+      </div>
+    </div>
+  </footer>
   <script src="/seller.js"></script>
 </body>
 </html>
