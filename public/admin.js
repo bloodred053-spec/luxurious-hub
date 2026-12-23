@@ -24,16 +24,238 @@ async function dashboard(){
     target.querySelector('[data-dashboard-refresh]')?.addEventListener('click',dashboard);target.querySelector('[data-go-orders]')?.addEventListener('click',orders);target.querySelector('[data-go-products]')?.addEventListener('click',products);target.querySelectorAll('[data-edit-product]').forEach(b=>b.addEventListener('click',()=>editProduct(Number(b.dataset.editProduct))));
   }catch(error){target.innerHTML='<div class="panel"><h2>Store overview unavailable</h2><p class="muted">'+escapeHtml(error.message)+'</p><button class="mini" data-dashboard-retry>Try again</button></div>';target.querySelector('[data-dashboard-retry]')?.addEventListener('click',dashboard)}
 }
+function parseAdminSpecs(p){
+  if(p?.specifications&&typeof p.specifications==='object')return p.specifications;
+  try{return JSON.parse(p?.specifications||'{}')||{};}catch{return {};}
+}
+function adminAssignedCats(p){
+  if(typeof lhNormalizeAssignedCategories==='function')return lhNormalizeAssignedCategories(p);
+  const s=parseAdminSpecs(p);
+  const list=Array.isArray(s.assigned_categories)?s.assigned_categories.slice():[];
+  if(p?.category&&!list.includes(p.category))list.unshift(p.category);
+  return [...new Set(list)];
+}
+function adminParamCount(p){
+  const s=parseAdminSpecs(p);
+  const params=s.parameters&&typeof s.parameters==='object'?Object.keys(s.parameters).length:0;
+  const specKeys=Object.keys(s).filter(k=>!['assigned_categories','parameters','mfc_codes','op_codes','shipping_cost','parcel_size'].includes(k)&&String(s[k]??'').trim()!=='').length;
+  return params||specKeys;
+}
+function adminCategoryDropdownOptions(all){
+  const treeOpts=typeof lhFlattenCategories==='function'?lhFlattenCategories():[];
+  const extra=[...new Set(all.map(p=>p.category).filter(Boolean))].filter(c=>!treeOpts.some(t=>t.label.toLowerCase()===c.toLowerCase()));
+  return [
+    ...treeOpts.map(t=>`<option value="${escapeHtml(t.label)}">${'— '.repeat(t.depth)}${escapeHtml(t.label)}</option>`),
+    ...extra.sort().map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+  ].join('');
+}
 async function products(){
-  const target=adminPanel();target.innerHTML='<div class="panel">Loading products…</div>';
+  const target=adminPanel();target.innerHTML='<div class="panel">Loading product maintenance…</div>';
   try{
     const r=await api('/api/admin/products');csrf=r.csrf||csrf;const all=r.products||[];
-    target.innerHTML=`<div class="admin-section-head"><div><h2>Products</h2><p class="muted">Search, filter and manage your store catalogue.</p></div><button class="btn" type="button" data-add-product>+ Add Product</button></div>
-      <div class="admin-toolbar"><input id="adminProductSearch" type="search" placeholder="Search product name or category…" aria-label="Search products"><select id="adminProductCategory" aria-label="Filter by category"><option value="">All categories</option>${[...new Set(all.map(p=>adminGuessCategory(p.name,p.category)))].sort().map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}</select><select id="adminProductStock" aria-label="Filter by stock"><option value="all">All stock levels</option><option value="available">In stock</option><option value="low">Low stock (1–5)</option><option value="out">Out of stock</option></select><span id="adminProductCount" class="muted"></span></div>
-      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Image</th><th>Product</th><th>Price</th><th>Stock</th><th>Visibility</th><th>Action</th></tr></thead><tbody id="adminProductRows"></tbody></table></div><div id="adminProductEmpty" class="admin-empty" hidden>No products match these filters.</div>`;
-    const render=()=>{const q=document.getElementById('adminProductSearch').value.trim().toLowerCase(),cat=document.getElementById('adminProductCategory').value,stock=document.getElementById('adminProductStock').value;const rows=all.filter(p=>{const category=adminGuessCategory(p.name,p.category);const matchesText=!q||`${p.name} ${category} ${p.slug||''}`.toLowerCase().includes(q);const matchesCat=!cat||category===cat;const n=Number(p.stock)||0;const matchesStock=stock==='all'||(stock==='available'&&n>5)||(stock==='low'&&n>0&&n<=5)||(stock==='out'&&n<=0);return matchesText&&matchesCat&&matchesStock});
-      document.getElementById('adminProductRows').innerHTML=rows.map(p=>{const img=safeImageUrl(p.image_url);return `<tr><td>${img?`<img src="${escapeHtml(img)}" alt="" loading="lazy" style="width:54px;height:54px;object-fit:contain">`:'—'}</td><td><strong>${escapeHtml(p.name)}</strong><br><span class="muted">${escapeHtml(adminGuessCategory(p.name,p.category))}</span></td><td>${rupee(p.price)}<br><span class="muted">MRP ${rupee(p.mrp)}</span></td><td><span class="${Number(p.stock)<=0?'admin-stock-out':Number(p.stock)<=5?'admin-stock-low':''}">${Number(p.stock)||0}</span></td><td>${Number(p.active)===0?'Hidden':'Visible'}</td><td><button class="mini" type="button" data-edit-product="${Number(p.id)}">Edit</button></td></tr>`}).join('');document.getElementById('adminProductCount').textContent=`${rows.length} of ${all.length} products`;document.getElementById('adminProductEmpty').hidden=rows.length>0;document.querySelectorAll('[data-edit-product]').forEach(b=>b.addEventListener('click',()=>editProduct(Number(b.dataset.editProduct))))};
-    ['adminProductSearch','adminProductCategory','adminProductStock'].forEach(id=>document.getElementById(id).addEventListener(id==='adminProductSearch'?'input':'change',render));document.querySelector('[data-add-product]').addEventListener('click',()=>editProduct());render();
+    target.innerHTML=`
+      <div class="admin-section-head">
+        <div>
+          <div class="eyebrow">Backoffice · Product Maintenance</div>
+          <h2 style="font-size:26px;margin:2px 0">Product Maintenance</h2>
+          <p class="muted" style="margin:0">Manage SKU codes, titles, pricing, Details (description &amp; specifications), and multi-category / parameter assignments.</p>
+        </div>
+        <button class="btn" type="button" data-add-product>+ Add New Product</button>
+      </div>
+      <div class="bo-filter-panel">
+        <div class="bo-filter-row">
+          <label class="bo-filter-label">Show Products containing the phrase</label>
+          <div class="bo-filter-controls">
+            <input id="adminProductSearch" type="search" placeholder="Search title, description, brand or category…" aria-label="Search products">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap">Active / Inactive:
+              <select id="adminProductActive"><option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+            </label>
+            <button type="button" class="mini" id="adminFindBtn">Find</button>
+          </div>
+        </div>
+        <div class="bo-filter-row is-highlight">
+          <label class="bo-filter-label" style="color:#9a5a00">Search By Product Code / SKU</label>
+          <div class="bo-filter-controls">
+            <input id="adminSkuSearch" type="search" placeholder="Enter SKU or Product ID (e.g. LH-W-01 or 1)" aria-label="Search by SKU">
+            <button type="button" class="mini" id="adminSkuFindBtn">Find</button>
+            <button type="button" class="btn btn-sm" id="adminSkuEditBtn">Edit Product</button>
+          </div>
+        </div>
+        <div class="bo-filter-row">
+          <label class="bo-filter-label">Filter Products by Category / Stock</label>
+          <div class="bo-filter-controls">
+            <select id="adminProductCategory" aria-label="Filter by category" style="min-width:240px">
+              <option value="">All Categories &amp; Sub-Categories</option>
+              ${adminCategoryDropdownOptions(all)}
+            </select>
+            <select id="adminProductStock" aria-label="Filter by stock">
+              <option value="all">All Stock Levels</option>
+              <option value="available">In Stock (&gt;5)</option>
+              <option value="low">Low Stock (1–5)</option>
+              <option value="out">Out of Stock</option>
+            </select>
+            <select id="adminProductDescFilter" aria-label="Filter by description">
+              <option value="all">Description: All</option>
+              <option value="yes">Has Description</option>
+              <option value="no">Missing Description</option>
+            </select>
+            <span id="adminProductCount" class="muted" style="font-size:12px;margin-left:auto"></span>
+          </div>
+        </div>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table bo-table">
+          <thead>
+            <tr>
+              <th style="width:46px">Sr.</th>
+              <th style="width:120px">SKU Code</th>
+              <th style="min-width:270px">Title / Codes</th>
+              <th style="width:140px">Price (₹)</th>
+              <th style="width:82px">AP</th>
+              <th style="width:190px">Packaging &amp; Handling</th>
+              <th style="width:88px">Image</th>
+              <th style="width:210px">Manage</th>
+              <th style="width:66px">Edit</th>
+            </tr>
+          </thead>
+          <tbody id="adminProductRows"></tbody>
+        </table>
+      </div>
+      <div id="adminProductEmpty" class="admin-empty" hidden>No products match these filters.</div>`;
+
+    const render=()=>{
+      const q=document.getElementById('adminProductSearch').value.trim().toLowerCase();
+      const skuQ=document.getElementById('adminSkuSearch').value.trim().toLowerCase();
+      const act=document.getElementById('adminProductActive').value;
+      const cat=document.getElementById('adminProductCategory').value;
+      const stock=document.getElementById('adminProductStock').value;
+      const descF=document.getElementById('adminProductDescFilter').value;
+
+      const rows=all.filter(p=>{
+        const specs=parseAdminSpecs(p);
+        const sku=String(specs.sku||specs.SKU||`LH-${p.id}`).toLowerCase();
+        const brand=String(specs.Brand||specs.brand||'').toLowerCase();
+        const assigned=adminAssignedCats(p);
+        const matchesText=!q||`${p.name} ${p.description||''} ${brand} ${assigned.join(' ')} ${p.slug||''}`.toLowerCase().includes(q);
+        const matchesSku=!skuQ||sku.includes(skuQ)||String(p.id)===skuQ;
+        const isActive=Number(p.active)!==0;
+        const matchesAct=act==='all'||(act==='active'&&isActive)||(act==='inactive'&&!isActive);
+        const matchesCat=!cat||(typeof lhProductMatchesCategory==='function'?lhProductMatchesCategory(p,cat):p.category===cat);
+        const n=Number(p.stock)||0;
+        const matchesStock=stock==='all'||(stock==='available'&&n>5)||(stock==='low'&&n>0&&n<=5)||(stock==='out'&&n<=0);
+        const hasDesc=Boolean(String(p.description||'').trim());
+        const matchesDesc=descF==='all'||(descF==='yes'&&hasDesc)||(descF==='no'&&!hasDesc);
+        return matchesText&&matchesSku&&matchesAct&&matchesCat&&matchesStock&&matchesDesc;
+      });
+
+      document.getElementById('adminProductRows').innerHTML=rows.map((p,idx)=>{
+        const img=safeImageUrl(p.image_url);
+        const specs=parseAdminSpecs(p);
+        const sku=String(specs.sku||specs.SKU||`LH-${p.id}`);
+        const brand=String(specs.Brand||specs.brand||'').trim();
+        const gst=specs.gst_percent??specs.GST??18;
+        const mfc1=Array.isArray(specs.mfc_codes)?(specs.mfc_codes[0]||''):'';
+        const op1=Array.isArray(specs.op_codes)?(specs.op_codes[0]||''):'';
+        const shipCost=specs.shipping_cost??'';
+        const parcelSize=specs.parcel_size||'Standard';
+        const assigned=adminAssignedCats(p);
+        const paramCount=adminParamCount(p);
+        const isActive=Number(p.active)!==0;
+        return `<tr data-prod-row="${Number(p.id)}">
+          <td>${idx+1}</td>
+          <td><input class="bo-mini-input" data-q-sku="${Number(p.id)}" value="${escapeHtml(sku)}" aria-label="SKU for ${escapeHtml(p.name)}"></td>
+          <td>
+            <div style="font-weight:600;margin-bottom:4px;line-height:1.35">${escapeHtml(p.name)}</div>
+            <div class="muted" style="font-size:11px;margin-bottom:6px">${escapeHtml(adminGuessCategory(p.name,p.category))} · <span data-title-len="${Number(p.id)}">${String(p.name||'').length}</span> Chars</div>
+            <div class="bo-inline-edit">
+              <input class="bo-mini-input" data-q-title="${Number(p.id)}" value="${escapeHtml(p.name)}" placeholder="Update title">
+              <button type="button" class="mini" data-q-save="${Number(p.id)}">Update</button>
+            </div>
+            <div class="bo-code-grid">
+              <label>Mfc 1: <input class="bo-mini-input" data-q-mfc="${Number(p.id)}" value="${escapeHtml(mfc1)}" placeholder="Code"></label>
+              <label>OP 1: <input class="bo-mini-input" data-q-op="${Number(p.id)}" value="${escapeHtml(op1)}" placeholder="Code"></label>
+            </div>
+          </td>
+          <td style="font-size:12px;line-height:1.55">
+            <div>Our Price: <strong>${rupee(p.price)}</strong></div>
+            <div class="muted">List/MRP: ${rupee(p.mrp)}</div>
+            <div class="muted">GST: ${escapeHtml(String(gst).replace(/%/g,''))}% · Stock: <strong class="${Number(p.stock)<=0?'admin-stock-out':Number(p.stock)<=5?'admin-stock-low':''}">${Number(p.stock)||0}</strong></div>
+          </td>
+          <td>
+            <button type="button" class="status-pill ${isActive?'approved':'rejected'}" style="cursor:pointer" data-q-toggle="${Number(p.id)}" title="Click to toggle Active / Inactive">${isActive?'Active':'Hidden'}</button>
+          </td>
+          <td style="font-size:11.5px;display:grid;gap:6px">
+            <label>Shipping ₹ <input class="bo-mini-input" data-q-ship="${Number(p.id)}" value="${escapeHtml(shipCost)}" placeholder="0"></label>
+            <label>Parcel Size
+              <select class="bo-mini-input" data-q-parcel="${Number(p.id)}">
+                ${['Small','Standard','Medium','Large','Heavy'].map(sz=>`<option value="${sz}" ${parcelSize===sz?'selected':''}>${sz}</option>`).join('')}
+              </select>
+            </label>
+            <div>Brand: <strong style="color:${brand?'#166534':'#991b1b'}">${brand?escapeHtml(brand):'No'}</strong></div>
+          </td>
+          <td>${img?`<img src="${escapeHtml(img)}" alt="" loading="lazy" style="width:62px;height:62px;object-fit:contain;border:1px solid var(--line);border-radius:4px;background:#fff;padding:3px">`:'<span class="muted">No img</span>'}</td>
+          <td>
+            <div class="bo-action-links">
+              <button type="button" class="bo-link-btn" data-manage-cats="${Number(p.id)}">Manage Categories (${assigned.length}) / Parameters (${paramCount})</button>
+              <button type="button" class="bo-link-btn" data-edit-product="${Number(p.id)}">Edit Details (Description / Specs)</button>
+              <a class="bo-link-btn" href="/product?id=${Number(p.id)}" target="_blank" rel="noopener">Preview on Storefront ↗</a>
+            </div>
+          </td>
+          <td>
+            <button class="mini" type="button" data-edit-product="${Number(p.id)}">Edit</button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('adminProductCount').textContent=`${rows.length} of ${all.length} products`;
+      document.getElementById('adminProductEmpty').hidden=rows.length>0;
+
+      target.querySelectorAll('[data-q-title]').forEach(inp=>inp.addEventListener('input',()=>{
+        const lenEl=target.querySelector(`[data-title-len="${inp.dataset.qTitle}"]`);
+        if(lenEl)lenEl.textContent=inp.value.length;
+      }));
+      target.querySelectorAll('[data-edit-product]').forEach(b=>b.addEventListener('click',()=>editProduct(Number(b.dataset.editProduct))));
+      target.querySelectorAll('[data-manage-cats]').forEach(b=>b.addEventListener('click',()=>manageProductCategories(Number(b.dataset.manageCats))));
+      target.querySelectorAll('[data-q-save]').forEach(btn=>btn.addEventListener('click',async()=>{
+        const id=Number(btn.dataset.qSave);
+        const sku=target.querySelector(`[data-q-sku="${id}"]`)?.value||'';
+        const name=target.querySelector(`[data-q-title="${id}"]`)?.value||'';
+        const mfc1=target.querySelector(`[data-q-mfc="${id}"]`)?.value||'';
+        const op1=target.querySelector(`[data-q-op="${id}"]`)?.value||'';
+        const shippingCost=target.querySelector(`[data-q-ship="${id}"]`)?.value||'';
+        const parcelSize=target.querySelector(`[data-q-parcel="${id}"]`)?.value||'Standard';
+        btn.disabled=true;btn.textContent='Saving…';
+        try{
+          const res=await api(`/api/admin/products/${id}/quick`,{method:'PATCH',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({sku,name,mfcCodes:[mfc1],opCodes:[op1],shippingCost,parcelSize})});
+          const item=all.find(x=>Number(x.id)===id);
+          if(item){item.name=res.name;item.specifications=res.specifications;}
+          btn.textContent='Saved';setTimeout(()=>{if(btn.isConnected){btn.textContent='Update';btn.disabled=false;}},900);
+        }catch(err){alert(err.message);btn.textContent='Update';btn.disabled=false;}
+      }));
+      target.querySelectorAll('[data-q-toggle]').forEach(btn=>btn.addEventListener('click',async()=>{
+        const id=Number(btn.dataset.qToggle);
+        const item=all.find(x=>Number(x.id)===id);if(!item)return;
+        const nextActive=Number(item.active)===0;
+        try{
+          await api(`/api/admin/products/${id}/quick`,{method:'PATCH',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({active:nextActive})});
+          item.active=nextActive?1:0;render();
+        }catch(err){alert(err.message);}
+      }));
+    };
+
+    ['adminProductSearch','adminSkuSearch'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+    ['adminProductActive','adminProductCategory','adminProductStock','adminProductDescFilter'].forEach(id=>document.getElementById(id).addEventListener('change',render));
+    document.getElementById('adminFindBtn').addEventListener('click',render);
+    document.getElementById('adminSkuFindBtn').addEventListener('click',render);
+    document.getElementById('adminSkuEditBtn').addEventListener('click',()=>{
+      const q=document.getElementById('adminSkuSearch').value.trim().toLowerCase();
+      if(!q)return alert('Enter a SKU code or Product ID first.');
+      const hit=all.find(p=>{const s=parseAdminSpecs(p);return String(p.id)===q||String(s.sku||s.SKU||`LH-${p.id}`).toLowerCase()===q||String(s.sku||s.SKU||'').toLowerCase().includes(q);});
+      if(!hit)return alert('No matching product found for: '+q);
+      editProduct(Number(hit.id));
+    });
+    document.querySelector('[data-add-product]').addEventListener('click',()=>editProduct());
+    render();
   }catch(error){target.innerHTML=`<div class="panel" role="alert">${escapeHtml(error.message)} <button class="mini" data-products-retry>Retry</button></div>`;target.querySelector('[data-products-retry]')?.addEventListener('click',products)}
 }
 async function editProduct(id){
@@ -45,34 +267,46 @@ async function editProduct(id){
   const labelStyle='display:block;font-size:12px;font-weight:600;color:#333;min-width:0';
   const inputStyle='display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid #dddeda;background:#fff';
   const slots=[{key:'large',label:'LARGE',hint:'Original / high resolution'},{key:'medium',label:'MEDIUM',hint:'600 × 600'},{key:'listing',label:'LISTING',hint:'360 × 360'},{key:'small',label:'SMALL',hint:'120 × 120'}];
+  const existingSpecs=parseAdminSpecs(p);
   panel.innerHTML=`
-    <button class="mini" type="button" onclick="products()">← Products</button>
-    <h2 style="margin:16px 0">${id?'Edit':'Add'} product</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="mini" type="button" onclick="products()">← Back to Product Maintenance</button>
+      ${id?`<button class="btn btn-outline btn-sm" type="button" onclick="manageProductCategories(${Number(id)})">Manage Categories (${adminAssignedCats(p).length}) / Parameters (${adminParamCount(p)}) →</button>`:''}
+    </div>
+    <h2 style="margin:6px 0 16px">${id?'Edit Product Details':'Add New Product'}</h2>
     <form id="pf" class="formgrid" style="gap:14px">
       <section class="full panel" style="padding:16px;display:grid;gap:14px">
-        <div><h3 style="margin:0 0 5px">Product basics</h3><p class="muted" style="margin:0;line-height:1.5">Product name customer ko website par dikhega. URL slug naam se automatically banega; zaroorat ho toh edit kar sakte ho.</p></div>
+        <div><h3 style="margin:0 0 5px">Product basics</h3><p class="muted" style="margin:0;line-height:1.5">Product name customer ko website par dikhega. URL slug naam se automatically banega.</p></div>
         <label class="full" style="${labelStyle}">Product name
-          <input id="n" required style="${inputStyle}" placeholder="e.g. Casio Analog Watch" value="${safe(p.name)}">
+          <input id="n" required style="${inputStyle}" placeholder="e.g. Samsung Galaxy S25 Ultra 5G" value="${safe(p.name)}">
         </label>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
-          <label style="${labelStyle}">Product URL slug
-            <div style="display:flex;gap:7px;align-items:center;margin-top:6px"><input id="slug" style="display:block;min-width:0;flex:1;box-sizing:border-box;padding:10px;border:1px solid #dddeda;background:#fff;margin:0" placeholder="casio-analog-watch" value="${safe((!p.slug||String(p.slug)!==String(p.slug).toLowerCase()||/[^a-z0-9-]/.test(String(p.slug)))?String(p.name||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):p.slug)}"><button id="generateSlug" type="button" class="mini" style="flex:0 0 auto;padding:10px">Generate</button></div>
-            <small style="display:block;font-weight:400;color:#737970;margin-top:5px">Lowercase letters and hyphens, e.g. casio-analog-watch.</small>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
+          <label style="${labelStyle}">SKU Code
+            <input id="pSku" style="${inputStyle}" placeholder="e.g. LH-EL-101" value="${safe(existingSpecs.sku||existingSpecs.SKU||(id?`LH-${id}`:''))}">
           </label>
-          <label style="${labelStyle}">Category
+          <label style="${labelStyle}">Brand
+            <input id="pBrand" style="${inputStyle}" placeholder="e.g. Samsung, Apple, OnePlus" value="${safe(existingSpecs.Brand||existingSpecs.brand||'')}">
+          </label>
+          <label style="${labelStyle}">Primary Category
             <select id="cat" style="${inputStyle}">${ADMIN_STORE_CATEGORIES.map(category=>`<option value="${category}">${category}</option>`).join('')}</select>
+          </label>
+          <label style="${labelStyle}">Product URL slug
+            <div style="display:flex;gap:7px;align-items:center;margin-top:6px"><input id="slug" style="display:block;min-width:0;flex:1;box-sizing:border-box;padding:10px;border:1px solid #dddeda;background:#fff;margin:0" placeholder="samsung-galaxy-s25" value="${safe((!p.slug||String(p.slug)!==String(p.slug).toLowerCase()||/[^a-z0-9-]/.test(String(p.slug)))?String(p.name||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):p.slug)}"><button id="generateSlug" type="button" class="mini" style="flex:0 0 auto;padding:10px">Generate</button></div>
           </label>
         </div>
       </section>
 
       <section class="full panel" style="padding:16px;display:grid;gap:14px">
-        <div><h3 style="margin:0 0 5px">Price & stock</h3><p class="muted" style="margin:0;line-height:1.5">Set the selling price, original price and available quantity.</p></div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
+        <div><h3 style="margin:0 0 5px">Price, GST &amp; stock</h3><p class="muted" style="margin:0;line-height:1.5">Set the selling price, MRP / original price, GST %, and available quantity.</p></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px">
           <label style="${labelStyle}">Selling price (₹)
             <input id="price" type="number" min="0" required style="${inputStyle}" value="${Number(p.price||0)}" placeholder="e.g. 24999">
           </label>
           <label style="${labelStyle}">MRP / original price (₹)
             <input id="mrp" type="number" min="0" required style="${inputStyle}" value="${Number(p.mrp||0)}" placeholder="e.g. 32999">
+          </label>
+          <label style="${labelStyle}">GST (%)
+            <select id="pGst" style="${inputStyle}">${[0,5,12,18,28].map(g=>`<option value="${g}" ${Number(existingSpecs.gst_percent??18)===g?'selected':''}>${g}% GST</option>`).join('')}</select>
           </label>
           <label style="${labelStyle}">Available quantity
             <input id="stock" type="number" min="0" required style="${inputStyle}" value="${Number(p.stock||0)}" placeholder="e.g. 5">
@@ -85,30 +319,31 @@ async function editProduct(id){
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
           <label style="${labelStyle}">Card badge (optional)
             <input id="tag" style="${inputStyle}" value="${safe(p.tag||'New')}" placeholder="New / Featured / Bestseller">
-            <small style="display:block;font-weight:400;color:#737970;margin-top:5px">Small tag, jaise New ya Bestseller.</small>
           </label>
           <label style="${labelStyle}">Displayed rating (out of 5)
             <input id="rating" type="number" min="0" max="5" step="0.1" style="${inputStyle}" value="${Number(p.rating||0)}" placeholder="e.g. 4.5">
-            <small style="display:block;font-weight:400;color:#737970;margin-top:5px">Sirf genuine customer rating enter karein. Rating nahi hai toh 0 rakhein.</small>
           </label>
         </div>
       </section>
 
-      <section class="full panel" style="padding:16px">
-        <label class="full" style="${labelStyle}">Product description
-          <small style="display:block;font-weight:400;color:#737970;margin-top:4px">Customer ko product ke baare mein short aur clear information dein.</small>
-          <textarea id="desc" rows="4" style="${inputStyle}" placeholder="Write a few lines about the product...">${safe(p.description||'')}</textarea>
-        </label>
-      </section>
-
-      <div class="full panel" style="padding:14px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-          <div><h3 style="margin:0 0 5px">Product specifications &amp; Smart Guide</h3><p class="muted" style="margin:0;line-height:1.5">Normal fields fill karo—JSON code ki zaroorat nahi. Blank rows save nahi hongi. Smart Product Guide ke liye field name <strong>benefits</strong> (fayde) ya <strong>whats_in_box</strong> (box items) bhi add kar sakte ho.</p></div>
-          <button id="addSpecRow" class="mini" type="button" style="flex:0 0 auto">+ Add specification</button>
+      <section class="full panel" style="padding:16px;display:grid;gap:16px">
+        <div style="border-bottom:1px solid var(--line);padding-bottom:10px">
+          <div class="eyebrow">Details</div>
+          <h3 style="margin:2px 0 4px">Details — Description &amp; Specifications</h3>
+          <p class="muted" style="margin:0;line-height:1.5">Add clear product Description and Specifications below. These appear directly on the customer Product Detail Page.</p>
         </div>
-        <div id="specRows" style="display:grid;gap:10px;margin-top:14px"></div>
-        <p class="muted" style="margin:10px 0 0">Examples: Brand, Display Type, Ideal For, Mechanism, Warranty, Country of Origin.</p>
-      </div>
+        <label class="full" style="${labelStyle}">Description
+          <small style="display:block;font-weight:400;color:#737970;margin-top:4px">Write key highlights, material, usage, and what makes this product worth buying.</small>
+          <textarea id="desc" rows="5" style="${inputStyle}" placeholder="Write detailed product description...">${safe(p.description||'')}</textarea>
+        </label>
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div><h4 style="margin:0 0 4px">Specifications</h4><p class="muted" style="margin:0;font-size:12px">Fill normal fields—no JSON needed. Blank rows are skipped. You can also add <strong>benefits</strong> or <strong>whats_in_box</strong>.</p></div>
+            <button id="addSpecRow" class="mini" type="button" style="flex:0 0 auto">+ Add specification</button>
+          </div>
+          <div id="specRows" style="display:grid;gap:10px;margin-top:12px"></div>
+        </div>
+      </section>
       <div class="full panel" style="padding:14px">
         <h3 style="margin-bottom:7px">Product Image Sizes</h3>
         <p class="muted" style="line-height:1.6;margin:0 0 14px">Shortcut: sirf LARGE image upload karo. Admin automatically 600 × 600 MEDIUM, 360 × 360 LISTING aur 120 × 120 SMALL versions banayega aur preview dikhayega. Product poora visible rahega—crop ya stretch nahi hoga. Kisi size ki apni image/HTTPS URL dena ho toh woh auto version ko override karegi. Existing saved images Save dabane tak change nahi hoti.</p>
@@ -160,7 +395,8 @@ async function editProduct(id){
     row.querySelector('button').onclick=()=>row.remove();specRows.appendChild(row);
   }
   function renderSpecificationRows(rows){specRows.innerHTML='';(rows.length?rows:suggestedSpecKeys(document.getElementById('cat').value).map(key=>[key,''])).forEach(([key,value])=>addSpecificationRow(key,value));}
-  const existingSpecRows=flattenSpecification(p.specifications||{}).filter(([key])=>key);
+  const hiddenSpecKeys=new Set(['assigned_categories','parameters','mfc_codes','op_codes','shipping_cost','parcel_size','sku','SKU','gst_percent','Brand','brand']);
+  const existingSpecRows=flattenSpecification(p.specifications||{}).filter(([key])=>key&&!hiddenSpecKeys.has(key)&&!key.startsWith('parameters >'));
   renderSpecificationRows(existingSpecRows);
   document.getElementById('addSpecRow').onclick=()=>addSpecificationRow();
   document.getElementById('cat').addEventListener('change',()=>{
@@ -227,15 +463,25 @@ async function editProduct(id){
   document.getElementById('pf').onsubmit=async e=>{
     e.preventDefault();
     const specs={};
+    for(const k of ['assigned_categories','parameters','mfc_codes','op_codes','shipping_cost','parcel_size']){
+      if(existingSpecs[k]!==undefined)specs[k]=existingSpecs[k];
+    }
     for(const row of specRows.querySelectorAll('.spec-editor-row')){
       const key=row.querySelector('[data-spec-label]').value.trim();
       const value=row.querySelector('[data-spec-value]').value.trim();
       if(!key||!value)continue;
+      if(['assigned_categories','parameters','mfc_codes','op_codes'].includes(key))continue;
       const parts=key.split('>').map(part=>part.trim()).filter(Boolean);if(!parts.length)continue;
       let target=specs;
       for(const part of parts.slice(0,-1)){if(!target[part]||typeof target[part]!=='object'||Array.isArray(target[part]))target[part]={};target=target[part];}
       target[parts[parts.length-1]]=value;
     }
+    const skuVal=document.getElementById('pSku')?.value.trim();
+    const brandVal=document.getElementById('pBrand')?.value.trim();
+    const gstVal=Number(document.getElementById('pGst')?.value??18);
+    if(skuVal)specs.sku=skuVal;
+    if(brandVal)specs.Brand=brandVal;
+    specs.gst_percent=gstVal;
     const payload={slug:document.getElementById('slug').value,name:document.getElementById('n').value,category:document.getElementById('cat').value,price:Number(document.getElementById('price').value),mrp:Number(document.getElementById('mrp').value),stock:Number(document.getElementById('stock').value),tag:document.getElementById('tag').value,rating:Number(document.getElementById('rating').value||0),description:document.getElementById('desc').value,specifications:specs,active:true};
     try{
       await pendingResize;
@@ -279,6 +525,194 @@ async function removeImageVariant(productId,sizeType){
     await editProduct(productId);
     alert(sizeType.toUpperCase()+' image removed.');
   }catch(err){alert(err.message||'Could not remove image.');}
+}
+async function manageProductCategories(id){
+  const target=adminPanel();target.innerHTML='<div class="panel">Loading Categories &amp; Parameters…</div>';
+  try{
+    const result=await api('/api/admin/products');
+    csrf=result.csrf||csrf;
+    const p=(result.products||[]).find(x=>Number(x.id)===Number(id));
+    if(!p){target.innerHTML='<div class="panel">Product not found. <button class="mini" onclick="products()">← Back</button></div>';return;}
+    const specs=parseAdminSpecs(p);
+    const sku=String(specs.sku||specs.SKU||`LH-${p.id}`);
+    const tree=typeof LH_CATEGORY_TREE!=='undefined'?LH_CATEGORY_TREE:[];
+    const selected=new Set(adminAssignedCats(p));
+    const currentParams={...(specs.parameters&&typeof specs.parameters==='object'?specs.parameters:{})};
+    if(!currentParams.Brand&&specs.Brand)currentParams.Brand=specs.Brand;
+    const suggestedParamKeys=['Brand','Model','RAM','Storage','Color','Display Size','Battery','Processor','Connectivity','Warranty','Country of Origin'];
+
+    target.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="mini" type="button" onclick="products()">← Back to Product Maintenance</button>
+          <button class="mini" type="button" onclick="editProduct(${Number(id)})">Edit Details (Description / Specs)</button>
+        </div>
+        <button class="btn" type="button" id="saveCatsTopBtn">Save Categories &amp; Parameters</button>
+      </div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="eyebrow">Manage Categories / Parameters</div>
+        <h2 style="font-size:24px;margin:2px 0 6px">${escapeHtml(p.name)}</h2>
+        <div class="muted" style="font-size:12.5px">SKU: <strong>${escapeHtml(sku)}</strong> · Primary Category: <strong>${escapeHtml(p.category||'—')}</strong> · Price: <strong>${rupee(p.price)}</strong></div>
+        <div style="margin-top:12px">
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px">Assigned Categories (<span id="assignedCatsCount">${selected.size}</span>) — Product will automatically appear in ALL selected categories &amp; sub-categories on the storefront:</div>
+          <div id="assignedCatsChips" class="bo-chips"></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <div>
+            <h3 style="margin:0 0 4px">Select Categories &amp; Sub-Categories</h3>
+            <p class="muted" style="margin:0;font-size:12px">Tick every category, sub-category, and brand where this product should open (e.g. Electronics → Mobiles &amp; Accessories → Samsung / Power Banks).</p>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer">
+            <input type="checkbox" id="autoSelectParents" checked> Auto-select parent categories
+          </label>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+          <input id="catTreeSearch" type="search" class="form-control" style="max-width:380px" placeholder="Search category, sub-category or brand (e.g. Samsung, Power Banks, Laptops)…">
+          <select id="primaryCatSelect" class="form-control" style="max-width:260px" title="Primary Category">
+            ${ADMIN_STORE_CATEGORIES.map(c=>`<option value="${escapeHtml(c)}" ${p.category===c?'selected':''}>Primary: ${escapeHtml(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div id="catTreeWrap" class="bo-cat-tree"></div>
+      </div>
+      <div class="panel" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <div>
+            <h3 style="margin:0 0 4px">Product Parameters / Filters</h3>
+            <p class="muted" style="margin:0;font-size:12px">Add brand, technical parameters &amp; filter attributes (RAM, Storage, Color, Warranty, etc.).</p>
+          </div>
+          <button type="button" class="mini" id="addParamBtn">+ Add Parameter</button>
+        </div>
+        <div id="paramRows" style="display:grid;gap:8px"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <button class="btn" type="button" id="saveCatsBottomBtn">Save Categories &amp; Parameters</button>
+        <span id="catSaveStatus" class="muted" aria-live="polite"></span>
+      </div>`;
+
+    const renderChips=()=>{
+      const wrap=document.getElementById('assignedCatsChips');
+      const countEl=document.getElementById('assignedCatsCount');
+      const list=[...selected];
+      if(countEl)countEl.textContent=list.length;
+      wrap.innerHTML=list.length
+        ?list.map(c=>`<span class="bo-chip">${escapeHtml(c)} <button type="button" data-unassign-cat="${escapeHtml(c)}" aria-label="Remove">×</button></span>`).join('')
+        :'<span class="muted" style="font-size:12px">No categories selected yet.</span>';
+      wrap.querySelectorAll('[data-unassign-cat]').forEach(btn=>btn.onclick=()=>{
+        selected.delete(btn.dataset.unassignCat);
+        renderChips();
+        renderTree();
+      });
+    };
+
+    const renderTree=()=>{
+      const q=document.getElementById('catTreeSearch').value.trim().toLowerCase();
+      const wrap=document.getElementById('catTreeWrap');
+      wrap.innerHTML=tree.map(dept=>{
+        const deptMatches=!q||dept.name.toLowerCase().includes(q)||dept.groups.some(g=>g.name.toLowerCase().includes(q)||g.items.some(i=>i.toLowerCase().includes(q)));
+        if(!deptMatches)return '';
+        const deptChecked=selected.has(dept.name);
+        return `<details class="bo-dept-box" ${dept.name==='Electronics'||q?'open':''}>
+          <summary>
+            <label onclick="event.stopPropagation()" style="display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer">
+              <input type="checkbox" data-cat-path="${escapeHtml(dept.name)}" data-cat-depth="0" ${deptChecked?'checked':''}>
+              ${escapeHtml(dept.name)}
+            </label>
+            <span class="muted" style="font-size:11.5px">${dept.groups.length} group(s)</span>
+          </summary>
+          <div class="bo-dept-groups">
+            ${dept.groups.map(grp=>{
+              const gPath=`${dept.name} > ${grp.name}`;
+              const filteredItems=q?grp.items.filter(i=>i.toLowerCase().includes(q)||grp.name.toLowerCase().includes(q)||dept.name.toLowerCase().includes(q)):grp.items;
+              if(!filteredItems.length&&!grp.name.toLowerCase().includes(q))return '';
+              return `<div class="bo-cat-group">
+                <label class="bo-cat-group-title">
+                  <input type="checkbox" data-cat-path="${escapeHtml(gPath)}" data-cat-parent="${escapeHtml(dept.name)}" ${selected.has(gPath)?'checked':''}>
+                  <span>${escapeHtml(grp.name)}</span>
+                </label>
+                <div class="bo-cat-items">
+                  ${filteredItems.map(item=>{
+                    const iPath=`${gPath} > ${item}`;
+                    const isChecked=selected.has(iPath)||selected.has(item);
+                    return `<label class="bo-cat-item">
+                      <input type="checkbox" data-cat-path="${escapeHtml(iPath)}" data-cat-parent="${escapeHtml(gPath)}" data-cat-root="${escapeHtml(dept.name)}" ${isChecked?'checked':''}>
+                      <span>${escapeHtml(item)}</span>
+                    </label>`;
+                  }).join('')}
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </details>`;
+      }).join('')||'<div class="muted" style="padding:12px">No categories match your search.</div>';
+
+      wrap.querySelectorAll('input[type="checkbox"][data-cat-path]').forEach(cb=>{
+        cb.addEventListener('change',()=>{
+          const path=cb.dataset.catPath;
+          const autoParent=document.getElementById('autoSelectParents')?.checked;
+          if(cb.checked){
+            selected.add(path);
+            if(autoParent){
+              if(cb.dataset.catParent)selected.add(cb.dataset.catParent);
+              if(cb.dataset.catRoot)selected.add(cb.dataset.catRoot);
+            }
+          }else{
+            selected.delete(path);
+            const leaf=path.split('>').pop().trim();
+            selected.delete(leaf);
+          }
+          renderChips();
+          renderTree();
+        });
+      });
+    };
+
+    const paramWrap=document.getElementById('paramRows');
+    const addParamRow=(k='',v='')=>{
+      const row=document.createElement('div');
+      row.className='bo-param-row';
+      row.innerHTML=`<input data-param-key class="form-control" value="${escapeHtml(k)}" placeholder="Parameter name (e.g. RAM)"><input data-param-val class="form-control" value="${escapeHtml(v)}" placeholder="Value (e.g. 8 GB)"><button type="button" class="mini" style="color:#9e3f35">Remove</button>`;
+      row.querySelector('button').onclick=()=>row.remove();
+      paramWrap.appendChild(row);
+    };
+    const existingKeys=Object.keys(currentParams);
+    const seedRows=existingKeys.length?existingKeys.map(k=>[k,currentParams[k]]):suggestedParamKeys.slice(0,5).map(k=>[k,'']);
+    seedRows.forEach(([k,v])=>addParamRow(k,v));
+    document.getElementById('addParamBtn').onclick=()=>addParamRow();
+    document.getElementById('catTreeSearch').addEventListener('input',renderTree);
+
+    const saveAll=async()=>{
+      const statusEl=document.getElementById('catSaveStatus');
+      const params={};
+      paramWrap.querySelectorAll('.bo-param-row').forEach(r=>{
+        const k=r.querySelector('[data-param-key]').value.trim();
+        const v=r.querySelector('[data-param-val]').value.trim();
+        if(k&&v)params[k]=v;
+      });
+      const primary_category=document.getElementById('primaryCatSelect').value||p.category;
+      const assigned=[...selected];
+      if(primary_category&&!assigned.includes(primary_category))assigned.unshift(primary_category);
+      if(statusEl)statusEl.textContent='Saving…';
+      try{
+        await api(`/api/admin/products/${id}/categories`,{
+          method:'PUT',
+          headers:{'X-CSRF-Token':csrf},
+          body:JSON.stringify({primary_category,assigned_categories:assigned,parameters:params,brand:params.Brand||''})
+        });
+        if(statusEl)statusEl.textContent=`Saved! ${assigned.length} categories & ${Object.keys(params).length} parameters updated.`;
+        alert('Categories & Parameters saved! This product now appears in all selected sections on the storefront.');
+      }catch(err){
+        if(statusEl)statusEl.textContent=err.message;
+        alert(err.message);
+      }
+    };
+    document.getElementById('saveCatsTopBtn').onclick=saveAll;
+    document.getElementById('saveCatsBottomBtn').onclick=saveAll;
+
+    renderChips();
+    renderTree();
+  }catch(err){target.innerHTML=`<div class="panel">${escapeHtml(err.message)} <button class="mini" onclick="products()">← Back</button></div>`;}
 }
 async function orders(){
   const target=adminPanel();target.innerHTML='<div class="panel">Loading orders…</div>';

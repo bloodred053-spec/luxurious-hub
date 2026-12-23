@@ -58,23 +58,37 @@ async function api(path, opt = {}) {
 /* ---------- 12 Major Amazon-Style Departments ---------- */
 const DEPARTMENTS = [
   {
-    name: 'Electronics & Gadgets',
-    defaultCat: 'Mobiles & Smartphones',
+    name: 'Electronics',
+    defaultCat: 'Electronics',
     subs: [
-      ['Smartphones & Mobiles', 'Mobiles & Smartphones'],
-      ['Laptops & Tablets', 'Laptops & Tablets'],
-      ['Computers & Accessories', 'Computers & Accessories'],
-      ['Cameras & Photography', 'Cameras & Photography'],
-      ['Headphones', 'Headphone'],
-      ['TWS Earbuds', 'TWS Earbuds'],
-      ['Wireless Neckbands', 'Wireless Neckband'],
-      ['Wired Earphones', 'Wired Earphones'],
-      ['Wireless Speakers', 'Wireless Speakers'],
+      ['All Electronics', 'Electronics'],
+      ['Mobiles & Accessories', 'Mobiles & Accessories'],
+      ['Mobiles & Smartphones', 'Mobiles & Smartphones'],
+      ['Mobile accessories', 'Mobile accessories'],
+      ['Cases & Covers', 'Cases & Covers'],
+      ['Screen guards', 'Screen guards'],
       ['Power Banks', 'Power Banks'],
-      ['Fast Chargers', 'Charger'],
+      ['Chargers', 'Chargers'],
       ['Data Cables', 'Data Cables'],
+      ['Headphones & Earbuds', 'Headphones, Earbuds & Accessories'],
+      ['TWS Earbuds', 'TWS Earbuds'],
+      ['Wireless Neckband', 'Wireless Neckband'],
+      ['Wireless Speakers', 'Wireless Speakers'],
+      ['Headphone', 'Headphone'],
+      ['Wired Earphones', 'Wired Earphones'],
       ['Microphones', 'Microphones'],
-      ['Holders & Stands', 'Holders & Stands']
+      ['Laptop & Accessories', 'Laptop & Accessories'],
+      ['Laptops & Tablets', 'Laptops & Tablets'],
+      ['Tablets', 'Tablets'],
+      ['PC Accessories', 'PC Accessories'],
+      ['Data storage', 'Data storage'],
+      ['Cameras & Photography', 'Cameras & Photography'],
+      ['Home Theater, TV & Video', 'Home Theater, TV & Video'],
+      ['Wearable Technology', 'Wearable Technology'],
+      ['Samsung', 'Samsung'],
+      ['Apple', 'Apple'],
+      ['OnePlus', 'OnePlus'],
+      ['Mi', 'Mi']
     ]
   },
   {
@@ -485,7 +499,7 @@ function applyListingControls(keepLimit = false) {
   const cat = document.getElementById('listingCategory')?.value || 'ALL';
   const price = document.getElementById('listingPrice')?.value || 'ALL';
   const sort = document.getElementById('listingSort')?.value || 'featured';
-  let list = state.products.filter(p => p && p.active && (cat === 'ALL' || p.category === cat));
+  let list = state.products.filter(p => p && p.active && (cat === 'ALL' || (typeof lhProductMatchesCategory === 'function' ? lhProductMatchesCategory(p, cat) : p.category === cat)));
   if (price !== 'ALL') {
     const [min, max] = price.split('-').map(Number);
     list = list.filter(p => Number(p.price) >= min && Number(p.price) <= max);
@@ -562,8 +576,13 @@ if (searchInput && searchDropdown) {
     const q = searchInput.value.trim().toLowerCase();
     if (!q) { searchDropdown.classList.remove('show'); return; }
     const cat = document.getElementById('searchCategory')?.value || 'ALL';
-    const hits = state.products.filter(p => p && p.active && (cat === 'ALL' || p.category === cat) &&
-      `${p.name} ${p.category} ${p.description || ''}`.toLowerCase().includes(q)).slice(0, 6);
+    const hits = state.products.filter(p => {
+      if (!p || !p.active) return false;
+      const inCat = cat === 'ALL' || (typeof lhProductMatchesCategory === 'function' ? lhProductMatchesCategory(p, cat) : p.category === cat);
+      if (!inCat) return false;
+      const specsText = typeof p.specifications === 'object' ? JSON.stringify(p.specifications || {}) : String(p.specifications || '');
+      return `${p.name} ${p.category} ${p.description || ''} ${specsText}`.toLowerCase().includes(q);
+    }).slice(0, 6);
     searchDropdown.innerHTML = hits.length
       ? hits.map(p => `<button type="button" class="search-result-item" onclick="openProductPage(${Number(p.id)})"><div><strong>${esc(p.name)}</strong><small>${esc(p.category)}</small></div><strong>${rupee(p.price)}</strong></button>`).join('')
       : '<div style="padding:14px;color:var(--muted);font-size:12.5px">No matching products found.</div>';
@@ -577,8 +596,14 @@ if (searchInput && searchDropdown) {
 function submitStoreSearch() {
   const q = (searchInput?.value || '').trim().toLowerCase();
   const cat = document.getElementById('searchCategory')?.value || 'ALL';
-  const hits = state.products.filter(p => p && p.active && (cat === 'ALL' || p.category === cat) &&
-    (!q || `${p.name} ${p.category} ${p.description || ''}`.toLowerCase().includes(q)));
+  const hits = state.products.filter(p => {
+    if (!p || !p.active) return false;
+    const inCat = cat === 'ALL' || (typeof lhProductMatchesCategory === 'function' ? lhProductMatchesCategory(p, cat) : p.category === cat);
+    if (!inCat) return false;
+    if (!q) return true;
+    const specsText = typeof p.specifications === 'object' ? JSON.stringify(p.specifications || {}) : String(p.specifications || '');
+    return `${p.name} ${p.category} ${p.description || ''} ${specsText}`.toLowerCase().includes(q);
+  });
   const title = document.getElementById('catalogTitle');
   if (title) title.textContent = q ? `Search results for "${searchInput.value.trim()}"` : (cat === 'ALL' ? 'All Products' : cat);
   const grid = document.getElementById('productGrid');
