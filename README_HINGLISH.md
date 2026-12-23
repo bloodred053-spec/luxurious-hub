@@ -1,11 +1,13 @@
-# Luxurious Hub — Complete Cloudflare Ecommerce
+> Existing Cloudflare deployment ke liye START-HERE-WINDOWS.txt follow karein. Neeche resource creation commands sirf nayi installation ke liye hain.
 
-Ye project **Luxurious Hub** ke liye complete Cloudflare-native ecommerce starter hai. Product images jaan-bujhkar demo/placeholder rakhi gayi hain, taaki aap baad mein Admin se apni real images upload kar sako.
+# Buythinks.com — Complete Cloudflare Ecommerce
+
+Ye project **Buythinks.com** ke liye complete Cloudflare-native ecommerce starter hai. Product images jaan-bujhkar demo/placeholder rakhi gayi hain, taaki aap baad mein Admin se apni real images upload kar sako.
 
 ## Kya included hai
 
 ### Customer storefront
-- Luxurious Hub branding
+- Buythinks.com branding
 - Watches, Perfumes, Attar, Mobile Accessories
 - Search
 - Category filtering

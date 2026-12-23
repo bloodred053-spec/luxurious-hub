@@ -1,22 +1,10 @@
-LUXURIOUS HUB — START HERE
+Buythinks.com | Existing Cloudflare Worker
 
-1) Extract this ZIP.
-2) Open the folder in Command Prompt.
-3) npm install
-4) npx wrangler login
-5) npx wrangler d1 create luxurious-hub-db --location apac --update-config
-6) npx wrangler r2 bucket create luxurious-hub-images
-7) npx wrangler d1 migrations apply luxurious-hub-db --remote
-8) npx wrangler secret put ADMIN_USERNAME
-9) npx wrangler secret put ADMIN_PASSWORD
-10) npm run dev   (testing)
-11) npm run deploy (live Cloudflare deployment)
-
-Admin page after deployment:
-/admin.html
-
-Then add:
-- real product images from Admin
-- WhatsApp/phone/email/address in Admin > Settings
-- Razorpay secrets when ready
-- your Cloudflare custom domain
+1. Extract the ZIP, open the project folder in Terminal and run npm install.
+2. Run npm run check and npx wrangler d1 migrations apply DB --local
+3. For local admin access put ADMIN_USERNAME and ADMIN_PASSWORD in a private .dev.vars file. Run npm run dev
+4. Visit /admin for Product Maintenance and /seller for seller applications. Choose Electronics > Mobiles & Accessories > Mobiles and set Brand. Use Manage Categories / Parameters to add multiple assignments. Upload actual photos and replace demo inventory before launch.
+5. For an existing deployment keep the Worker, DB and R2 identifiers in wrangler.jsonc. Verify your account and D1 backup before applying migrations. Use npx wrangler login followed by npx wrangler d1 migrations list DB --remote and npx wrangler d1 migrations apply DB --remote
+6. Set ADMIN_USERNAME and ADMIN_PASSWORD in Worker secrets if missing. For online payments set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET. Keep them out of Git. Start with test keys.
+7. Deploy with the existing Git build or npm run deploy. Link buythinks.com in Worker Settings > Domains & Routes once the domain is in your Cloudflare account. Configure the Razorpay webhook at https://buythinks.com/api/webhooks/razorpay for payment.captured, order.paid and payment.failed. Verify payment capture, cancellation and stock reconciliation before switching to live keys. Available apps and methods depend on Razorpay account settings and device.
+8. Confirm contact details, taxes, shipping charges, policies, seller approvals and real stock. Travel and digital categories are catalogue entries only. They do not issue travel tickets or digital codes.

@@ -1,9 +1,9 @@
 {
-  "name": "luxurious-hub-cloudflare",
+  "name": "buythinks-cloudflare",
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "check": "node --check src/worker.js && node --check public/app.js && node --check public/admin.js && node --check public/seller.js && node --check public/product-page.js && node --check public/seller-store.js",
+    "check": "node --check public/categories-tree.js && node --check public/fallback.js && node --check public/picker.js && node --check src/worker.js && node --check public/app.js && node --check public/admin.js && node --check public/seller.js && node --check public/product-page.js && node --check public/seller-store.js",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },
