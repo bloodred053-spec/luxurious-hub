@@ -31,7 +31,7 @@ function buildSmartGuide(p,specs){
     Number(p.stock)>0?`Ready to ship: ${Number(p.stock)} unit(s) currently available in stock.`:'Currently out of stock — check back soon for restock.',
     `Category essential: Curated under ${p.category||'our marketplace'} by ${brand}.`,
     warranty?`Backed by warranty info: ${warranty}`:'Eligible for customer support and return request after delivery (per store policy).',
-    'Cash on Delivery (COD) supported on eligible orders across India.'
+    'Multiple payment options displayed at checkout.'
   ];
 
   const inBox=customBox.length?customBox:[
@@ -46,38 +46,38 @@ function buildSmartGuide(p,specs){
 
 function answerProductQuestion(q,p,specs,guide){
   const s=String(q||'').toLowerCase().trim();
-  if(!s)return 'Apna sawal likhiye — jaise "box mein kya hai?", "benefits", "warranty", "COD", ya "delivery".';
+  if(!s)return 'Write your question — e.g. "what is in the box?", "benefits", "warranty", "payment", or "delivery".';
   if(/box|includ|inside|kya aayega|kya milega|saath|item/.test(s)){
-    return 'Is product ke saath aapko milega: '+guide.inBox.join(' · ')+'.';
+    return 'Included with this product: '+guide.inBox.join(' · ')+'.';
   }
   if(/benefit|fayda|feature|highlight|kyun|why|good|accha/.test(s)){
     return 'Key Benefits: '+guide.benefits.join(' • ');
   }
   if(/warrant|guarant|service/.test(s)){
-    return guide.warranty?`Warranty details: ${guide.warranty}.`:'Seller ne abhi alag warranty duration specify nahi ki hai. Delivery ke baad return window ke andar return request kar sakte hain.';
+    return guide.warranty?`Warranty details: ${guide.warranty}.`:'No separate warranty duration is listed by the seller. Eligible orders can submit a return request after delivery per store policy.';
   }
   if(/cod|cash|pay|upi|online|card/.test(s)){
-    return 'Cash on Delivery (COD) eligible orders par available hai. Online payment option (Razorpay) checkout par tabhi dikhega jab store admin ne activate kiya ho.';
+    return 'Available payment options for your order and pincode are shown directly during checkout before you confirm.';
   }
   if(/deliver|ship|time|free|charge|pincode/.test(s)){
-    return '₹499 ya usse upar ke orders par delivery Free hai (warna configured shipping fee checkout par dikhegi). Final delivery status apne account ya Track Order mein dekh sakte hain.';
+    return 'Free shipping on orders above ₹499. Delivery availability and final charges are confirmed at checkout for your pincode.';
   }
   if(/price|mrp|cost|discount|off|offer|kitne|rate/.test(s)){
-    return `Price: ${money(p.price)}${guide.off>0?` (MRP ${money(p.mrp)}, aapki bachat ${money(guide.saveAmt)} — ${guide.off}% off)`:''}.`;
+    return `Price: ${money(p.price)}${guide.off>0?` (MRP ${money(p.mrp)}, you save ${money(guide.saveAmt)} — ${guide.off}% off)`:''}.`;
   }
   if(/stock|avail|left|qty|quantity/.test(s)){
-    return Number(p.stock)>0?`Haan, abhi ${Number(p.stock)} unit(s) stock mein available hain.`:'Abhi ye product out of stock hai.';
+    return Number(p.stock)>0?`Yes, ${Number(p.stock)} unit(s) currently available in stock.`:'This product is currently out of stock.';
   }
   if(/return|refund|replace|exchange/.test(s)){
-    return 'Delivery ke baad configured return window ke andar apne Account → Orders se return request submit kar sakte hain.';
+    return 'After delivery, eligible orders can submit a return request from Account → Orders within the return window.';
   }
   if(/seller|brand|who|sold|kiska/.test(s)){
-    return `Sold by: ${p.seller_business_name||'Luxurious Hub'} (Approved marketplace seller). Brand: ${guide.brand}.`;
+    return `Sold by: ${p.seller_business_name||'Luxurious Hub'} (Approved seller). Brand: ${guide.brand}.`;
   }
   const specEntries=Object.entries(specs).filter(([k])=>!['benefits','key_benefits','whats_in_box','in_the_box'].includes(k.toLowerCase()));
   const hit=specEntries.find(([k,v])=>s.includes(k.toLowerCase())||String(v).toLowerCase().includes(s));
   if(hit)return `${hit[0]}: ${typeof hit[1]==='object'?JSON.stringify(hit[1]):String(hit[1])}`;
-  return guide.summary+' '+ (specEntries.length?`Top details: ${specEntries.slice(0,3).map(([k,v])=>`${k}: ${String(v)}`).join(' · ')}.`:'');
+  return guide.summary+' '+(specEntries.length?`Top details: ${specEntries.slice(0,3).map(([k,v])=>`${k}: ${String(v)}`).join(' · ')}.`:'');
 }
 
 function addCart(p,buy){
@@ -198,7 +198,7 @@ function render(p){
         <div class="seller-panel"><span class="muted">Sold by</span><div>${seller}</div><small>Seller account approved by Luxurious Hub</small></div>
         <div class="delivery-panel"><strong>Delivery information</strong><p>Delivery availability and charges are confirmed during checkout for your PIN code.</p><label>Quantity <input id="productQty" type="number" min="1" max="${Math.max(1,Number(p.stock)||1)}" value="1" ${Number(p.stock)<1?'disabled':''}></label></div>
         <div class="product-page-buy"><button class="btn" id="addCart" ${Number(p.stock)<1?'disabled':''}>Add to Cart</button><button class="btn alt" id="buyNow" ${Number(p.stock)<1?'disabled':''}>Buy Now</button></div>
-        <div class="trust-notes"><span>✓ Secure checkout</span><span>✓ COD on eligible orders</span><span>✓ Customer support</span></div>
+        <div class="trust-notes"><span>✓ Secure checkout</span><span>✓ Free shipping above ₹499</span><span>✓ Customer support</span></div>
       </div>
     </section>
 

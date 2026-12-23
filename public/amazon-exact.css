@@ -1,0 +1,738 @@
+/* =====================================================================
+   LUXURIOUS HUB — Full-Width Marketplace Layout (Amazon.in Structure)
+   Brand Identity: Deep Emerald (#18392b) · Forest (#214837) · Gold (#c7aa70)
+   Neutral Retail Canvas (#e6eae8) · Crisp White Cards (#ffffff)
+   Clean Human Retail Typography: Inter / Plus Jakarta Sans
+   ===================================================================== */
+
+:root {
+  --lh-em: #18392b;
+  --lh-em-mid: #214837;
+  --lh-em-dark: #10261d;
+  --lh-gold: #c7aa70;
+  --lh-gold-light: #e0c892;
+  --lh-gold-dark: #9c7d3f;
+  --lh-canvas: #e6eae8;
+  --lh-card: #ffffff;
+  --lh-ink: #0f1111;
+  --lh-muted: #565959;
+  --lh-border: #d8ddd9;
+  --lh-deal: #cc0c39;
+  --lh-deal-bg: #cc0c39;
+  --lh-link: #18392b;
+  --lh-link-hover: #a78a53;
+}
+
+/* ---------- Full-Width Edge-to-Edge Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  background: var(--lh-canvas) !important;
+  color: var(--lh-ink) !important;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif !important;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+body.lh-amazon-theme h1,
+body.lh-amazon-theme h2,
+body.lh-amazon-theme h3,
+body.admin-body h1,
+body.admin-body h2,
+body.seller-body h1,
+body.seller-body h2 {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif !important;
+  color: var(--lh-ink) !important;
+  letter-spacing: -0.015em !important;
+}
+
+/* Full-width shell matching Amazon.in density */
+.shell,
+.amazon-top-shell,
+.amazon-content-shell,
+.navlinks-wrap {
+  width: 100% !important;
+  max-width: 1520px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+}
+
+/* ---------- Header & Subnav (Pure Emerald + Gold) ---------- */
+header.amazon-header,
+.seller-header {
+  background: var(--lh-em) !important;
+  border-bottom: 0 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16) !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1000 !important;
+}
+
+.head.amazon-head {
+  padding: 7px 0 !important;
+  gap: 12px !important;
+}
+
+.brand.amazon-brand .logo,
+.seller-header .brand .logo {
+  background: linear-gradient(135deg, #e0c892, #b59454) !important;
+  color: var(--lh-em-dark) !important;
+  font-family: "Playfair Display", Georgia, serif !important;
+  font-weight: 700 !important;
+  border-radius: 6px !important;
+}
+.brand.amazon-brand strong {
+  font-family: "Plus Jakarta Sans", Arial, sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 16px !important;
+  letter-spacing: 0.03em !important;
+  color: #fff !important;
+}
+.brand.amazon-brand span {
+  color: var(--lh-gold-light) !important;
+}
+
+.market-search {
+  border-radius: 6px !important;
+  border: 0 !important;
+  height: 40px !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+.market-search select {
+  background: #f0f2f2 !important;
+  color: #333 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  min-width: 68px !important;
+  max-width: 145px !important;
+  width: auto !important;
+  padding: 0 22px 0 10px !important;
+  border-right: 1px solid #d5d9d9 !important;
+  text-align: left !important;
+}
+.market-search .search input {
+  height: 40px !important;
+  text-align: left !important;
+  padding: 0 12px !important;
+  font-size: 13.5px !important;
+  color: #0f1111 !important;
+}
+.market-search .search-submit {
+  background: var(--lh-gold) !important;
+  color: var(--lh-em-dark) !important;
+  width: 46px !important;
+  border: 0 !important;
+}
+.market-search .search-submit:hover {
+  background: var(--lh-gold-light) !important;
+}
+.market-search:focus-within {
+  box-shadow: 0 0 0 2px var(--lh-gold-light) !important;
+}
+
+.amazon-subnav {
+  background: var(--lh-em-mid) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+.amazon-subnav .navlinks {
+  gap: 2px !important;
+  padding: 2px 0 !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+.amazon-subnav .navlinks::-webkit-scrollbar { display: none; }
+.amazon-subnav .navlinks a,
+.amazon-subnav .navlinks .nav-all {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #f5f5f5 !important;
+  padding: 6px 7px !important;
+  border-radius: 3px !important;
+  border: 1px solid transparent !important;
+  white-space: nowrap !important;
+}
+.amazon-subnav .navlinks a:hover,
+.amazon-subnav .navlinks .nav-all:hover {
+  border-color: rgba(255, 255, 255, 0.85) !important;
+  background: transparent !important;
+}
+.amazon-subnav .nav-sell-link {
+  color: var(--lh-gold-light) !important;
+  font-weight: 700 !important;
+}
+.cart-count-badge {
+  background: var(--lh-gold) !important;
+  color: var(--lh-em-dark) !important;
+}
+
+/* ---------- ROW 1: Amazon-Style Full-Width Photo Promo Carousel ---------- */
+.amz-banner-section {
+  background: linear-gradient(180deg, #1b3d2e 0%, #244a39 58%, var(--lh-canvas) 100%) !important;
+  padding: 12px 0 10px !important;
+  position: relative;
+}
+.amz-banner-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 0 14px;
+}
+.amz-banner-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 60px) / 5.2);
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+.amz-banner-track::-webkit-scrollbar { display: none; }
+
+.amz-banner-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 10px;
+  overflow: hidden;
+  min-height: 295px;
+  scroll-snap-align: start;
+  text-decoration: none;
+  color: #fff;
+  background: #18392b;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.amz-banner-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.24);
+}
+.amz-banner-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.amz-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 38, 29, 0.82) 0%, rgba(16, 38, 29, 0.25) 46%, rgba(16, 38, 29, 0.82) 100%);
+  z-index: 1;
+}
+.amz-banner-top,
+.amz-banner-bottom {
+  position: relative;
+  z-index: 2;
+  padding: 16px 16px;
+}
+.amz-banner-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lh-gold-light);
+  margin-bottom: 4px;
+}
+body.lh-amazon-theme .amz-banner-top h2,
+.amz-banner-card .amz-banner-top h2 {
+  font-family: "Plus Jakarta Sans", Arial, sans-serif !important;
+  color: #ffffff !important;
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  margin: 0 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.amz-banner-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+}
+.amz-banner-bottom span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 500;
+}
+.amz-banner-bottom b {
+  font-size: 12px;
+  color: var(--lh-em-dark);
+  background: var(--lh-gold-light);
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.amz-scroll-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 38px;
+  height: 62px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.9);
+  color: #0f1111;
+  font-size: 26px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+.amz-scroll-btn.prev { left: 18px; }
+.amz-scroll-btn.next { right: 18px; }
+.amz-scroll-btn:hover { background: #fff; }
+
+/* ---------- Main Dense Marketplace Canvas ---------- */
+main.amazon-main {
+  background: var(--lh-canvas) !important;
+}
+.amazon-content-shell {
+  padding-top: 10px !important;
+  padding-bottom: 24px !important;
+  display: grid !important;
+  gap: 14px !important;
+}
+
+/* ---------- Exact Amazon 4-Column White Quad Card Grid ---------- */
+.amz-quad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+
+.amz-qcard {
+  background: #ffffff;
+  padding: 16px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+.amz-qcard-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+  min-height: 44px;
+}
+.amz-qcard-head h2 {
+  font-family: "Plus Jakarta Sans", Arial, sans-serif !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: #0f1111 !important;
+  margin: 0 !important;
+}
+.amz-qcard-arrow {
+  flex: 0 0 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: #0f1111;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.amz-qitems {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
+  flex: 1;
+}
+
+.amz-qitem {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+.amz-qitem:hover .amz-qlabel {
+  color: var(--lh-link-hover);
+}
+
+.amz-qthumb {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #f5f6f6;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  padding: 6px;
+}
+.amz-qthumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.amz-qthumb.full-bleed {
+  padding: 0;
+}
+.amz-qthumb.full-bleed img {
+  object-fit: cover;
+}
+
+/* Bold Amazon-style Price Tiles (Adapted to Luxurious Hub Palette) */
+.amz-price-tile {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.05;
+  padding: 8px;
+}
+.amz-price-tile small {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.92;
+}
+.amz-price-tile strong {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.amz-pt-1 { background: linear-gradient(135deg, #18392b, #285b45); }
+.amz-pt-2 { background: linear-gradient(135deg, #8b2635, #ad3648); }
+.amz-pt-3 { background: linear-gradient(135deg, #9c7d3f, #c7aa70); color: #10261d; }
+.amz-pt-4 { background: linear-gradient(135deg, #213038, #38505c); }
+
+.amz-qlabel {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #0f1111;
+  margin-top: 6px;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 31px;
+}
+.amz-qprice-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 2px;
+}
+.amz-qprice {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f1111;
+}
+.amz-qmrp {
+  font-size: 11px;
+  color: #565959;
+  text-decoration: line-through;
+}
+.amz-qdeal-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  flex-wrap: wrap;
+}
+.amz-qoff {
+  background: var(--lh-deal-bg);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 2px;
+}
+.amz-qdeal-text {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--lh-deal);
+}
+
+.amz-qfooter-link {
+  margin-top: 12px;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--lh-em);
+  cursor: pointer;
+}
+.amz-qfooter-link:hover {
+  color: var(--lh-gold-dark);
+  text-decoration: underline;
+}
+
+/* ---------- Amazon-Style Horizontal Browsing Carousel ---------- */
+.amz-carousel-section {
+  background: #ffffff;
+  padding: 18px 20px;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+.amz-carousel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+.amz-carousel-head h2 {
+  font-family: "Plus Jakarta Sans", Arial, sans-serif !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  color: #0f1111 !important;
+  margin: 0 !important;
+}
+.amz-carousel-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 70px) / 6);
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 8px;
+}
+.amz-ccard {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: #0f1111;
+  cursor: pointer;
+  min-width: 0;
+}
+.amz-ccard:hover .amz-ctitle { color: var(--lh-gold-dark); }
+.amz-cimg {
+  position: relative;
+  flex: 0 0 170px;
+  width: 100%;
+  height: 170px;
+  background: #f8f9f9;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.amz-cimg img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 8px;
+}
+.amz-ctitle {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #18392b;
+  margin: 8px 0 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 50px;
+}
+.amz-crating {
+  font-size: 12px;
+  color: #c78d1c;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.amz-cprice-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.amz-cprice {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f1111;
+}
+.amz-cmeta {
+  font-size: 11px;
+  color: #565959;
+  margin-top: 2px;
+}
+
+/* ---------- Catalog / Filter Section ---------- */
+section#featured.lh-card-surface {
+  background: #fff !important;
+  border: 1px solid rgba(0, 0, 0, 0.04) !important;
+  border-radius: 2px !important;
+  padding: 18px 20px !important;
+  box-shadow: none !important;
+}
+.section-head {
+  border-bottom: 1px solid #e6e8e8 !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 14px !important;
+}
+.section-head h2 {
+  font-family: "Plus Jakarta Sans", Arial, sans-serif !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  color: #0f1111 !important;
+}
+
+/* Clean product cards inside catalog */
+article.product {
+  border: 1px solid #e6e8e8 !important;
+  border-radius: 4px !important;
+  padding: 12px !important;
+  box-shadow: none !important;
+}
+article.product:hover {
+  border-color: var(--lh-gold) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+.product-media,
+.catalog-results .product-media {
+  height: 195px !important;
+  background: #f8f9f9 !important;
+  border: 0 !important;
+}
+.product .badge {
+  background: var(--lh-deal-bg) !important;
+  color: #fff !important;
+  border-radius: 2px !important;
+  font-size: 10px !important;
+}
+.product .price {
+  color: #0f1111 !important;
+  font-size: 18px !important;
+}
+.product .off {
+  color: var(--lh-deal) !important;
+}
+.product .mini-actions .mini {
+  background: var(--lh-em) !important;
+  border-color: var(--lh-em) !important;
+  color: #fff !important;
+  border-radius: 999px !important;
+  font-size: 11.5px !important;
+  padding: 8px 6px !important;
+}
+.product .mini-actions .mini:last-child {
+  background: var(--lh-gold) !important;
+  border-color: var(--lh-gold) !important;
+  color: var(--lh-em-dark) !important;
+}
+.product-delivery { display: none !important; }
+
+/* ---------- Sign-in Strip + Footer (Pure Emerald + Gold) ---------- */
+.lh-signin-strip {
+  background: #ffffff !important;
+  border-top: 1px solid #d5d9d9 !important;
+  border-bottom: 1px solid #d5d9d9 !important;
+  padding: 26px 16px !important;
+  margin-top: 8px !important;
+}
+.lh-signin-strip h2 {
+  font-family: "Plus Jakarta Sans", Arial, sans-serif !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #0f1111 !important;
+}
+.lh-yellow-pill {
+  background: var(--lh-gold) !important;
+  color: var(--lh-em-dark) !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  padding: 9px 48px !important;
+}
+.lh-yellow-pill:hover {
+  background: var(--lh-gold-light) !important;
+}
+
+.lh-back-to-top {
+  background: var(--lh-em-mid) !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding: 14px !important;
+}
+.amazon-footer,
+.amazon-footer-grid,
+.amazon-footer-locale {
+  background: var(--lh-em) !important;
+}
+.amazon-footer-grid h3,
+body.lh-amazon-theme .amazon-footer h3 {
+  font-family: "Plus Jakarta Sans", Arial, sans-serif !important;
+  color: var(--lh-gold-light) !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+}
+.amazon-footer-grid a {
+  color: #e6eae8 !important;
+  font-size: 13px !important;
+}
+.amazon-footer-locale {
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+.amazon-footer-legal {
+  background: var(--lh-em-dark) !important;
+}
+
+/* ---------- Hide old unused legacy blocks ---------- */
+.lh-hero-band,
+.lx-trust-bar,
+.lh-deal-tiles,
+.lh-quad-grid,
+.lh-department-shortcuts,
+.lh-home-panels {
+  display: none !important;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1200px) {
+  .amz-banner-track { grid-auto-columns: calc((100% - 36px) / 3.6); }
+  .amz-carousel-track { grid-auto-columns: calc((100% - 42px) / 4.2); }
+}
+@media (max-width: 960px) {
+  .amz-quad-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .amz-banner-track { grid-auto-columns: calc((100% - 24px) / 2.5); }
+  .amz-carousel-track { grid-auto-columns: calc((100% - 28px) / 3.2); }
+}
+@media (max-width: 640px) {
+  .shell, .amazon-top-shell, .amazon-content-shell, .amz-banner-wrap {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+  .amz-quad-grid { grid-template-columns: 1fr; gap: 10px; }
+  .amz-banner-track { grid-auto-columns: 74%; gap: 10px; }
+  .amz-banner-card { min-height: 235px; }
+  .amz-scroll-btn { display: none; }
+  .amz-carousel-track { grid-auto-columns: 44%; gap: 10px; }
+  .amz-cimg { height: 130px; }
+}

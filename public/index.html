@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Luxurious Hub | Shop Mobiles, Electronics, Fashion, Home, Beauty &amp; More</title>
-  <meta name="description" content="Shop mobiles, electronics, fashion, beauty, home, kitchen, watches, perfumes, attar and more at Luxurious Hub.">
+  <title>Luxurious Hub | Online Shopping for Mobiles, Electronics, Fashion, Home &amp; More</title>
+  <meta name="description" content="Shop Mobiles, Laptops, Electronics, Fashion, Home, Kitchen, Beauty, Watches, Perfumes and more at Luxurious Hub.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318392b'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='28' fill='%23e0c892'%3ELH%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/marketplace.css">
-  <link rel="stylesheet" href="/luxury-polish.css">
+  <link rel="stylesheet" href="/amazon-exact.css">
 </head>
 <body class="lh-amazon-theme">
   <header class="header amazon-header" id="top">
@@ -23,7 +23,9 @@
         </a>
 
         <button type="button" class="delivery-location" onclick="openAccount()" aria-label="Delivery location India">
-          <span class="delivery-pin" aria-hidden="true">⌖</span>
+          <span class="delivery-pin" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </span>
           <span><small>Deliver to</small><strong>India</strong></span>
         </button>
 
@@ -55,7 +57,7 @@
           </button>
           <button type="button" class="action cart-action" onclick="openCart()" aria-label="Open cart">
             <span class="cart-icon-wrap">
-              <span class="cart-symbol" aria-hidden="true">🛒</span>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
               <span id="bagCount" class="cart-count-badge">0</span>
             </span>
             <strong class="cart-label">Cart</strong>
@@ -68,19 +70,18 @@
       <div class="shell navlinks-wrap">
         <div class="navlinks">
           <button type="button" class="nav-all" onclick="openDepartmentMenu()">☰ All</button>
-          <a href="#deals">Today's Deals</a>
-          <a href="#best-sellers">Best Sellers</a>
           <a href="#featured" onclick="showCategory('Mobiles &amp; Smartphones');return false">Mobiles</a>
+          <a href="#featured" onclick="setPriceFilter('0-499',true);return false">Today's Deals</a>
           <a href="#featured" onclick="showCategory('Laptops &amp; Tablets');return false">Laptops</a>
           <a href="#featured" onclick="showCategory('Computers &amp; Accessories');return false">Computers</a>
           <a href="#featured" onclick="showCategory('TVs &amp; Home Entertainment');return false">TVs</a>
           <a href="#featured" onclick="showCategory('Large Appliances');return false">Appliances</a>
-          <a href="#accessories">Electronics</a>
+          <a href="#featured" onclick="showCategory('Mobile Accessories');return false">Electronics</a>
           <a href="#featured" onclick="showCategory('Clothing &amp; Fashion');return false">Fashion</a>
           <a href="#featured" onclick="showCategory('Home &amp; Kitchen');return false">Home &amp; Kitchen</a>
-          <a href="#watches">Watches</a>
-          <a href="#perfumes">Perfumes</a>
-          <a href="#attar">Attar</a>
+          <a href="#featured" onclick="showCategory('Watches');return false">Watches</a>
+          <a href="#featured" onclick="showCategory('Perfumes');return false">Perfumes</a>
+          <a href="#featured" onclick="showCategory('Attar');return false">Attar</a>
           <a href="#featured" onclick="showCategory('Beauty &amp; Personal Care');return false">Beauty</a>
           <a href="#featured" onclick="showCategory('Grocery &amp; Gourmet Foods');return false">Grocery</a>
           <a href="#featured" onclick="showCategory('Sports &amp; Fitness');return false">Sports</a>
@@ -97,7 +98,6 @@
   <div id="lhDepartmentOverlay" class="lh-department-overlay" onclick="if(event.target===this)closeDepartmentMenu()" aria-hidden="true">
     <aside class="lh-department-drawer" role="dialog" aria-modal="true" aria-label="Shop by department">
       <div class="lh-drawer-welcome" onclick="openAccount();closeDepartmentMenu()">
-        <span class="lh-drawer-avatar" aria-hidden="true">👤</span>
         <strong>Hello, sign in</strong>
       </div>
       <div id="lhDepartmentMenuContent" class="lh-drawer-body"></div>
@@ -116,144 +116,112 @@
   </div>
 
   <main class="amazon-main">
-    <div id="offers" aria-hidden="true"></div>
+    <!-- ROW 1: Amazon.in-style Horizontal Photo Banner Carousel -->
+    <section class="amz-banner-section" aria-label="Featured promotions">
+      <div class="amz-banner-wrap">
+        <button type="button" class="amz-scroll-btn prev" aria-label="Previous banners" onclick="document.getElementById('amzBannerTrack').scrollBy({left:-520,behavior:'smooth'})">‹</button>
+        <div id="amzBannerTrack" class="amz-banner-track">
+          <a class="amz-banner-card" href="#featured" onclick="setPriceFilter('0-499',true);return false">
+            <img src="/assets/banners/deals-499.jpg" alt="Deals under ₹499">
+            <div class="amz-banner-scrim"></div>
+            <div class="amz-banner-top">
+              <span class="amz-banner-kicker">Value Store</span>
+              <h2>Deals under ₹499*</h2>
+            </div>
+            <div class="amz-banner-bottom">
+              <span>Everyday essentials</span>
+              <b>Shop now</b>
+            </div>
+          </a>
 
-    <section class="lh-hero-band" aria-label="Featured shopping campaigns">
-      <div class="shell">
-        <div class="lx-hero-showcase">
-          <div class="lx-hero-copy">
-            <span class="lx-hero-eyebrow">✦ Luxurious Hub · India's Complete Online Marketplace</span>
-            <h1>Everything you need,<br>delivered with <em>brand trust.</em></h1>
-            <p>From Mobiles, Laptops, TVs &amp; Appliances to Fashion, Home &amp; Kitchen, Beauty, Grocery, Watches, Perfumes &amp; more — shop genuine products from verified sellers across India.</p>
-            <div class="lx-hero-ctas">
-              <a class="lx-btn-gold" href="#deals">Shop Today's Deals →</a>
-              <a class="lx-btn-outline" href="#featured" onclick="showCategory('Mobiles &amp; Smartphones');return false">Mobiles &amp; Computers</a>
+          <a class="amz-banner-card" href="#featured" onclick="showCategory('Mobiles &amp; Smartphones');return false">
+            <img src="/assets/banners/mobiles-tech.jpg" alt="Mobiles and 5G smartphones">
+            <div class="amz-banner-scrim"></div>
+            <div class="amz-banner-top">
+              <span class="amz-banner-kicker">Smartphones &amp; Tech</span>
+              <h2>Mobiles &amp; 5G Sale</h2>
             </div>
-            <div class="lx-hero-trust">
-              <span>✓ COD on eligible orders</span>
-              <span>✓ Free delivery over ₹499</span>
-              <span>✓ Verified marketplace sellers</span>
+            <div class="amz-banner-bottom">
+              <span>Phones, earbuds &amp; chargers</span>
+              <b>Explore</b>
             </div>
-          </div>
-          <div class="lx-hero-mosaic">
-            <a class="lx-mosaic-card" href="#featured" onclick="showCategory('Mobiles &amp; Smartphones');return false">
-              <span class="lx-mosaic-icon" aria-hidden="true">📱</span>
-              <strong>Mobiles &amp; 5G</strong>
-              <span>Smartphones &amp; Accessories →</span>
-            </a>
-            <a class="lx-mosaic-card" href="#featured" onclick="showCategory('Laptops &amp; Tablets');return false">
-              <span class="lx-mosaic-icon" aria-hidden="true">💻</span>
-              <strong>Laptops &amp; PCs</strong>
-              <span>Work, Study &amp; Gaming →</span>
-            </a>
-            <a class="lx-mosaic-card" href="#featured" onclick="showCategory('TVs &amp; Home Entertainment');return false">
-              <span class="lx-mosaic-icon" aria-hidden="true">📺</span>
-              <strong>TVs &amp; Appliances</strong>
-              <span>Smart Home Upgrades →</span>
-            </a>
-            <a class="lx-mosaic-card" href="#featured" onclick="showCategory('Clothing &amp; Fashion');return false">
-              <span class="lx-mosaic-icon" aria-hidden="true">👕</span>
-              <strong>Fashion &amp; Home</strong>
-              <span>Clothing, Shoes &amp; Decor →</span>
-            </a>
-          </div>
+          </a>
+
+          <a class="amz-banner-card" href="#featured" onclick="showCategory('Laptops &amp; Tablets');return false">
+            <img src="/assets/banners/laptops-office.jpg" alt="Laptops and office gear">
+            <div class="amz-banner-scrim"></div>
+            <div class="amz-banner-top">
+              <span class="amz-banner-kicker">Computers &amp; Office</span>
+              <h2>Laptops &amp; Work Gear</h2>
+            </div>
+            <div class="amz-banner-bottom">
+              <span>Up to 40% off</span>
+              <b>Shop PCs</b>
+            </div>
+          </a>
+
+          <a class="amz-banner-card" href="#featured" onclick="showCategory('Home &amp; Kitchen');return false">
+            <img src="/assets/banners/home-kitchen.jpg" alt="Home and kitchen appliances">
+            <div class="amz-banner-scrim"></div>
+            <div class="amz-banner-top">
+              <span class="amz-banner-kicker">Home Shopping Spree</span>
+              <h2>Kitchen &amp; Appliances</h2>
+            </div>
+            <div class="amz-banner-bottom">
+              <span>Starting ₹99</span>
+              <b>See deals</b>
+            </div>
+          </a>
+
+          <a class="amz-banner-card" href="#featured" onclick="showCategory('Clothing &amp; Fashion');return false">
+            <img src="/assets/banners/fashion-home.jpg" alt="Fashion watches and fragrances">
+            <div class="amz-banner-scrim"></div>
+            <div class="amz-banner-top">
+              <span class="amz-banner-kicker">Style &amp; Grooming</span>
+              <h2>Fashion, Watches &amp; Scents</h2>
+            </div>
+            <div class="amz-banner-bottom">
+              <span>New season picks</span>
+              <b>Browse</b>
+            </div>
+          </a>
+
+          <a class="amz-banner-card" href="#featured" onclick="showCategory('Wireless Speakers');return false">
+            <img src="/assets/banners/audio-gadgets.jpg" alt="Audio speakers and headphones">
+            <div class="amz-banner-scrim"></div>
+            <div class="amz-banner-top">
+              <span class="amz-banner-kicker">Audio &amp; Wearables</span>
+              <h2>Headphones &amp; Speakers</h2>
+            </div>
+            <div class="amz-banner-bottom">
+              <span>Top rated picks</span>
+              <b>Shop audio</b>
+            </div>
+          </a>
         </div>
+        <button type="button" class="amz-scroll-btn next" aria-label="Next banners" onclick="document.getElementById('amzBannerTrack').scrollBy({left:520,behavior:'smooth'})">›</button>
       </div>
     </section>
 
-    <div class="lx-trust-bar" aria-label="Why shop with Luxurious Hub">
-      <div class="shell lx-trust-grid">
-        <div class="lx-trust-item"><span aria-hidden="true">🚚</span><div><strong>Pan-India Delivery</strong><small>Free shipping on orders ₹499+</small></div></div>
-        <div class="lx-trust-item"><span aria-hidden="true">🛡️</span><div><strong>Verified Sellers</strong><small>Every seller &amp; product reviewed</small></div></div>
-        <div class="lx-trust-item"><span aria-hidden="true">💵</span><div><strong>Cash on Delivery</strong><small>Pay safely when your order arrives</small></div></div>
-        <div class="lx-trust-item"><span aria-hidden="true">↩️</span><div><strong>Easy Returns</strong><small>Hassle-free support after delivery</small></div></div>
-      </div>
-    </div>
-
+    <!-- Full-Width Dense Amazon-style Marketplace Rows -->
     <div class="shell amazon-content-shell">
-      <section id="lhPriceTiles" class="lh-deal-tiles" aria-label="Shop by price"></section>
-      <section id="lhQuadSection" class="lh-quad-grid" aria-label="Featured department picks"></section>
+      <!-- Dynamic 3 rows x 4 columns of crisp white 2x2 Quad Cards rendered by app.js -->
+      <div id="amzQuadRows" class="amz-quad-grid"></div>
 
-      <section id="shop" class="section lh-card-surface lh-department-shortcuts">
-        <div class="section-head">
-          <div>
-            <div class="eyebrow">QUICK SHOPPING</div>
-            <h2>Shop by Category</h2>
-          </div>
-          <button class="link" type="button" onclick="openDepartmentMenu()">See all departments →</button>
+      <!-- Horizontal Browsing History / Popular Carousel -->
+      <section class="amz-carousel-section" aria-label="Popular picks carousel">
+        <div class="amz-carousel-head">
+          <h2>Customers who viewed items in your browsing history also viewed</h2>
+          <a class="link" href="#featured" onclick="showCategory('ALL');return false">See all products</a>
         </div>
-        <div id="lhQuickCategoryLinks" class="lh-quick-category-links"></div>
+        <div id="amzCarouselTrack" class="amz-carousel-track"></div>
       </section>
 
-      <div class="lh-home-panels" aria-label="Shop popular collections">
-        <section id="deals" class="section lh-card-surface marketplace-row">
-          <div class="section-head">
-            <div><div class="eyebrow deal-eyebrow">SPECIAL PRICES</div><h2>Today’s Deals</h2></div>
-            <a class="link" href="#featured" onclick="showCategory('ALL');return false">See all deals →</a>
-          </div>
-          <div id="dealGrid" class="grid"></div>
-        </section>
-
-        <section id="best-sellers" class="section lh-card-surface marketplace-row">
-          <div class="section-head">
-            <div><div class="eyebrow">CUSTOMER FAVOURITES</div><h2>Best Sellers</h2></div>
-            <a class="link" href="#featured" onclick="showCategory('ALL');return false">Shop all →</a>
-          </div>
-          <div id="bestSellerGrid" class="grid"></div>
-        </section>
-
-        <section id="new-arrivals" class="section lh-card-surface marketplace-row">
-          <div class="section-head">
-            <div><div class="eyebrow">JUST ADDED</div><h2>New Releases</h2></div>
-          </div>
-          <div id="newArrivalGrid" class="grid"></div>
-        </section>
-
-        <section id="trending" class="section lh-card-surface marketplace-row">
-          <div class="section-head">
-            <div><div class="eyebrow">POPULAR RIGHT NOW</div><h2>Trending Products</h2></div>
-          </div>
-          <div id="trendingGrid" class="grid"></div>
-        </section>
-
-        <section id="accessories" class="section lh-card-surface">
-          <div class="section-head">
-            <div><div class="eyebrow">SMART &amp; USEFUL</div><h2>Electronics &amp; Mobile Accessories</h2></div>
-            <button type="button" class="link" onclick="showCategory('Mobile Accessories')">View all →</button>
-          </div>
-          <div id="accessoryGrid" class="grid"></div>
-        </section>
-
-        <section id="watches" class="section lh-card-surface">
-          <div class="section-head">
-            <div><div class="eyebrow">THE TIME EDIT</div><h2>Top picks in Watches</h2></div>
-            <button type="button" class="link" onclick="showCategory('Watches')">View all Watches →</button>
-          </div>
-          <div id="watchGrid" class="grid"></div>
-        </section>
-
-        <section id="perfumes" class="section lh-card-surface">
-          <div class="section-head">
-            <div><div class="eyebrow">BEAUTY &amp; FRAGRANCES</div><h2>Shop Perfumes</h2></div>
-            <button type="button" class="link" onclick="showCategory('Perfumes')">View all Perfumes →</button>
-          </div>
-          <div id="perfumeGrid" class="grid"></div>
-        </section>
-
-        <section id="attar" class="section lh-card-surface">
-          <div class="section-head">
-            <div><div class="eyebrow">BEAUTY &amp; FRAGRANCES</div><h2>Discover Attars</h2></div>
-            <button type="button" class="link" onclick="showCategory('Attar')">View all Attars →</button>
-          </div>
-          <div id="attarGrid" class="grid"></div>
-        </section>
-      </div>
-
+      <!-- Full Catalog & Filter Section -->
       <section id="featured" class="section lh-card-surface">
         <div class="section-head">
           <div>
-            <div class="eyebrow">SHOP THE COLLECTION</div>
-            <h2 id="catalogTitle">Popular Products</h2>
+            <h2 id="catalogTitle">Browse All Products</h2>
           </div>
         </div>
         <div class="catalog-layout">
@@ -285,7 +253,7 @@
               <option value="1000-2499">₹1,000–₹2,499</option>
               <option value="2500-999999">₹2,500+</option>
             </select>
-            <div class="filter-note">Delivery availability and final charges are confirmed at checkout for your pincode. Cash on Delivery on eligible orders.</div>
+            <div class="filter-note">Delivery availability, payment options and final charges are shown at checkout for your pincode.</div>
           </aside>
           <div class="catalog-results">
             <div class="listing-toolbar">
@@ -305,36 +273,14 @@
         </div>
       </section>
 
-      <section id="recommended" class="section lh-card-surface marketplace-row">
-        <div class="section-head">
-          <div><div class="eyebrow">A FEW IDEAS TO EXPLORE</div><h2>Recommended for You</h2></div>
-        </div>
-        <div id="recommendedGrid" class="grid"></div>
-      </section>
-
-      <section id="recently-viewed" class="section lh-card-surface marketplace-row" hidden>
-        <div class="section-head">
-          <div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Your Recently Viewed Items</h2></div>
-        </div>
-        <div id="recentGrid" class="grid"></div>
-      </section>
-
-      <section id="featured-brands" class="section lh-card-surface marketplace-row" hidden>
-        <div class="section-head">
-          <div><div class="eyebrow">DISCOVER THE LABELS</div><h2>Featured Brands</h2></div>
-        </div>
-        <div id="brandList" class="brand-list"></div>
-      </section>
-
       <section id="faq" class="section lh-card-surface faq">
         <div>
-          <div class="eyebrow">HERE TO HELP</div>
-          <h2>Frequently asked questions.</h2>
+          <h2>Frequently asked questions</h2>
           <p class="muted">Clear answers on delivery, orders, payments and selling on Luxurious Hub.</p>
         </div>
         <div>
-          <div class="q"><button type="button" onclick="toggleFaq(this)">Can I pay Cash on Delivery?<span>⌄</span></button><div class="ans">Yes. COD is available on eligible orders across India.</div></div>
-          <div class="q"><button type="button" onclick="toggleFaq(this)">How much does shipping cost?<span>⌄</span></button><div class="ans">Free above ₹499. Otherwise the configured shipping fee is shown at checkout.</div></div>
+          <div class="q"><button type="button" onclick="toggleFaq(this)">Which payment options are available?<span>⌄</span></button><div class="ans">Available payment options for your order and pincode are displayed clearly during checkout.</div></div>
+          <div class="q"><button type="button" onclick="toggleFaq(this)">How much does shipping cost?<span>⌄</span></button><div class="ans">Free shipping on orders above ₹499. Otherwise the shipping charge is shown clearly before you confirm your order.</div></div>
           <div class="q"><button type="button" onclick="toggleFaq(this)">How do I track my order?<span>⌄</span></button><div class="ans">Click Returns &amp; Orders in the top header and enter your order ID with your mobile number.</div></div>
           <div class="q"><button type="button" onclick="toggleFaq(this)">How do I sell on Luxurious Hub?<span>⌄</span></button><div class="ans">Click Sell in the navigation bar or footer to submit your seller application for review.</div></div>
         </div>
@@ -358,8 +304,8 @@
         <h3>Get to Know Us</h3>
         <a href="#" onclick="openPolicy('About Us');return false">About Luxurious Hub</a>
         <a href="#featured" onclick="showCategory('ALL');return false">All Categories</a>
-        <a href="#deals">Today's Deals</a>
-        <a href="#best-sellers">Best Sellers</a>
+        <a href="#featured" onclick="setPriceFilter('0-499',true);return false">Today's Deals</a>
+        <a href="#featured" onclick="showCategory('ALL');return false">Best Sellers</a>
       </div>
       <div>
         <h3>Connect with Us</h3>
@@ -389,7 +335,7 @@
         <div class="brand-text"><strong>LUXURIOUS HUB</strong></div>
       </a>
       <div class="locale-badges">
-        <span class="locale-box">🌐 English</span>
+        <span class="locale-box">English</span>
         <span class="locale-box">IN · India (₹)</span>
       </div>
     </div>
@@ -402,7 +348,7 @@
           <a href="#" onclick="openPolicy('Shipping Policy');return false">Shipping Policy</a>
           <a href="#" onclick="openPolicy('Returns &amp; Refunds');return false">Returns Policy</a>
         </div>
-        <span>© 2026, Luxurious Hub · COD &amp; INR ₹</span>
+        <span>© 2026 Luxurious Hub · India</span>
       </div>
     </div>
   </footer>
@@ -418,7 +364,7 @@
 
   <div class="mobilebar">
     <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})">Home</button>
-    <button type="button" onclick="openDepartmentMenu()">All Menu</button>
+    <button type="button" onclick="openDepartmentMenu()">All</button>
     <button type="button" onclick="openAccount()">Account</button>
     <button type="button" onclick="openWishlist()">Wishlist</button>
     <button type="button" class="active" onclick="openCart()">Cart <span id="mobileBagCount">0</span></button>

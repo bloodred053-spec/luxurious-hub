@@ -438,7 +438,7 @@ function card(p){
   const rating=Number(p.rating);
   const sellerName=p.seller_business_name||'Luxurious Hub';
   const sellerLink=p.public_seller_id?`<a class="seller-by" href="/seller-store.html?id=${Number(p.public_seller_id)}" onclick="event.stopPropagation()">Sold by <strong>${escapeHTML(sellerName)}</strong></a>`:`<span class="seller-by">Sold by <strong>Luxurious Hub</strong></span>`;
-  return `<article class="product" data-product-id="${id}" onclick="openProductPage(${id})"><div class="product-media">${image?`<img src="${escapeHTML(image)}" alt="${escapeHTML(p.name)}" loading="lazy" decoding="async">`:placeholder(p.category)}<span class="badge">${off?`${off}% off`:escapeHTML(p.tag||'New')}</span><button class="heart" type="button" aria-label="${wished?'Remove':'Add'} ${escapeHTML(p.name)} ${wished?'from':'to'} wishlist" aria-pressed="${wished}" onclick="event.stopPropagation();toggleWish(${id})">${wished?'♥':'♡'}</button></div><div class="meta"><div class="muted">${escapeHTML(p.category)}</div><div class="name">${escapeHTML(p.name)}</div><div class="muted product-rating">${Number.isFinite(rating)&&rating>0?`<span aria-label="Rated ${rating.toFixed(1)} out of 5">${rating.toFixed(1)} ★</span>`:'Not yet rated'} · ${stock>0?'In stock':'Out of stock'}</div><div class="prices"><span class="price">${rupee(price)}</span>${off?`<span class="mrp">${rupee(mrp)}</span><span class="off">(${off}% off)</span>`:''}</div><div class="product-delivery">COD available on eligible orders</div>${sellerLink}<div class="mini-actions"><button type="button" class="mini" ${stock<1?'disabled':''} onclick="event.stopPropagation();addCart(${id})">Add to Cart</button><button type="button" class="mini" ${stock<1?'disabled':''} onclick="event.stopPropagation();buyNow(${id})">Buy Now</button></div></div></article>`;
+  return `<article class="product" data-product-id="${id}" onclick="openProductPage(${id})"><div class="product-media">${image?`<img src="${escapeHTML(image)}" alt="${escapeHTML(p.name)}" loading="lazy" decoding="async">`:placeholder(p.category)}<span class="badge">${off?`${off}% off`:escapeHTML(p.tag||'New')}</span><button class="heart" type="button" aria-label="${wished?'Remove':'Add'} ${escapeHTML(p.name)} ${wished?'from':'to'} wishlist" aria-pressed="${wished}" onclick="event.stopPropagation();toggleWish(${id})">${wished?'♥':'♡'}</button></div><div class="meta"><div class="muted">${escapeHTML(p.category)}</div><div class="name">${escapeHTML(p.name)}</div><div class="muted product-rating">${Number.isFinite(rating)&&rating>0?`<span aria-label="Rated ${rating.toFixed(1)} out of 5">${rating.toFixed(1)} ★</span>`:'New listing'} · ${stock>0?'In stock':'Out of stock'}</div><div class="prices"><span class="price">${rupee(price)}</span>${off?`<span class="mrp">${rupee(mrp)}</span><span class="off">(${off}% off)</span>`:''}</div>${sellerLink}<div class="mini-actions"><button type="button" class="mini" ${stock<1?'disabled':''} onclick="event.stopPropagation();addCart(${id})">Add to Cart</button><button type="button" class="mini" ${stock<1?'disabled':''} onclick="event.stopPropagation();buyNow(${id})">Buy Now</button></div></div></article>`;
 }
 function render(list,target,limit=8){
   const el=document.getElementById(target);if(!el)return;
@@ -555,6 +555,117 @@ function clearListingControls(){
   setPriceFilter('ALL');
 }
 
+function amzPickImg(p){
+  const direct=safeImageUrl(productImage(p,'listing')||p?.image_url||'');
+  if(direct)return direct;
+  const meta=findCategoryMeta(p?.category||'Mobile Accessories');
+  return safeImageUrl(meta.image||'');
+}
+function amzQuadCard(title,itemsHtml,footerLabel,footerAction){
+  return `<article class="amz-qcard"><div class="amz-qcard-head"><h2>${escapeHTML(title)}</h2><button type="button" class="amz-qcard-arrow" aria-label="${escapeHTML(title)}" onclick="${footerAction}">›</button></div><div class="amz-qitems">${itemsHtml}</div><button type="button" class="amz-qfooter-link" onclick="${footerAction}">${escapeHTML(footerLabel)}</button></article>`;
+}
+function amzProdTile(p,showDeal=false){
+  if(!p)return '';
+  const id=Number(p.id),price=Number(p.price)||0,mrp=Number(p.mrp)||0;
+  const off=mrp>price&&mrp>0?Math.round((1-price/mrp)*100):0;
+  const img=amzPickImg(p);
+  return `<button type="button" class="amz-qitem" onclick="openProductPage(${id})"><div class="amz-qthumb">${img?`<img src="${escapeHTML(img)}" alt="${escapeHTML(p.name)}" loading="lazy">`:`<img src="/assets/banners/deals-499.jpg" alt="${escapeHTML(p.name)}" loading="lazy">`}</div><span class="amz-qlabel">${escapeHTML(p.name)}</span>${showDeal?`<div class="amz-qprice-row"><span class="amz-qprice">${rupee(price)}</span>${off?`<span class="amz-qmrp">${rupee(mrp)}</span>`:''}</div>${off?`<div class="amz-qdeal-row"><span class="amz-qoff">${off}% off</span><span class="amz-qdeal-text">Limited time deal</span></div>`:''}`:''}</button>`;
+}
+function amzCatTile(label,sub,imgSrc,actionJs,fullBleed=false){
+  return `<button type="button" class="amz-qitem" onclick="${actionJs}"><div class="amz-qthumb${fullBleed?' full-bleed':''}"><img src="${escapeHTML(imgSrc)}" alt="${escapeHTML(label)}" loading="lazy"></div><span class="amz-qlabel">${escapeHTML(label)}${sub?' · '+escapeHTML(sub):''}</span></button>`;
+}
+function renderAmzQuadRows(){
+  const root=document.getElementById('amzQuadRows');if(!root)return;
+  const active=state.products.filter(p=>p&&p.active);
+  const under499=active.filter(p=>Number(p.price)<=499).slice(0,4);
+  const deals=active.filter(p=>Number(p.mrp)>Number(p.price)).sort((a,b)=>((b.mrp-b.price)/b.mrp)-((a.mrp-a.price)/a.mrp));
+  const recentIds=readStoredArray('lh_recent').map(Number);
+  const keepList=[...recentIds.map(id=>active.find(p=>Number(p.id)===id)).filter(Boolean),...active].filter((p,i,a)=>p&&a.findIndex(x=>Number(x.id)===Number(p.id))===i).slice(0,4);
+  const recDeals=(deals.length>=4?deals:active).slice(4,8);
+  const cardRecList=recDeals.length>=4?recDeals:active.slice(0,4);
+  const cardDealsList=under499.length>=4?under499:(deals.length>=4?deals:active).slice(0,4);
+  const fallbackImg='/assets/banners/deals-499.jpg';
+
+  const priceTilesHtml=[
+    {cl:'amz-pt-1',top:'Under',num:'₹99',lbl:'Mega savings',range:'0-199'},
+    {cl:'amz-pt-2',top:'Under',num:'₹199',lbl:'Budget buys',range:'0-199'},
+    {cl:'amz-pt-3',top:'Under',num:'₹299',lbl:'Value picks',range:'0-499'},
+    {cl:'amz-pt-4',top:'Under',num:'₹499',lbl:'Explore more',range:'0-499'}
+  ].map(t=>`<button type="button" class="amz-qitem" onclick="setPriceFilter('${t.range}',true)"><div class="amz-price-tile ${t.cl}"><small>${t.top}</small><strong>${t.num}</strong></div><span class="amz-qlabel">${t.lbl}</span></button>`).join('');
+
+  const cards=[
+    // Row 1
+    amzQuadCard('All under ₹499 | Fashion, home & more',priceTilesHtml,'See all deals',"setPriceFilter('0-499',true)"),
+    amzQuadCard('Trending Deals under ₹499',cardDealsList.length?cardDealsList.map(p=>amzProdTile(p,true)).join(''):amzCatTile('Value deals','Up to 60% off','/assets/banners/deals-499.jpg',"setPriceFilter('0-499',true)",true),'Shop all deals',"setPriceFilter('0-499',true)"),
+    amzQuadCard('Keep shopping for',keepList.length?keepList.map(p=>amzProdTile(p,false)).join(''):amzCatTile('Explore store','All products',fallbackImg,"showCategory('ALL')",true),'View browsing history',"showCategory('ALL')"),
+    amzQuadCard('Up to 70% off | Best deals on mobile accessories',
+      amzCatTile('Earbuds & TWS','Up to 70% off','/assets/categories/tws-earbuds.webp',"showCategory('TWS Earbuds')")+
+      amzCatTile('Power banks','Fast charging','/assets/categories/power-banks.webp',"showCategory('Power Banks')")+
+      amzCatTile('Chargers','USB-C & GaN','/assets/categories/charger.webp',"showCategory('Charger')")+
+      amzCatTile('Data cables','Durable braided','/assets/categories/data-cables.webp',"showCategory('Data Cables')"),
+      'See all offers',"showCategory('Mobile Accessories')"),
+    // Row 2
+    amzQuadCard('Mobiles, laptops & work essentials',
+      amzCatTile('Mobiles & 5G','Latest phones','/assets/banners/mobiles-tech.jpg',"showCategory('Mobiles & Smartphones')",true)+
+      amzCatTile('Laptops & PCs','Up to 40% off','/assets/banners/laptops-office.jpg',"showCategory('Laptops & Tablets')",true)+
+      amzCatTile('Headphones','Over-ear audio','/assets/categories/headphone.webp',"showCategory('Headphone')")+
+      amzCatTile('Phone stands','Desk & travel','/assets/categories/holders-stands.webp',"showCategory('Holders & Stands')"),
+      'Shop electronics',"showCategory('Mobiles & Smartphones')"),
+    amzQuadCard('Home, kitchen & everyday upgrades',
+      amzCatTile('Kitchen essentials','Starting ₹99','/assets/banners/home-kitchen.jpg',"showCategory('Kitchen & Dining')",true)+
+      amzCatTile('Portable fans','Cooling picks','/assets/categories/fans.webp',"showCategory('Fans')")+
+      amzCatTile('Microphones','Creator gear','/assets/categories/microphones.webp',"showCategory('Microphones')")+
+      amzCatTile('Home & appliances','Browse all','/assets/banners/deals-499.jpg',"showCategory('Home & Kitchen')",true),
+      'Shop home & kitchen',"showCategory('Home & Kitchen')"),
+    amzQuadCard('Fashion, watches & personal style',
+      amzCatTile('Watches','Everyday & classic','/assets/categories/watches.webp',"showCategory('Watches')")+
+      amzCatTile('Clothing & fashion','New arrivals','/assets/banners/fashion-home.jpg',"showCategory('Clothing & Fashion')",true)+
+      amzCatTile('Perfumes','Long lasting','/assets/categories/perfumes.webp',"showCategory('Perfumes')")+
+      amzCatTile('Attar','Pure extracts','/assets/categories/attar.webp',"showCategory('Attar')"),
+      'See more styles',"showCategory('Clothing & Fashion')"),
+    amzQuadCard('Recommended deals for you',cardRecList.length?cardRecList.map(p=>amzProdTile(p,true)).join(''):amzCatTile('Top deals','Explore now',fallbackImg,"showCategory('ALL')",true),'Explore all deals',"showCategory('ALL')"),
+    // Row 3
+    amzQuadCard('Audio, speakers & wireless gear',
+      amzCatTile('Wireless speakers','Portable sound','/assets/categories/wireless-speakers.webp',"showCategory('Wireless Speakers')")+
+      amzCatTile('Neckbands','All-day battery','/assets/categories/wireless-neckband.webp',"showCategory('Wireless Neckband')")+
+      amzCatTile('Wired earphones','Plug & play','/assets/categories/wired-earphones.webp',"showCategory('Wired Earphones')")+
+      amzCatTile('Audio combos','Top rated','/assets/banners/audio-gadgets.jpg',"showCategory('TWS Earbuds')",true),
+      'Shop all audio',"showCategory('Wireless Speakers')"),
+    amzQuadCard('Fragrances, beauty & personal care',
+      amzCatTile('Perfumes','Eau de Parfum','/assets/categories/perfumes.webp',"showCategory('Perfumes')")+
+      amzCatTile('Attar','Signature scents','/assets/categories/attar.webp',"showCategory('Attar')")+
+      amzCatTile('Beauty & skincare','Daily care','/assets/banners/fashion-home.jpg',"showCategory('Beauty & Personal Care')",true)+
+      amzCatTile('Grooming','Shop essentials','/assets/banners/deals-499.jpg',"showCategory('Hair Care & Grooming')",true),
+      'Explore beauty',"showCategory('Beauty & Personal Care')"),
+    amzQuadCard('Office, study & creator picks',
+      amzCatTile('Laptops & desks','Work setups','/assets/banners/laptops-office.jpg',"showCategory('Computers & Accessories')",true)+
+      amzCatTile('Microphones','Clear voice','/assets/categories/microphones.webp',"showCategory('Microphones')")+
+      amzCatTile('Holders & stands','Hands-free','/assets/categories/holders-stands.webp',"showCategory('Holders & Stands')")+
+      amzCatTile('Chargers & cables','Stay powered','/assets/categories/charger.webp',"showCategory('Charger')"),
+      'Browse office products',"showCategory('Office Products')"),
+    amzQuadCard('Explore every department',
+      amzCatTile('Mobiles & tech','Shop now','/assets/banners/mobiles-tech.jpg',"showCategory('Mobiles & Smartphones')",true)+
+      amzCatTile('Home & kitchen','Shop now','/assets/banners/home-kitchen.jpg',"showCategory('Home & Kitchen')",true)+
+      amzCatTile('Fashion & watches','Shop now','/assets/banners/fashion-home.jpg',"showCategory('Clothing & Fashion')",true)+
+      amzCatTile('All 62 categories','Open menu','/assets/banners/audio-gadgets.jpg',"openDepartmentMenu()",true),
+      'See all departments',"openDepartmentMenu()")
+  ];
+  root.innerHTML=cards.join('');
+}
+
+function renderAmzCarousel(){
+  const track=document.getElementById('amzCarouselTrack');if(!track)return;
+  const active=state.products.filter(p=>p&&p.active).slice(0,12);
+  if(!active.length){track.innerHTML='<p class="muted">Products will appear here once added in Admin.</p>';return;}
+  track.innerHTML=active.map(p=>{
+    const id=Number(p.id),price=Number(p.price)||0,mrp=Number(p.mrp)||0;
+    const off=mrp>price&&mrp>0?Math.round((1-price/mrp)*100):0;
+    const rating=Number(p.rating)||0;
+    const img=amzPickImg(p)||'/assets/banners/deals-499.jpg';
+    return `<article class="amz-ccard" onclick="openProductPage(${id})"><div class="amz-cimg"><img src="${escapeHTML(img)}" alt="${escapeHTML(p.name)}" loading="lazy"></div><div class="amz-ctitle">${escapeHTML(p.name)}</div><div class="amz-crating">${rating>0?`${'★'.repeat(Math.round(rating))} <span style="color:#565959;font-weight:500">${rating.toFixed(1)}</span>`:'<span style="color:#565959;font-weight:500">New arrival</span>'}</div><div class="amz-cprice-line">${off?`<span class="amz-qoff">-${off}%</span>`:''}<span class="amz-cprice">${rupee(price)}</span></div>${off?`<div class="amz-cmeta">M.R.P.: <del>${rupee(mrp)}</del></div>`:''}<div class="amz-cmeta">${escapeHTML(p.category)}</div></article>`;
+  }).join('');
+}
+
 async function load(){
   const cfg=await api('/api/config');
   state.config=cfg;
@@ -567,6 +678,8 @@ async function load(){
   if(categorySelect){categorySelect.innerHTML='<option value="ALL">All</option>'+STORE_CATEGORIES.map(c=>`<option value="${escapeHTML(c.name)}">${escapeHTML(c.name)}</option>`).join('');}
   const listingCat=document.getElementById('listingCategory');
   if(listingCat){listingCat.innerHTML='<option value="ALL">All categories</option>'+STORE_CATEGORIES.map(c=>`<option value="${escapeHTML(c.name)}">${escapeHTML(c.name)}</option>`).join('');}
+  renderAmzQuadRows();
+  renderAmzCarousel();
   refreshStoreCategoryViews();
   renderMarketplaceSections();
   applyListingControls();
