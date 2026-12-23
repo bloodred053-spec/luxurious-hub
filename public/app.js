@@ -330,12 +330,12 @@ function renderAmazonQuadCards(){
   const root=document.getElementById('lhQuadSection');if(!root)return;
   const cards=[
     {title:'Mobiles, laptops & computers',more:'See all mobiles',go:'Mobiles & Smartphones',items:['Mobiles & Smartphones','Laptops & Tablets','Computers & Accessories','Smartwatches & Wearables']},
-    {title:'TVs, cameras & appliances',more:'Explore appliances',go:'Large Appliances',items:['TVs & Home Entertainment','Cameras & Photography','Air Conditioners & Coolers','Refrigerators & Washing Machines']},
-    {title:'Watches, perfumes & attar',more:'Explore collection',go:'Watches',items:['Watches','Perfumes','Attar','Jewellery']},
-    {title:'Audio & mobile accessories',more:'Shop accessories',go:'Mobile Accessories',items:['TWS Earbuds','Power Banks','Charger','Wireless Speakers']},
-    {title:'Fashion for men, women & kids',more:'Shop fashion',go:'Clothing & Fashion',items:["Men's Clothing","Women's Clothing",'Shoes & Handbags','Sunglasses & Eyewear']},
-    {title:'Home, kitchen & furniture',more:'Shop home',go:'Home & Kitchen',items:['Home & Kitchen','Kitchen & Dining','Furniture','Home Decor & Lighting']},
-    {title:'Beauty, grooming & grocery',more:'Shop beauty',go:'Beauty & Personal Care',items:['Luxury Beauty & Skincare','Hair Care & Grooming','Health & Household','Grocery & Gourmet Foods']},
+    {title:'TVs, audio & appliances',more:'Explore electronics',go:'TVs & Home Entertainment',items:['TVs & Home Entertainment','Large Appliances','TWS Earbuds','Wireless Speakers']},
+    {title:'Fashion for men, women & kids',more:'Shop fashion',go:'Clothing & Fashion',items:["Men's Clothing","Women's Clothing",'Shoes & Handbags','Watches']},
+    {title:'Home, kitchen & daily needs',more:'Shop home',go:'Home & Kitchen',items:['Home & Kitchen','Kitchen & Dining','Furniture','Grocery & Gourmet Foods']},
+    {title:'Fragrances, beauty & grooming',more:'Explore beauty',go:'Beauty & Personal Care',items:['Perfumes','Attar','Luxury Beauty & Skincare','Hair Care & Grooming']},
+    {title:'Mobile & charging accessories',more:'Shop accessories',go:'Mobile Accessories',items:['Power Banks','Charger','Data Cables','Holders & Stands']},
+    {title:'Cameras, coolers & smart home',more:'Browse appliances',go:'Home Appliances',items:['Cameras & Photography','Air Conditioners & Coolers','Home Decor & Lighting','Solar & Smart Home']},
     {title:'Sports, auto, books & toys',more:'Browse all categories',go:'ALL',items:['Sports & Fitness','Car & Motorbike Accessories','Toys & Games','Books']}
   ];
   root.innerHTML=cards.map(c=>`
