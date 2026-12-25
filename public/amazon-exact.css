@@ -1,5 +1,5 @@
 /* =====================================================================
-   Buythinks.com — Full-Width Marketplace Layout (Amazon.in Structure)
+   BuyThing — Full-Width Marketplace Layout (Amazon.in Structure)
    Brand Identity: Deep Emerald (#18392b) · Forest (#214837) · Gold (#c7aa70)
    Neutral Retail Canvas (#e6eae8) · Crisp White Cards (#ffffff)
    Clean Human Retail Typography: Inter / Plus Jakarta Sans
@@ -400,7 +400,7 @@ main.amazon-main {
   object-fit: cover;
 }
 
-/* Bold Amazon-style Price Tiles (Adapted to Buythinks.com Palette) */
+/* Bold Amazon-style Price Tiles (Adapted to BuyThing Palette) */
 .amz-price-tile {
   width: 100%;
   aspect-ratio: 1 / 1;

@@ -4,11 +4,17 @@ function buyPicker(primary,brand){
   box.innerHTML='<label>Department<select></select></label><label>Subcategory<select></select></label><label>Product type<select></select></label><datalist id="brands"></datalist>';
   const [dept,group,item]=box.querySelectorAll('select');
   const fill=(el,values)=>el.replaceChildren(new Option('Select…',''),...values.map(v=>new Option(v,v)));
-  fill(dept,LH_CATEGORY_TREE.map(d=>d.name));
+  fill(dept,[]);
+  for(const [section,names] of Object.entries(buySections)){
+    const choices=document.createElement('optgroup');
+    choices.label=section;
+    choices.append(...names.map(name=>new Option(name,name)));
+    dept.append(choices);
+  }
   fill(box.querySelector('datalist'),buyBrands);
   brand?.setAttribute('list','brands');
   function sync(){
-    const entry=lhFlattenCategories().find(x=>x.label===primary.value);
+    const entry=lhFlattenCategories().filter(x=>x.label===primary.value).sort((a,b)=>a.depth-b.depth)[0];
     dept.value=entry?.dept||'';
     fill(group,buyChildren(dept.value));
     group.value=entry?.group||'';
@@ -18,7 +24,80 @@ function buyPicker(primary,brand){
   dept.onchange=()=>{fill(group,buyChildren(dept.value));fill(item,[]);primary.value=dept.value};
   group.onchange=()=>{fill(item,buyChildren(group.value));primary.value=group.value||dept.value};
   item.onchange=()=>primary.value=item.value||group.value;
-  primary.addEventListener('change',sync);
+  primary.addEventListener('change',e=>{if(!e.detail)sync()});
+  box.addEventListener('change',()=>{
+    if(!primary.value){sync();return}
+    primary.dispatchEvent(new CustomEvent('change',{detail:1}));
+  });
   sync();
-  (primary.closest('label')||primary).before(box);
+  const parent=primary.closest('label')||primary;
+  (parent.closest('.seller-form-two')||parent).before(box);
+}
+
+function defaultFields(category){
+  const rules=[
+    [/echo|alexa|speaker|headphone|earbud|headset|earphone|neckband|audio devices/i,'Model|Connectivity|Speaker size|Voice assistant|Power source|Warranty'],
+    [/accessor|charger|cable|stand|cover|power bank/i,'Compatible devices|Connector|Output power|Colour|Warranty'],
+    [/mobile|smartphone|laptop|tablet|computer|kindle|phone/i,'Model|RAM|Storage|Display size|Processor|Battery|Operating system|Colour|Warranty'],
+    [/television|tv|monitor|projector/i,'Model|Screen size|Resolution|Connectivity|Warranty'],
+    [/watch/i,'Movement|Strap material|Dial colour|Water resistance|Warranty'],
+    [/perfume|attar|fragrance/i,'Volume|Fragrance notes|Concentration|Country of origin'],
+    [/clothing|fashion|shoes|shirt|dress|jeans|saree|kurta|footwear/i,'Size|Colour|Material|Fit|Care instructions'],
+    [/book|fiction|comic|audible/i,'Author|Publisher|Language|Format|ISBN'],
+    [/food|grocery|rice|snack|beverage|dairy|nutrition/i,'Net weight|Ingredients|Allergens|Shelf life'],
+    [/appliance|refrigerator|machine|oven|fan|cooler/i,'Capacity|Power|Energy rating|Dimensions|Warranty'],
+    [/furniture|table|desk|chair|sofa|bed/i,'Material|Width|Height|Depth|Finish|Assembly'],
+    [/music|podcast|video|movie/i,'Language|Format|Genre|Duration']
+  ];
+  return (rules.find(([re])=>re.test(category))?.[1]||'Model|Colour|Material|Dimensions|Country of origin').split('|');
+}
+async function fieldDefinitions(){
+  const res=await fetch('/api/category-fields',{cache:'no-store'});
+  if(!res.ok)throw Error('Unable to load category fields. Check database migrations.');
+  return (await res.json()).definitions;
+}
+function codePreview(primary,element,code){
+  function display(){
+    element.textContent=code||'BT-'+primary.value.replaceAll(' ','').slice(0,4).toUpperCase()+'-###### · Assigned on save';
+  }
+  primary.addEventListener('change',display);display();
+}
+function fieldEditor(host,primary,values={}){
+  const rows=host.querySelector('.values');
+  const add=(key='',value='')=>{
+    const row=document.createElement('div');
+    row.className='field-pair';
+    row.innerHTML='<input placeholder="Parameter" aria-label="Parameter" maxlength="60"><input placeholder="Value" aria-label="Value"><button type="button" class="mini">Remove</button>';
+    row.children[0].value=key;row.children[1].value=value;
+    row.lastChild.onclick=()=>row.remove();rows.append(row);
+  };
+  host.querySelector('.add-field').onclick=()=>add();
+  function read(){
+    return Object.fromEntries([...rows.children].map(row=>[row.children[0].value.trim(),row.children[1].value.trim()]).filter(([k,v])=>k&&v));
+  }
+  const refresh=defs=>{
+    const current=read();
+    rows.replaceChildren();
+    for(const key of new Set([...(defs[primary.value]??defaultFields(primary.value)),...Object.keys(current)]))add(key,current[key]);
+  };
+  for(const [k,v] of Object.entries(values))if(k!=='Brand')add(k,v);
+  fieldDefinitions().then(defs=>{
+    refresh(defs);primary.addEventListener('change',()=>refresh(defs));
+  }).catch(e=>host.querySelector('small').textContent=e.message);
+  return read;
+}
+function extraCategories(host,primary,existing){
+  const choices=new Set(existing.filter(v=>v!==primary.value));
+  const select=host.querySelector('select'),list=host.querySelector('div');
+  select.append(new Option('Add another category…',''),...buyCategories.map(c=>new Option(c,c)));
+  function draw(){
+    choices.delete(primary.value);list.replaceChildren();
+    for(const c of choices){
+      const btn=document.createElement('button');btn.type='button';btn.className='mini';btn.textContent=c+' ×';
+      btn.onclick=()=>{choices.delete(c);draw()};list.append(btn);
+    }
+  }
+  select.onchange=()=>{if(select.value)choices.add(select.value);select.value='';draw()};
+  primary.addEventListener('change',draw);draw();
+  return ()=>[primary.value,...choices];
 }

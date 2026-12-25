@@ -6,9 +6,8 @@ const safeImageUrl=value=>{const raw=String(value||'').trim();if(!raw)return '';
 const adminDate=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleString('en-IN')};
 const adminPanel=()=>document.getElementById('panel');
 const showAdminError=(error)=>{const target=adminPanel();if(target)target.insertAdjacentHTML('afterbegin',`<div class="notice-box" role="alert">${escapeHtml(error?.message||'Something went wrong. Please try again.')}</div>`)};
-const ADMIN_STORE_CATEGORIES=[...new Set([...buyCategories,...['Mobiles & Smartphones','Laptops & Tablets','Computers & Accessories','TVs & Home Entertainment','Cameras & Photography','Smartwatches & Wearables','Large Appliances','Home Appliances','Air Conditioners & Coolers','Refrigerators & Washing Machines','Watches','Perfumes','Attar','Clothing & Fashion',"Men's Clothing","Women's Clothing",'Kids & Baby Fashion','Shoes & Handbags','Bags, Wallets & Luggage','Jewellery','Sunglasses & Eyewear','Beauty & Personal Care','Luxury Beauty & Skincare','Hair Care & Grooming','Health & Household','Grocery & Gourmet Foods','Home & Kitchen','Kitchen & Dining','Furniture','Home Decor & Lighting','Bedding & Bath','Home Improvement','Garden & Outdoors','Solar & Smart Home','Mobile Accessories','TWS Earbuds','Wireless Neckband','Wireless Speakers','Headphone','Wired Earphones','Power Banks','Charger','Data Cables','Holders & Stands','Microphones','Fans','Sports & Fitness','Toys & Games','Baby Products','Books','Office Products','Stationery & School Supplies','Software & Digital Tools','Automotive','Car & Motorbike Accessories','Pet Supplies','Musical Instruments','Luggage & Travel','Industrial & Scientific','Video Games & Consoles','Movies & Music','Gift Cards & Gifts']])];
-function adminGuessCategory(name,current='Mobile Accessories'){const categories=ADMIN_STORE_CATEGORIES;const legacy=['Mobile Accessories','Other Phone Accessories','Wireless Neckbands','Wireless Earbuds','Phone Holders & Stands','Chargers & Cables'];const aliases={'Wireless Neckbands':'Wireless Neckband','Wireless Earbuds':'TWS Earbuds','Phone Holders & Stands':'Holders & Stands','Other Phone Accessories':'Mobile Accessories'};const currentAlias=aliases[current]||current;if(categories.includes(currentAlias)&&!legacy.includes(current))return currentAlias;const n=String(name||'').toLowerCase();const rules=[[/speaker/,'Wireless Speakers'],[/wired.{0,12}(earphone|earbud|headphone|headset)|(earphone|earbud|headphone|headset).{0,12}wired/,'Wired Earphones'],[/neckband/,'Wireless Neckband'],[/\b(tws|earbuds?|airpods?)\b/,'TWS Earbuds'],[/power\s*bank|powerbank|slim bank/,'Power Banks'],[/microphone|\bmic\b/,'Microphones'],[/charger|power adapter/,'Charger'],[/\b(cable|cord|lead)\b|charging cable|data cable|lightning cable/,'Data Cables'],[/holder|\bstand\b/,'Holders & Stands'],[/headphones?|\bheadset\b/,'Headphone'],[/\bfan\b/,'Fans']];const hit=rules.find(([re])=>re.test(n));if(hit)return hit[1];return categories.includes(currentAlias)?currentAlias:'Mobile Accessories';}
-const root=document.getElementById('adminRoot');function login(){root.innerHTML=`<div class="data-card" style="max-width:460px;margin:48px auto"><div class="eyebrow">Restricted Access</div><h1 style="font-size:32px;margin-bottom:6px">Admin Control Center</h1><p class="muted" style="margin:0 0 18px">Sign in to manage GMV, sellers, KYC, categories, banners, payments and orders.</p><form id="login" class="form-grid"><input id="u" class="form-control full" required placeholder="Username"><input id="p" class="form-control full" required type="password" placeholder="Password"><button class="btn full">Sign in</button></form><div id="msg" class="muted" style="margin-top:10px"></div></div>`;document.getElementById('login').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:document.getElementById('u').value,password:document.getElementById('p').value})});csrf=r.csrf;home()}catch(err){document.getElementById('msg').textContent=err.message}}}async function boot(){try{const s=await api('/api/admin/session');if(!s.authenticated)return login();csrf=s.csrf;home()}catch{login()}}function home(){root.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap"><div><div class="eyebrow">Executive Operations</div><h1 style="font-size:34px">Admin Control Center</h1></div><button class="btn btn-outline btn-sm" data-admin-logout>Logout</button></div><div class="portal-tabs"><button class="portal-tab" data-admin-view="dashboard">GMV Overview</button><button class="portal-tab" data-admin-view="products">Products</button><button class="portal-tab" data-admin-view="orders">Orders</button><button class="portal-tab" data-admin-view="payments">Payment Logs</button><button class="portal-tab" data-admin-view="returns">Returns</button><button class="portal-tab" data-admin-view="categories">Master Categories</button><button class="portal-tab" data-admin-view="banners">Banner CMS</button><button class="portal-tab" data-admin-view="coupons">Coupons</button><button class="portal-tab" data-admin-view="customers">Customers</button><button class="portal-tab" data-admin-view="sellers">Seller KYC</button><button class="portal-tab" data-admin-view="seller-products">Seller Products</button><button class="portal-tab" data-admin-view="payouts">Seller Payouts</button><button class="portal-tab" data-admin-view="settings">Settings</button></div><div id="panel"></div>`;root.querySelectorAll("[data-admin-view]").forEach(button=>button.addEventListener("click",()=>{root.querySelectorAll('[data-admin-view]').forEach(b=>b.classList.toggle('active',b===button));const view=button.dataset.adminView;({dashboard,products,orders,payments:paymentsAdmin,returns:returnsAdmin,categories:categoriesAdmin,banners:bannersAdmin,coupons,customers,sellers:sellersAdmin,"seller-products":sellerProductsAdmin,payouts:payoutsAdmin,settings}[view]||dashboard)()}));root.querySelector('[data-admin-view="dashboard"]')?.classList.add('active');root.querySelector("[data-admin-logout]").addEventListener("click",logout);dashboard()}
+const ADMIN_STORE_CATEGORIES=buyCategories;
+const root=document.getElementById('adminRoot');function login(){root.innerHTML=`<div class="data-card" style="max-width:460px;margin:48px auto"><div class="eyebrow">Restricted Access</div><h1 style="font-size:32px;margin-bottom:6px">BuyThing Backoffice</h1><p class="muted" style="margin:0 0 18px">Sign in to manage products, sellers and orders.</p><form id="login" class="form-grid"><input id="u" class="form-control full" required placeholder="Username"><input id="p" class="form-control full" required type="password" placeholder="Password"><button class="btn full">Sign in</button></form><div id="msg" class="muted" style="margin-top:10px"></div></div>`;document.getElementById('login').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:document.getElementById('u').value,password:document.getElementById('p').value})});csrf=r.csrf;home()}catch(err){document.getElementById('msg').textContent=err.message}}}async function boot(){try{const s=await api('/api/admin/session');if(!s.authenticated)return login();csrf=s.csrf;home()}catch{login()}}function home(){root.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap"><div><div class="eyebrow">Catalogue & operations</div><h1 style="font-size:34px">BuyThing Backoffice</h1></div><button class="btn btn-outline btn-sm" data-admin-logout>Logout</button></div><div class="portal-tabs"><button class="portal-tab" data-admin-view="dashboard">GMV Overview</button><button class="portal-tab" data-admin-view="products">Products</button><button class="portal-tab" data-admin-view="orders">Orders</button><button class="portal-tab" data-admin-view="payments">Payment Logs</button><button class="portal-tab" data-admin-view="returns">Returns</button><button class="portal-tab" data-admin-view="fields">Product Parameters</button><button class="portal-tab" data-admin-view="categories">Master Categories</button><button class="portal-tab" data-admin-view="banners">Banner CMS</button><button class="portal-tab" data-admin-view="coupons">Coupons</button><button class="portal-tab" data-admin-view="customers">Customers</button><button class="portal-tab" data-admin-view="sellers">Seller KYC</button><button class="portal-tab" data-admin-view="seller-products">Seller Products</button><button class="portal-tab" data-admin-view="payouts">Seller Payouts</button><button class="portal-tab" data-admin-view="settings">Settings</button></div><div id="panel"></div>`;root.querySelectorAll("[data-admin-view]").forEach(button=>button.addEventListener("click",()=>{root.querySelectorAll('[data-admin-view]').forEach(b=>b.classList.toggle('active',b===button));const view=button.dataset.adminView;({dashboard,products,orders,payments:paymentsAdmin,returns:returnsAdmin,fields:manageFields,categories:categoriesAdmin,banners:bannersAdmin,coupons,customers,sellers:sellersAdmin,"seller-products":sellerProductsAdmin,payouts:payoutsAdmin,settings}[view]||dashboard)()}));root.querySelector('[data-admin-view="products"]')?.classList.add('active');root.querySelector("[data-admin-logout]").addEventListener("click",logout);products()}
 async function dashboard(){
   const target=adminPanel();target.innerHTML='<div class="panel">Loading store overview…</div>';
   try{
@@ -76,7 +75,7 @@ async function products(){
         <div class="bo-filter-row is-highlight">
           <label class="bo-filter-label" style="color:#9a5a00">Search By Product Code / SKU</label>
           <div class="bo-filter-controls">
-            <input id="adminSkuSearch" type="search" placeholder="Enter SKU or Product ID (e.g. LH-W-01 or 1)" aria-label="Search by SKU">
+            <input id="adminSkuSearch" type="search" placeholder="Enter SKU or Product ID (e.g. BT-W-01 or 1)" aria-label="Search by SKU">
             <button type="button" class="mini" id="adminSkuFindBtn">Find</button>
             <button type="button" class="btn btn-sm" id="adminSkuEditBtn">Edit Product</button>
           </div>
@@ -108,7 +107,7 @@ async function products(){
           <thead>
             <tr>
               <th style="width:46px">Sr.</th>
-              <th style="width:120px">SKU Code</th>
+              <th style="width:120px">Product code / SKU</th>
               <th style="min-width:270px">Title / Codes</th>
               <th style="width:140px">Price (₹)</th>
               <th style="width:82px">AP</th>
@@ -133,11 +132,11 @@ async function products(){
 
       const rows=all.filter(p=>{
         const specs=parseAdminSpecs(p);
-        const sku=String(specs.sku||specs.SKU||`LH-${p.id}`).toLowerCase();
+        const sku=String(specs.sku||specs.SKU||`BT-${p.id}`).toLowerCase();
         const brand=String(specs.Brand||specs.brand||'').toLowerCase();
         const assigned=adminAssignedCats(p);
         const matchesText=!q||`${p.name} ${p.description||''} ${brand} ${assigned.join(' ')} ${p.slug||''}`.toLowerCase().includes(q);
-        const matchesSku=!skuQ||sku.includes(skuQ)||String(p.id)===skuQ;
+        const matchesSku=!skuQ||String(p.product_code).toLowerCase().includes(skuQ)||sku.includes(skuQ)||String(p.id)===skuQ;
         const isActive=Number(p.active)!==0;
         const matchesAct=act==='all'||(act==='active'&&isActive)||(act==='inactive'&&!isActive);
         const matchesCat=!cat||(typeof lhProductMatchesCategory==='function'?lhProductMatchesCategory(p,cat):p.category===cat);
@@ -151,7 +150,7 @@ async function products(){
       document.getElementById('adminProductRows').innerHTML=rows.map((p,idx)=>{
         const img=safeImageUrl(p.image_url);
         const specs=parseAdminSpecs(p);
-        const sku=String(specs.sku||specs.SKU||`LH-${p.id}`);
+        const sku=String(specs.sku||specs.SKU||`BT-${p.id}`);
         const brand=String(specs.Brand||specs.brand||'').trim();
         const gst=specs.gst_percent??specs.GST??18;
         const mfc1=Array.isArray(specs.mfc_codes)?(specs.mfc_codes[0]||''):'';
@@ -163,10 +162,10 @@ async function products(){
         const isActive=Number(p.active)!==0;
         return `<tr data-prod-row="${Number(p.id)}">
           <td>${idx+1}</td>
-          <td><input class="bo-mini-input" data-q-sku="${Number(p.id)}" value="${escapeHtml(sku)}" aria-label="SKU for ${escapeHtml(p.name)}"></td>
+          <td><strong>${escapeHtml(p.product_code)}</strong><input class="bo-mini-input" data-q-sku="${Number(p.id)}" value="${escapeHtml(sku)}" aria-label="SKU for ${escapeHtml(p.name)}"></td>
           <td>
             <div style="font-weight:600;margin-bottom:4px;line-height:1.35">${escapeHtml(p.name)}</div>
-            <div class="muted" style="font-size:11px;margin-bottom:6px">${escapeHtml(adminGuessCategory(p.name,p.category))} · <span data-title-len="${Number(p.id)}">${String(p.name||'').length}</span> Chars</div>
+            <div class="muted" style="font-size:11px;margin-bottom:6px">${escapeHtml(p.category)} · <span data-title-len="${Number(p.id)}">${String(p.name||'').length}</span> Chars</div>
             <div class="bo-inline-edit">
               <input class="bo-mini-input" data-q-title="${Number(p.id)}" value="${escapeHtml(p.name)}" placeholder="Update title">
               <button type="button" class="mini" data-q-save="${Number(p.id)}">Update</button>
@@ -250,7 +249,7 @@ async function products(){
     document.getElementById('adminSkuEditBtn').addEventListener('click',()=>{
       const q=document.getElementById('adminSkuSearch').value.trim().toLowerCase();
       if(!q)return alert('Enter a SKU code or Product ID first.');
-      const hit=all.find(p=>{const s=parseAdminSpecs(p);return String(p.id)===q||String(s.sku||s.SKU||`LH-${p.id}`).toLowerCase()===q||String(s.sku||s.SKU||'').toLowerCase().includes(q);});
+      const hit=all.find(p=>{const s=parseAdminSpecs(p);return String(p.product_code).toLowerCase()===q||String(p.id)===q||String(s.sku||s.SKU||`BT-${p.id}`).toLowerCase()===q||String(s.sku||s.SKU||'').toLowerCase().includes(q);});
       if(!hit)return alert('No matching product found for: '+q);
       editProduct(Number(hit.id));
     });
@@ -277,12 +276,13 @@ async function editProduct(id){
     <form id="pf" class="formgrid" style="gap:14px">
       <section class="full panel" style="padding:16px;display:grid;gap:14px">
         <div><h3 style="margin:0 0 5px">Product basics</h3><p class="muted" style="margin:0;line-height:1.5">Product name customer ko website par dikhega. URL slug naam se automatically banega.</p></div>
+        <div class="code">Product code <strong id="codePreview"></strong></div>
         <label class="full" style="${labelStyle}">Product name
           <input id="n" required style="${inputStyle}" placeholder="e.g. Samsung Galaxy S25 Ultra 5G" value="${safe(p.name)}">
         </label>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
           <label style="${labelStyle}">SKU Code
-            <input id="pSku" style="${inputStyle}" placeholder="e.g. LH-EL-101" value="${safe(existingSpecs.sku||existingSpecs.SKU||(id?`LH-${id}`:''))}">
+            <input id="pSku" style="${inputStyle}" placeholder="e.g. BT-EL-101" value="${safe(existingSpecs.sku||existingSpecs.SKU||(id?`BT-${id}`:''))}">
           </label>
           <label style="${labelStyle}">Brand
             <input id="pBrand" style="${inputStyle}" placeholder="e.g. Samsung, Apple, OnePlus" value="${safe(existingSpecs.Brand||existingSpecs.brand||'')}">
@@ -382,12 +382,13 @@ async function editProduct(id){
     if(obj&&typeof obj==='object')return Object.entries(obj).flatMap(([key,value])=>flattenSpecification(value,prefix?prefix+' > '+key:key));
     return prefix?[[prefix,String(obj??'')]]:[];
   }
-  function suggestedSpecKeys(category){
-    if(category==='Watches')return ['Brand','Display Type','Ideal For','Mechanism','Strap Material','Case Material','Dial Color','Water Resistance','Warranty'];
-    if(category==='Perfumes')return ['Brand','Fragrance Type','Volume','Fragrance Notes','Ideal For','Country of Origin','Warranty'];
-    if(category==='Attar')return ['Brand','Fragrance Type','Volume','Fragrance Notes','Country of Origin'];
-    return ['Brand','Accessory Type','Compatible Devices','Connector / Interface','Key Features','Warranty','Country of Origin'];
-  }
+  const primary=document.getElementById('cat');
+  codePreview(primary,document.getElementById('codePreview'),p.product_code);
+  const area=document.createElement('section');
+  area.innerHTML='<h3>Category parameters</h3><small>Fields follow the selected category.</small><div class="values"></div><button class="mini add-field" type="button">+ Add parameter</button>';
+  document.getElementById('specRows').parentNode.before(area);
+  const readFields=fieldEditor(area,primary,existingSpecs.parameters);
+
   const specRows=document.getElementById('specRows');
   function addSpecificationRow(label='',value=''){
     const row=document.createElement('div');row.className='spec-editor-row';
@@ -395,14 +396,14 @@ async function editProduct(id){
     row.innerHTML=`<label style="${labelStyle}">Specification name<input data-spec-label style="${inputStyle}" value="${safe(label)}" placeholder="e.g. Brand"></label><label style="${labelStyle}">Value<input data-spec-value style="${inputStyle}" value="${safe(value)}" placeholder="e.g. Casio"></label><button type="button" class="mini" style="flex:0 0 auto;color:#9e3f35" aria-label="Remove specification">Remove</button>`;
     row.querySelector('button').onclick=()=>row.remove();specRows.appendChild(row);
   }
-  function renderSpecificationRows(rows){specRows.innerHTML='';(rows.length?rows:suggestedSpecKeys(document.getElementById('cat').value).map(key=>[key,''])).forEach(([key,value])=>addSpecificationRow(key,value));}
+  function renderSpecificationRows(rows){specRows.innerHTML='';rows.forEach(([key,value])=>addSpecificationRow(key,value));}
   const hiddenSpecKeys=new Set(['assigned_categories','parameters','mfc_codes','op_codes','shipping_cost','parcel_size','sku','SKU','gst_percent','Brand','brand']);
   const existingSpecRows=flattenSpecification(p.specifications||{}).filter(([key])=>key&&!hiddenSpecKeys.has(key)&&!key.startsWith('parameters >'));
   renderSpecificationRows(existingSpecRows);
   document.getElementById('addSpecRow').onclick=()=>addSpecificationRow();
   document.getElementById('cat').addEventListener('change',()=>{
     const rows=[...specRows.querySelectorAll('.spec-editor-row')];
-    if(rows.every(row=>!row.querySelector('[data-spec-value]').value.trim()))renderSpecificationRows([]);
+    if(!rows.length)renderSpecificationRows([]);
   });
   // Keep generated files and object-URL previews local to this product editor.
   const generatedImageFiles=Object.create(null);
@@ -477,6 +478,10 @@ async function editProduct(id){
       for(const part of parts.slice(0,-1)){if(!target[part]||typeof target[part]!=='object'||Array.isArray(target[part]))target[part]={};target=target[part];}
       target[parts[parts.length-1]]=value;
     }
+    specs.parameters=readFields();
+    if(Array.isArray(specs.assigned_categories)){
+      specs.assigned_categories=[...new Set([primary.value,...specs.assigned_categories.filter(c=>c!==p.category)])];
+    }
     const skuVal=document.getElementById('pSku')?.value.trim();
     const brandVal=document.getElementById('pBrand')?.value.trim();
     const gstVal=Number(document.getElementById('pGst')?.value??18);
@@ -535,12 +540,12 @@ async function manageProductCategories(id){
     const p=(result.products||[]).find(x=>Number(x.id)===Number(id));
     if(!p){target.innerHTML='<div class="panel">Product not found. <button class="mini" onclick="products()">← Back</button></div>';return;}
     const specs=parseAdminSpecs(p);
-    const sku=String(specs.sku||specs.SKU||`LH-${p.id}`);
+    const sku=String(specs.sku||specs.SKU||`BT-${p.id}`);
     const tree=typeof LH_CATEGORY_TREE!=='undefined'?LH_CATEGORY_TREE:[];
-    const selected=new Set(adminAssignedCats(p));
+    const selected=new Set(adminAssignedCats(p).filter(c=>c!==p.category));
     const currentParams={...(specs.parameters&&typeof specs.parameters==='object'?specs.parameters:{})};
-    if(!currentParams.Brand&&specs.Brand)currentParams.Brand=specs.Brand;
-    const suggestedParamKeys=['Brand','Model','RAM','Storage','Color','Display Size','Battery','Processor','Connectivity','Warranty','Country of Origin'];
+    if(specs.Brand)currentParams.Brand=specs.Brand;
+    const suggestedParamKeys=['Brand'];
 
     target.innerHTML=`
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
@@ -677,13 +682,22 @@ async function manageProductCategories(id){
       row.querySelector('button').onclick=()=>row.remove();
       paramWrap.appendChild(row);
     };
+    const defs=await fieldDefinitions();
+    const primary=document.getElementById('primaryCatSelect');
+    function refreshParams(){
+      const saved=Object.fromEntries([...paramWrap.children].map(row=>[row.children[0].value,row.children[1].value]).filter(([k,v])=>k&&v));
+      paramWrap.replaceChildren();
+      for(const key of new Set(['Brand',...(defs[primary.value]??defaultFields(primary.value)),...Object.keys(saved)]))addParamRow(key,saved[key]||'');
+      paramWrap.querySelector('[data-param-val]').setAttribute('list','brands');
+    }
+    primary.addEventListener('change',refreshParams);
     const existingKeys=Object.keys(currentParams);
     const seedRows=existingKeys.length?existingKeys.map(k=>[k,currentParams[k]]):suggestedParamKeys.slice(0,5).map(k=>[k,'']);
     seedRows.forEach(([k,v])=>addParamRow(k,v));
     document.getElementById('addParamBtn').onclick=()=>addParamRow();
     document.getElementById('catTreeSearch').addEventListener('input',renderTree);
 
-    if(!currentParams.Brand && existingKeys.length)addParamRow('Brand','');
+    refreshParams();
     const brandField=[...paramWrap.children].find(row=>row.querySelector('[data-param-key]')?.value==='Brand')?.querySelector('[data-param-val]');
     buyPicker(document.getElementById('primaryCatSelect'),brandField);
     const saveAll=async()=>{
@@ -803,6 +817,35 @@ async function paymentsAdmin(){
     target.innerHTML=`<div class="data-card"><div class="eyebrow">Treasury</div><h2 style="font-size:24px;margin-bottom:6px">Payment Logs &amp; GMV</h2><p class="muted" style="margin:0 0 14px">Total recorded order value: <strong>${rupee(total)}</strong> across ${rows.length} transactions.</p><div class="table-wrap"><table class="admin-table"><thead><tr><th>Order ID</th><th>Customer</th><th>Method</th><th>Payment Status</th><th>Order Status</th><th>Amount</th><th>Date</th></tr></thead><tbody>${rows.length?rows.map(o=>`<tr><td><strong>${escapeHtml(o.id)}</strong></td><td>${escapeHtml(o.customer_name)}<br><span class="muted">${escapeHtml(o.phone)}</span></td><td>${escapeHtml(String(o.payment_method||'').toUpperCase())}</td><td><span class="status-pill ${escapeHtml(o.payment_status)}">${escapeHtml(o.payment_status)}</span></td><td><span class="status-pill ${escapeHtml(o.status)}">${escapeHtml(o.status)}</span></td><td><strong>${rupee(o.total)}</strong></td><td>${escapeHtml(adminDate(o.created_at))}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">No payment logs yet.</td></tr>'}</tbody></table></div></div>`;
   }catch(e){target.innerHTML=`<div class="panel">${escapeHtml(e.message)}</div>`;}
 }
+async function manageFields(){
+  const host=adminPanel();
+  host.innerHTML='<section class="data-card" id="definitions"><h2>Product Parameters</h2><p>Set the suggested fields for new and edited listings. Existing product values are preserved.</p><label>Category<select id="fieldCategory" class="form-control"></select></label><div class="values"></div><button class="mini" id="addField">+ Add parameter</button> <button class="btn" id="saveFields">Save parameters</button><p role="status"></p></section>';
+  const primary=host.querySelector('#fieldCategory'),list=host.querySelector('.values'),status=host.querySelector('[role=status]');
+  primary.append(...buyCategories.map(c=>new Option(c,c)));primary.value='Mobiles';
+  buyPicker(primary);
+  function add(key){
+    const row=document.createElement('div');row.className='field-pair';
+    row.innerHTML='<input aria-label="Parameter name" maxlength="60" placeholder="Parameter name"><button class="mini">Remove</button>';
+    row.firstChild.value=key;row.lastChild.onclick=()=>row.remove();list.append(row);
+  }
+  try{
+    const defs=await fieldDefinitions();
+    function draw(){
+      status.textContent='';list.replaceChildren();
+      (defs[primary.value]??defaultFields(primary.value)).forEach(add);
+    }
+    primary.addEventListener('change',draw);draw();
+    host.querySelector('#addField').onclick=()=>{add('');list.lastChild.firstChild.focus()};
+    host.querySelector('#saveFields').onclick=async()=>{
+      const category=primary.value,fields=[...list.querySelectorAll('input')].map(el=>el.value.trim()).filter(Boolean);
+      try{
+        await api('/api/admin/category-fields',{method:'PUT',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({category,fields})});
+        defs[category]=fields;status.textContent='Saved '+fields.length+' fields for '+category;
+      }catch(e){status.textContent=e.message}
+    };
+  }catch(e){status.textContent=e.message}
+}
+
 async function categoriesAdmin(){
   const target=adminPanel();target.innerHTML='<div class="panel">Loading master categories...</div>';
   try{

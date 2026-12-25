@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Buythinks.com | Premier Online Marketplace in India</title>
-  <meta name="description" content="Shop Electronics, Fashion, Watches, Fine Jewelry, Beauty, Perfumes, Home & Kitchen, Appliances and more at Buythinks.com.">
+  <title>BuyThing | Premier Online Marketplace in India</title>
+  <meta name="description" content="Shop Electronics, Fashion, Watches, Fine Jewelry, Beauty, Perfumes, Home & Kitchen, Appliances and more at BuyThing.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23121212' stroke='%23C5A059' stroke-width='3'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='28' fill='%23C5A059'%3EB%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,10 +19,10 @@
   <header class="site-header" id="top">
     <div class="container">
       <div class="header-main">
-        <a class="brand-mark" href="/" aria-label="Buythinks.com Home">
+        <a class="brand-mark" href="/" aria-label="BuyThing Home">
           <div class="brand-monogram">B</div>
           <div class="brand-name">
-            <strong>Buythinks.com</strong>
+            <strong>BuyThing</strong>
             <small>Curated Marketplace</small>
           </div>
         </a>
@@ -45,7 +45,7 @@
           </button>
         </div>
 
-        <div class="header-actions"><a class="sell" href="/seller">Sell on Buythinks</a>
+        <div class="header-actions"><a class="sell" href="/seller">Sell on BuyThing</a>
           <button type="button" class="icon-action" onclick="openAccount()" aria-label="Account">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span class="action-text"><small>Account</small><strong>Orders &amp; Profile</strong></span>
@@ -68,7 +68,7 @@
         <div class="header-nav-inner">
           <button type="button" class="nav-all-btn" onclick="openMegaMenu()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-            All Categories
+            All
           </button>
           <a class="nav-item" href="/?category=Mobiles">Mobiles</a>
           <a class="nav-item" href="/?category=Mobile%20Accessories">Accessories</a>
@@ -91,17 +91,14 @@
     </nav>
   </header>
 
-  <!-- 12-Department Mega-Menu Drawer -->
+
   <div id="megaOverlay" class="mega-overlay" onclick="if(event.target===this)closeMegaMenu()" aria-hidden="true">
     <aside class="mega-panel" role="dialog" aria-modal="true" aria-label="All Categories">
       <div class="mega-head">
-        <h2>All Departments</h2>
+        <button class="greeting" onclick="closeMegaMenu();openAccount()">Hello, sign in</button>
         <button type="button" class="mega-close" onclick="closeMegaMenu()" aria-label="Close">×</button>
       </div>
-      <div class="mega-body">
-        <div id="megaDepts" class="mega-depts"></div>
-        <div id="megaSubcats" class="mega-subcats"></div>
-      </div>
+      <div class="mega-body" id="menuBody"></div>
     </aside>
   </div>
 
@@ -243,7 +240,7 @@
           <div class="brand-mark" style="margin-bottom:14px">
             <div class="brand-monogram">B</div>
             <div class="brand-name">
-              <strong style="color:#FFFFFF">Buythinks.com</strong>
+              <strong style="color:#FFFFFF">BuyThing</strong>
               <small style="color:var(--gold)">Curated Marketplace</small>
             </div>
           </div>
@@ -276,7 +273,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© 2026 Buythinks.com. All rights reserved.</span>
+        <span>© 2026 BuyThing. All rights reserved.</span>
         <span>India · INR (₹) · Secure Multi-Payment Checkout</span>
       </div>
     </div>

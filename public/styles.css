@@ -1002,7 +1002,7 @@
 }
 
 
-/* Buythinks.com premium category cards */
+/* BuyThing premium category cards */
 .lh-categories-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:20px;width:100%}
 .lh-category-card{appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:184px;padding:15px 9px;border:1px solid #e6ddcd;border-radius:14px;background:linear-gradient(145deg,#fffdf8 0%,#fff 100%);color:#171b1f;cursor:pointer;text-align:center;box-shadow:0 3px 12px rgba(54,42,21,.045);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
 .lh-category-card:hover,.lh-category-card:focus-visible{transform:translateY(-4px);border-color:#c7a76d;box-shadow:0 12px 26px rgba(83,62,29,.11);outline:none}
@@ -1168,14 +1168,14 @@
 @media(max-width:800px){.seller-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.seller-overview-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.seller-list-filters{grid-template-columns:1fr}.seller-stat-card{padding:13px}.seller-stat-card strong{font-size:25px}.seller-overview-panel{padding:13px}.seller-recent-row{align-items:flex-start}}
 
-/* Amazon-inspired marketplace structure with original Buythinks.com identity */
+/* Amazon-inspired marketplace structure with original BuyThing identity */
 .delivery-location{display:flex;align-items:center;gap:7px;min-width:84px;color:#26362b}.delivery-pin{font-size:23px;color:#9a8050}.delivery-location small,.actions .action small{display:block;font-size:9px;color:#777b71}.delivery-location strong,.actions .action strong{display:block;font-size:11px;font-weight:700;color:#26362b}.head{grid-template-columns:210px 92px minmax(260px,1fr) auto;gap:14px}.market-search{grid-column:3;grid-row:1}.actions{grid-column:4;grid-row:1;gap:2px}.actions .action{padding:7px 8px;white-space:nowrap}.account-action,.orders-action{text-align:left}.cart-action{font-weight:700}.head nav{grid-column:1/-1}.navlinks{width:100%;align-items:center}.navlinks .sell-link{margin-left:auto}.hero-slider{display:block;position:relative;min-height:390px;background:#172d23;overflow:hidden;border-radius:8px}.hero-slide{display:none;grid-template-columns:1.05fr .95fr;min-height:390px}.hero-slide.active{display:grid;animation:lhSlideIn .35s ease}.hero-copy{background:linear-gradient(115deg,#172d23,#294333);padding:clamp(34px,5vw,65px);color:#fff}.hero-copy h1{color:#fff}.hero-copy p{color:#e0e5dc}.hero-art{min-height:390px}.hero-fragrance-art{background:radial-gradient(circle at 50% 50%,#c9a982,#594d3d 48%,#1b3024 75%)}.hero-tech-art{background:radial-gradient(circle at 50% 50%,#8b5b3c,#263c30 48%,#172d23 75%)}.fragrance-orb,.tech-orbit{width:220px;height:220px;border:2px solid #d4b879;border-radius:50%;display:grid;place-items:center;color:#f4e6c6;font:42px Georgia;box-shadow:0 0 0 13px #ffffff10,0 20px 55px #0005;background:linear-gradient(145deg,#ad8c5d,#292c24)}.tech-orbit{border-radius:28%;transform:rotate(-12deg);background:linear-gradient(145deg,#526d5b,#101b16)}.hero-controls{position:absolute;right:20px;bottom:16px;display:flex;align-items:center;gap:13px;z-index:4}.hero-controls>button{width:30px;height:30px;border:1px solid #ffffff66;border-radius:50%;background:#13271eaa;color:#fff;font-size:22px;line-height:1}.hero-dots{display:flex;gap:6px}.hero-dots button{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:#ffffff80}.hero-dots button.active{width:20px;border-radius:5px;background:#d6bd87}.listing-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px;padding:12px 14px;background:#f7f5ef;border:1px solid #e7e1d5;border-radius:6px}.listing-toolbar label{display:flex;align-items:center;gap:7px;font-size:11px;color:#5d6259}.listing-toolbar select{min-width:130px;padding:8px 28px 8px 9px;border:1px solid #ded8ca;border-radius:4px;background:#fff;color:#30372e;font-size:11px}.clear-filters{margin-left:auto;border:0;background:transparent;color:#80683e;font-size:11px;text-decoration:underline}.marketplace-row{border-top:1px solid #e9e4da}.brand-list{display:flex;flex-wrap:wrap;gap:10px}.brand-chip{padding:13px 22px;border:1px solid #e4ddcf;border-radius:5px;background:#fff;color:#28372b;font:16px Georgia}.brand-chip:hover{border-color:#b69a62;background:#f8f5ed}.hero-slider .eyebrow{color:#d8bd83}.hero-slider .btn.alt{color:#f5eedf}.hero-slider .btn.alt:hover{color:#1d3025}.product .muted{line-height:1.5}.product .name{line-height:1.35}.product .prices{flex-wrap:wrap}.product-media img{object-fit:contain}.section[hidden]{display:none!important}
 @keyframes lhSlideIn{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:1000px){.head{grid-template-columns:190px 84px minmax(180px,1fr);}.market-search{grid-column:3;grid-row:1}.actions{grid-column:1/-1;grid-row:2;justify-content:flex-end}.head nav{grid-row:3}.hero-slide{grid-template-columns:1fr 1fr}.delivery-location{grid-column:2;grid-row:1;justify-self:start}}
 @media(max-width:700px){.head{grid-template-columns:minmax(0,1fr) auto;gap:8px}.head>.brand{grid-column:1;grid-row:1}.delivery-location{display:none}.market-search{grid-column:1/-1;grid-row:2}.actions{grid-column:2;grid-row:1;justify-content:flex-end}.actions .action{padding:5px 4px;font-size:9px}.actions .account-action,.actions .orders-action{display:none}.head nav{grid-column:1/-1;grid-row:3}.navlinks{gap:15px}.navlinks a{font-size:10px}.navlinks .sell-link{display:none}.hero-slider{min-height:0;margin:13px 0}.hero-slide{grid-template-columns:1fr;min-height:0}.hero-slide .hero-copy{padding:28px 22px 20px}.hero-slide .hero-art{min-height:180px}.hero-slide .hero-art .watch-art{transform:scale(.7)}.hero-slide .hero-art .fragrance-orb,.hero-slide .hero-art .tech-orbit{width:130px;height:130px;font-size:28px}.hero-controls{right:12px;bottom:12px}.listing-toolbar{gap:8px;padding:10px}.listing-toolbar label{flex:1 1 42%;display:block}.listing-toolbar select{display:block;width:100%;margin-top:5px}.clear-filters{margin-left:0}.brand-chip{padding:10px 14px;font-size:14px}}
 
 
-/* AMAZON-INSPIRED MARKETPLACE LAYOUT — Buythinks.com brand identity */
+/* AMAZON-INSPIRED MARKETPLACE LAYOUT — BuyThing brand identity */
 :root{--green:#173b2c;--gold:#d6b66f;--cream:#f7f5ef;--ink:#17211b;--line:#d5d9d5;--soft:#f4f5f5}
 html{scroll-behavior:smooth}body{background:#eaeded;color:#17211b;font-family:Arial,Helvetica,sans-serif}
 .shell{width:min(100% - 36px,1500px)}
@@ -1250,8 +1250,8 @@ footer{background:#102d22;color:#fff;margin-top:20px}footer .muted,footer a{colo
 
 
 /* ==========================================================
-   Buythinks.com — FULL AMAZON-STRUCTURE MARKETPLACE REDESIGN
-   Original Buythinks.com logo retained; no Amazon assets used.
+   BuyThing — FULL AMAZON-STRUCTURE MARKETPLACE REDESIGN
+   Original BuyThing logo retained; no Amazon assets used.
    ========================================================== */
 :root{
   --lh-amz-navy:#131921;
@@ -1489,7 +1489,7 @@ footer .brand strong{color:#fff}
 }
 
 
-/* Buythinks.com — V3 marketplace homepage composition */
+/* BuyThing — V3 marketplace homepage composition */
 :root{--lh-green:#173b2c;--lh-green-deep:#10291f;--lh-gold:#d6b66f;--lh-ivory:#f7f3e8;--lh-paper:#fffefa;--lh-line:#e5e0d3;--lh-ink:#17231c;--lh-link:#315d49;--lh-soft:#eee8d8;--lh-cta:#d6b66f}
 body{background:#f2f0e8;color:var(--lh-ink);font-family:Arial,Helvetica,sans-serif}
 .topbar{background:var(--lh-green-deep);color:#f6f0df}
@@ -1585,7 +1585,7 @@ footer .muted,footer a{color:#e0e6dc}
 
 
 
-/* Buythinks.com V4 — AMAZON-INSPIRED MARKETPLACE STRUCTURE */
+/* BuyThing V4 — AMAZON-INSPIRED MARKETPLACE STRUCTURE */
 :root{--lh-forest:#173b2c;--lh-forest-deep:#102a20;--lh-gold:#d6b66f;--lh-ivory:#f7f3e8;--lh-page:#f2f3f3;--lh-text:#171b18;--lh-link:#356b52;--lh-line:#dedfd9}
 html,body{max-width:100%;overflow-x:hidden}body{background:var(--lh-page);color:var(--lh-text);font-family:Arial,Helvetica,sans-serif}
 .topbar{background:var(--lh-forest-deep);color:#f7f3e8}
@@ -1624,7 +1624,7 @@ footer{background:var(--lh-forest-deep);color:#fff}footer .muted,footer a{color:
 @media(max-width:430px){.topbar{font-size:9px;padding:5px 8px}.amazon-head{grid-template-columns:118px minmax(0,1fr)}.amazon-brand .logo{width:34px;height:34px;flex-basis:34px}.amazon-brand strong{font-size:9px}.amazon-brand span{font-size:5px}.amazon-head .actions .wishlist-action{display:none}.amazon-head .actions .cart-action{padding:2px 4px}.amazon-head .navlinks a{padding:0 9px;font-size:9px}.lh-promo-strip{grid-template-columns:repeat(3,minmax(245px,86vw))}.lh-home-panels{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.lh-home-panels>.section .product-media{height:78px}.lh-home-panels>.section .product .mini{font-size:8px}.lh-home-panels>#offers{padding:14px}.lh-home-panels>#offers h2{font-size:18px}.catalog-results>.grid,.marketplace-row>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 
-/* V5 Amazon-inspired marketplace structure — Buythinks.com brand retained */
+/* V5 Amazon-inspired marketplace structure — BuyThing brand retained */
 :root{--lh-green:#18392b;--lh-green-deep:#10291f;--lh-gold:#a78a53;--lh-ivory:#f3f1e9;--lh-page:#eef0ef}
 html,body{max-width:100%;overflow-x:hidden}body{background:var(--lh-page)}
 .shell{width:calc(100% - 28px);max-width:1600px}

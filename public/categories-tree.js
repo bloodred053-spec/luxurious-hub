@@ -1,4 +1,4 @@
-/* Shared Amazon-style Hierarchical Category & Sub-Category Tree for Buythinks.com.
+/* Shared Amazon-style Hierarchical Category & Sub-Category Tree for BuyThing.
  * Used identically by Admin (Product Maintenance & Manage Categories/Parameters)
  * and Customer Storefront (Mega-Menu & Multi-Category Filtering).
  */
@@ -211,7 +211,30 @@
   electronics[2].items.push('OPPO','Realme','Redmi','iQOO','Nothing','Google Pixel');
   electronics[1].items.push('Charger','Smartwatches & Wearables');
   electronics[1].items[2]='Mobile Accessories';
-  const additions={
+  const digital={
+    'Echo & Alexa':{'Echo devices':'Echo Dot|Echo Pop|Echo Show|Echo Studio|Echo Spot|Echo Sub','Alexa & smart home':'Smart Speakers|Smart Displays|Alexa Accessories|Smart Lights|Smart Plugs|Works with Alexa'},
+    'Fire TV':{'Streaming devices':'Fire TV Stick|Fire TV Stick 4K|Fire TV Cube|Fire TV Smart TVs|Fire TV Remotes|Fire TV Accessories'},
+    'Kindle E-readers & eBooks':{'Kindle devices':'Kindle|Kindle Paperwhite|Kindle Scribe|Kindle Accessories','Digital books':'Kindle eBooks|Kindle Unlimited|Kindle Comics'},
+    'Audible Audiobooks':{'Listen':'Audiobooks|Hindi Audiobooks|Audio Originals'},
+    'Prime Video':{'Video':'Movies|TV Shows|Video Rentals'},
+    'Music':{'Listen to music':'Digital Music|Podcasts|Music Subscriptions'}
+  };
+  const shop={
+    'Mobiles & Computers':{'Mobile phones':'Mobiles|Mobiles & Smartphones|Smartphones & Basic Mobiles|Mobile Accessories|Cases & Covers|Power Banks|Chargers|Smartwatches|Headsets','Computers':'Laptops & Tablets|Computers & Accessories|PC Accessories|Monitors|Printers|Data storage|Software & Digital Tools'},
+    'TV, Appliances, Electronics':{'Televisions & appliances':'TVs & Home Entertainment|Large Appliances|Home Appliances|Appliances','Electronics & audio':'Electronics|Cameras & Photography|Headphone|TWS Earbuds|Wireless Speakers|Musical Instruments'},
+    "Men's Fashion":{'Clothes & accessories':"Men's Clothing|Men’s Shoes|Watches|Sunglasses & Eyewear|Bags, Wallets & Luggage"},
+    "Women's Fashion":{'Clothes & accessories':"Women's Clothing|Women’s Shoes|Handbags|Jewellery|Watches"},
+    'Home, Kitchen & Pets':{'For the home':'Home & Kitchen|Furniture|Kitchen & Dining|Home Decor & Lighting|Garden & Outdoors|Pet Supplies'},
+    'Beauty, Health & Grocery':{'Daily essentials':'Beauty & Personal Care|Perfumes|Attar|Health & Household|Grocery & Gourmet Foods'},
+    'Sports, Fitness, Bags & Luggage':{'Sports & travel':'Sports & Fitness|Luggage & Travel|Bags, Wallets & Luggage'},
+    'Toys, Baby Products & Kids’ Fashion':{'For children':'Toys & Games|Baby Products|Kids & Baby Fashion'},
+    'Car, Motorbike & Industrial':{'Tools & vehicles':'Automotive|Industrial & Scientific|Home Improvement'},
+    'Books & Education':{'Reading & learning':'Books|Office Products|Stationery & School Supplies'},
+    'Movies, Music & Video Games':{'Media':'Movies & Music|Video Games & Consoles'}
+  };
+  const programs={'Gift Cards & Mobile Recharges':{'Gift & recharge':'Gift Cards & Gifts|Mobile Recharges'},'Business Shopping':{'Business essentials':'Office Products|Industrial & Scientific|Computers & Accessories'}};
+  global.buySections={'Digital Content and Devices':Object.keys(digital),'Shop by Category':Object.keys(shop),'Programs & Features':Object.keys(programs)};
+  const additions={...digital,...shop,...programs,
     "Men's Clothing":{'Men’s Fashion':'Shirts|T-Shirts|Jeans|Trousers|Kurtas|Innerwear|Men’s Sportswear|Men’s Shoes'},
     "Women's Clothing":{'Women’s Fashion':'Sarees|Kurtis|Salwar Suits|Dresses|Tops|Women’s Jeans|Women’s Shoes|Handbags'},
     'Kids & Baby Fashion':{'Kids’ Fashion':'Boys’ Clothing|Girls’ Clothing|Baby Clothing|Kids’ Footwear'},
@@ -249,6 +272,7 @@
   for(const [name,groups] of Object.entries(additions)){
     LH_CATEGORY_TREE.push({name,groups:Object.entries(groups).map(([name,items])=>({name,items:items.split('|')}))});
   }
+  global.buySections['Shop by Category'].push(...LH_CATEGORY_TREE.map(d=>d.name).filter(n=>!Object.values(global.buySections).flat().includes(n)));
   const groups=LH_CATEGORY_TREE.flatMap(d=>d.groups);
   const accessories=electronics[1].items.slice(2).filter(x=>!x.match(/Smart|SIM|Broadband/));
   global.buyChildren=name=>{

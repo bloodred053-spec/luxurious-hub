@@ -49,12 +49,6 @@ async function api(path, opt = {}) {
   return d;
 }
 
-/* ---------- Store departments ---------- */
-const DEPARTMENTS=LH_CATEGORY_TREE.map(d=>({
-  name:d.name,defaultCat:d.name,
-  subs:[...new Set(d.groups.flatMap(g=>[g.name,...g.items]))].map(x=>[x,x])
-}));
-
 const ALL_CATEGORY_NAMES=buyCategories;
 const DEFAULT_HERO_SLIDES = [
   ['Mobile accessories','Sound on. World off.','Explore earphones, speakers and everyday phone gear.','mobiles-tech','Mobile Accessories','Shop accessories'],
@@ -132,39 +126,85 @@ function goHero(idx) {
 }
 
 /* ---------- Mega-Menu ---------- */
-function openMegaMenu() {
+const drawer=document.querySelector('#megaOverlay'),menu=document.querySelector('#menuBody');
+let previousFocus,expanded=false,rootScroll=0,hoverTimer;
+function openMegaMenu(){
+  previousFocus=document.activeElement;
+  expanded=false;rootScroll=0;
+  drawer.classList.add('show');
+  drawer.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
   renderMegaMenu();
-  document.getElementById('megaOverlay')?.classList.add('show');
-  document.getElementById('megaOverlay')?.setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
+  drawer.querySelector('.mega-close').focus();
+  api('/api/customer/session').then(r=>{
+    drawer.querySelector('.greeting').textContent=r.authenticated?'Hello, '+(r.customer?.name||'your account'):'Hello, sign in';
+  }).catch(()=>{});
 }
-function closeMegaMenu() {
-  document.getElementById('megaOverlay')?.classList.remove('show');
-  document.getElementById('megaOverlay')?.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
+function closeMegaMenu(){
+  if(!drawer.classList.contains('show'))return;
+  clearTimeout(hoverTimer);
+  drawer.classList.remove('show');
+  drawer.setAttribute('aria-hidden','true');
+  document.body.style.overflow='';
+  previousFocus?.focus();
 }
-function renderMegaMenu() {
-  const deptsEl = document.getElementById('megaDepts');
-  const subsEl = document.getElementById('megaSubcats');
-  if (!deptsEl || !subsEl) return;
-  deptsEl.innerHTML = DEPARTMENTS.map((d, i) => `
-    <button type="button" class="mega-dept-btn ${i === state.activeDeptIndex ? 'active' : ''}" onclick="selectMegaDept(${i})">
-      <span>${esc(d.name)}</span><span>›</span>
-    </button>`).join('');
-  const active = DEPARTMENTS[state.activeDeptIndex] || DEPARTMENTS[0];
-  subsEl.innerHTML = `
-    <div class="eyebrow">Department</div>
-    <h3>${esc(active.name)}</h3>
-    <div class="mega-sub-grid">
-      ${active.subs.map(([label, cat]) => `<button type="button" class="mega-sub-link" onclick="showCategory('${escJs(cat)}');closeMegaMenu()">${esc(label)}</button>`).join('')}
-    </div>
-    <button type="button" class="btn btn-outline btn-sm" style="margin-top:18px" onclick="showCategory('${escJs(active.defaultCat)}');closeMegaMenu()">Browse All in ${esc(active.name)}</button>`;
+function renderMegaMenu(name){
+  clearTimeout(hoverTimer);
+  if(name)rootScroll=menu.scrollTop;
+  menu.replaceChildren();
+  const link=(label,url='/?category='+encodeURIComponent(label))=>{
+    const a=document.createElement('a');a.textContent=label;a.href=url;menu.append(a);
+  };
+  const heading=label=>{
+    const h=document.createElement('h3');h.textContent=label;menu.append(h);
+  };
+  const action=(label,run)=>{
+    const btn=document.createElement('button');btn.textContent=label;btn.onclick=run;menu.append(btn);return btn;
+  };
+  if(name){
+    const back=action('←   Main Menu',()=>renderMegaMenu());
+    back.className='go-back';
+    link('All '+name,'/?category='+encodeURIComponent(name));
+    const dept=LH_CATEGORY_TREE.find(d=>d.name===name);
+    for(const g of dept.groups){
+      heading(g.name);
+      for(const item of g.items)link(item);
+    }
+    menu.scrollTop=0;back.focus({preventScroll:true});
+    return;
+  }
+  heading('Trending');
+  link('Bestsellers','/#best-sellers');
+  link('New Releases','/?category=ALL&sort=newest');
+  link("Today's Deals",'/?category=ALL&price=0-499');
+  for(const [section,names] of Object.entries(buySections)){
+    heading(section);
+    const shop=section==='Shop by Category';
+    for(const name of shop&&!expanded?names.slice(0,4):names){
+      const btn=action(name,()=>renderMegaMenu(name));
+      btn.className='forward';
+      btn.onpointerenter=e=>{
+        if(e.pointerType==='mouse')hoverTimer=setTimeout(()=>renderMegaMenu(name),520);
+      };
+      btn.onpointerleave=()=>clearTimeout(hoverTimer);
+    }
+    if(shop)action(expanded?'See less  ⌃':'See all  ⌄',()=>{rootScroll=menu.scrollTop;expanded=!expanded;renderMegaMenu()});
+    if(section==='Programs & Features')link('Sell on BuyThing','/seller');
+  }
+  heading('Help & Settings');
+  action('Your Account',()=>{closeMegaMenu();openAccount()});
+  menu.scrollTop=rootScroll;
 }
-function selectMegaDept(idx) {
-  state.activeDeptIndex = idx;
-  renderMegaMenu();
-}
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMegaMenu(); closeModal(); } });
+document.addEventListener('keydown',e=>{
+  if(!drawer.classList.contains('show')){if(e.key==='Escape')closeModal();return}
+  if(e.key==='Escape')closeMegaMenu();
+  if(e.key==='Tab'){
+    const els=drawer.querySelectorAll('button,a');
+    if(document.activeElement===els[e.shiftKey?0:els.length-1]){
+      e.preventDefault();els[e.shiftKey?els.length-1:0].focus();
+    }
+  }
+});
 
 /* ---------- Pincode Selector ---------- */
 function openPincodeModal() {
@@ -260,7 +300,7 @@ function brandOf(p){
 }
 function browseCategory(cat) {
   document.body.classList.add('browsing');
-  document.title=(cat==='ALL'?'All products':cat)+' | Buythinks.com';
+  document.title=(cat==='ALL'?'All products':cat)+' | BuyThing';
   const mobile=['Mobiles','Mobiles & Smartphones','Smartphones & Basic Mobiles','Mobiles & Accessories'].includes(cat);
   const children=mobile?['Mobile Accessories','Smartphones & Basic Mobiles','Smartwatches','Cases & Covers','Power Banks','Chargers','TWS Earbuds']:buyChildren(cat);
   const parent=lhFlattenCategories().find(x=>x.label===cat)?.dept;
@@ -288,6 +328,7 @@ function browseCategory(cat) {
   document.querySelector('#searchCategory').value=cat;
   const title = document.getElementById('catalogTitle');
   if (title) title.textContent = cat === 'ALL' ? 'All Products' : cat;
+  const order=new URLSearchParams(location.search).get('sort'); if(order)document.querySelector('#listingSort').value=order;
   setPriceFilter('ALL', false);
   const price=new URLSearchParams(location.search).get('price'); if(price)setPriceFilter(price);
 }
@@ -319,7 +360,7 @@ function applyListingControls(keepLimit = false) {
   }
   if (sort === 'price-low') list.sort((a, b) => Number(a.price) - Number(b.price));
   if (sort === 'price-high') list.sort((a, b) => Number(b.price) - Number(a.price));
-  if (sort === 'newest') list.reverse();
+  if (sort === 'newest') list.sort((a,b)=>b.id-a.id);
   if (sort === 'rating') list.sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
 
   const count = document.getElementById('listingCount');
@@ -523,7 +564,7 @@ function openSimple(title, html) {
   const content = document.getElementById('modalContent');
   if (!modal || !content) return;
   modal.classList.add('show');
-  content.innerHTML = `<button type="button" class="modal-close" onclick="closeModal()">×</button><div class="eyebrow">Buythinks.com</div><h2 style="font-size:26px;margin-bottom:14px">${esc(title)}</h2><div>${html}</div>`;
+  content.innerHTML = `<button type="button" class="modal-close" onclick="closeModal()">×</button><div class="eyebrow">BuyThing</div><h2 style="font-size:26px;margin-bottom:14px">${esc(title)}</h2><div>${html}</div>`;
 }
 
 /* ---------- Multi-Payment Indian & Global Checkout ---------- */
@@ -663,7 +704,7 @@ async function startRazorpay(customer) {
     });
     const rz = new Razorpay({
       key: r.keyId, amount: Math.round(r.amount * 100), currency: r.currency,
-      name: 'Buythinks.com', description: 'Order ' + r.orderId, order_id: r.razorpayOrderId,
+      name: 'BuyThing', description: 'Order ' + r.orderId, order_id: r.razorpayOrderId,
       prefill: { name: customer.name, email: customer.email, contact: customer.phone },
       theme: { color: '#121212' },
       modal:{ondismiss:()=>submit.disabled=false},
@@ -691,7 +732,7 @@ async function downloadInvoice(orderId, phone = '') {
     const addr = [inv.customer.address, inv.customer.area, inv.customer.city, inv.customer.state, inv.customer.pincode].filter(Boolean).join(', ');
     const win = window.open('', '_blank', 'width=840,height=920');
     if (!win) return alert('Please allow popups to download your invoice.');
-    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>GST Tax Invoice - ${esc(inv.orderId)}</title><style>body{font-family:Arial,sans-serif;color:#121212;padding:36px;max-width:780px;margin:auto}.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #121212;padding-bottom:16px;margin-bottom:22px}.brand{font:700 24px Georgia,serif;letter-spacing:.08em}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{padding:10px;border-bottom:1px solid #E6E6E6;text-align:left;font-size:13px}th{background:#FAFAFA}.tot{margin-left:auto;width:300px;font-size:13px}.tot div{display:flex;justify-content:space-between;padding:4px 0}.grand{font-size:16px;font-weight:700;border-top:2px solid #121212;margin-top:8px;padding-top:8px}.btn{background:#121212;color:#fff;border:0;padding:10px 20px;border-radius:4px;cursor:pointer;margin-top:18px}@media print{.btn{display:none}}</style></head><body><div class="hdr"><div><div class="brand">Buythinks.com</div><div style="font-size:12px;color:#666">Tax Invoice / Bill of Supply<br>${esc(inv.store.address || 'India')} ${inv.store.email ? '· ' + esc(inv.store.email) : ''}</div></div><div style="text-align:right;font-size:12.5px"><strong>Order ID:</strong> ${esc(inv.orderId)}<br><strong>Date:</strong> ${esc(new Date(inv.createdAt).toLocaleString('en-IN'))}<br><strong>Payment:</strong> ${esc(String(inv.paymentMethod || '').toUpperCase())} (${esc(inv.paymentStatus || '')})</div></div><div style="font-size:13px;margin-bottom:14px"><strong>Bill &amp; Ship To:</strong><br>${esc(inv.customer.name)}<br>${esc(addr)}<br>Mobile: ${esc(inv.customer.phone)}</div><table><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>${inv.items.map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${rupee(i.price)}</td><td>${rupee(i.total)}</td></tr>`).join('')}</tbody></table><div class="tot"><div><span>Taxable Value (excl. GST)</span><span>₹${taxable.toLocaleString('en-IN')}</span></div><div><span>CGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>SGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>Discount</span><span>${inv.discount ? '− ' + rupee(inv.discount) : '₹0'}</span></div><div><span>Shipping</span><span>${inv.shipping ? rupee(inv.shipping) : 'Free'}</span></div><div class="grand"><span>Total (incl. GST)</span><span>${rupee(inv.total)}</span></div></div><button class="btn" onclick="window.print()">Print / Save PDF</button></body></html>`);
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>GST Tax Invoice - ${esc(inv.orderId)}</title><style>body{font-family:Arial,sans-serif;color:#121212;padding:36px;max-width:780px;margin:auto}.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #121212;padding-bottom:16px;margin-bottom:22px}.brand{font:700 24px Georgia,serif;letter-spacing:.08em}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{padding:10px;border-bottom:1px solid #E6E6E6;text-align:left;font-size:13px}th{background:#FAFAFA}.tot{margin-left:auto;width:300px;font-size:13px}.tot div{display:flex;justify-content:space-between;padding:4px 0}.grand{font-size:16px;font-weight:700;border-top:2px solid #121212;margin-top:8px;padding-top:8px}.btn{background:#121212;color:#fff;border:0;padding:10px 20px;border-radius:4px;cursor:pointer;margin-top:18px}@media print{.btn{display:none}}</style></head><body><div class="hdr"><div><div class="brand">BuyThing</div><div style="font-size:12px;color:#666">Tax Invoice / Bill of Supply<br>${esc(inv.store.address || 'India')} ${inv.store.email ? '· ' + esc(inv.store.email) : ''}</div></div><div style="text-align:right;font-size:12.5px"><strong>Order ID:</strong> ${esc(inv.orderId)}<br><strong>Date:</strong> ${esc(new Date(inv.createdAt).toLocaleString('en-IN'))}<br><strong>Payment:</strong> ${esc(String(inv.paymentMethod || '').toUpperCase())} (${esc(inv.paymentStatus || '')})</div></div><div style="font-size:13px;margin-bottom:14px"><strong>Bill &amp; Ship To:</strong><br>${esc(inv.customer.name)}<br>${esc(addr)}<br>Mobile: ${esc(inv.customer.phone)}</div><table><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>${inv.items.map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${rupee(i.price)}</td><td>${rupee(i.total)}</td></tr>`).join('')}</tbody></table><div class="tot"><div><span>Taxable Value (excl. GST)</span><span>₹${taxable.toLocaleString('en-IN')}</span></div><div><span>CGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>SGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>Discount</span><span>${inv.discount ? '− ' + rupee(inv.discount) : '₹0'}</span></div><div><span>Shipping</span><span>${inv.shipping ? rupee(inv.shipping) : 'Free'}</span></div><div class="grand"><span>Total (incl. GST)</span><span>${rupee(inv.total)}</span></div></div><button class="btn" onclick="window.print()">Print / Save PDF</button></body></html>`);
     win.document.close();
   } catch (e) { alert(e.message); }
 }
@@ -701,7 +742,7 @@ function trackOrder(orderId = '') {
   openSimple('Track Order', `
     <p class="muted" style="margin-top:0">Enter your Order ID and mobile number to view live Shiprocket / Delhivery milestones.</p>
     <div class="form-grid" style="margin-top:14px">
-      <div class="field full"><label>Order ID</label><input id="trackId" value="${esc(orderId)}" placeholder="LH-XXXXXXXX"></div>
+      <div class="field full"><label>Order ID</label><input id="trackId" value="${esc(orderId)}" placeholder="BT-XXXXXXXX"></div>
       <div class="field full"><label>10-Digit Mobile Number</label><input id="trackPhone" placeholder="9876543210"></div>
       <button type="button" class="btn full" onclick="lookupOrder()">Track Shipment</button>
     </div>
