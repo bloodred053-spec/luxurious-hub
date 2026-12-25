@@ -7,7 +7,10 @@ const adminDate=value=>{const d=new Date(value);return Number.isNaN(d.getTime())
 const adminPanel=()=>document.getElementById('panel');
 const showAdminError=(error)=>{const target=adminPanel();if(target)target.insertAdjacentHTML('afterbegin',`<div class="notice-box" role="alert">${escapeHtml(error?.message||'Something went wrong. Please try again.')}</div>`)};
 const ADMIN_STORE_CATEGORIES=buyCategories;
-const root=document.getElementById('adminRoot');function login(){root.innerHTML=`<div class="data-card" style="max-width:460px;margin:48px auto"><div class="eyebrow">Restricted Access</div><h1 style="font-size:32px;margin-bottom:6px">BuyThing Backoffice</h1><p class="muted" style="margin:0 0 18px">Sign in to manage products, sellers and orders.</p><form id="login" class="form-grid"><input id="u" class="form-control full" required placeholder="Username"><input id="p" class="form-control full" required type="password" placeholder="Password"><button class="btn full">Sign in</button></form><div id="msg" class="muted" style="margin-top:10px"></div></div>`;document.getElementById('login').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:document.getElementById('u').value,password:document.getElementById('p').value})});csrf=r.csrf;home()}catch(err){document.getElementById('msg').textContent=err.message}}}async function boot(){try{const s=await api('/api/admin/session');if(!s.authenticated)return login();csrf=s.csrf;home()}catch{login()}}function home(){root.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap"><div><div class="eyebrow">Catalogue & operations</div><h1 style="font-size:34px">BuyThing Backoffice</h1></div><button class="btn btn-outline btn-sm" data-admin-logout>Logout</button></div><div class="portal-tabs"><button class="portal-tab" data-admin-view="dashboard">GMV Overview</button><button class="portal-tab" data-admin-view="products">Products</button><button class="portal-tab" data-admin-view="orders">Orders</button><button class="portal-tab" data-admin-view="payments">Payment Logs</button><button class="portal-tab" data-admin-view="returns">Returns</button><button class="portal-tab" data-admin-view="fields">Product Parameters</button><button class="portal-tab" data-admin-view="categories">Master Categories</button><button class="portal-tab" data-admin-view="banners">Banner CMS</button><button class="portal-tab" data-admin-view="coupons">Coupons</button><button class="portal-tab" data-admin-view="customers">Customers</button><button class="portal-tab" data-admin-view="sellers">Seller KYC</button><button class="portal-tab" data-admin-view="seller-products">Seller Products</button><button class="portal-tab" data-admin-view="payouts">Seller Payouts</button><button class="portal-tab" data-admin-view="settings">Settings</button></div><div id="panel"></div>`;root.querySelectorAll("[data-admin-view]").forEach(button=>button.addEventListener("click",()=>{root.querySelectorAll('[data-admin-view]').forEach(b=>b.classList.toggle('active',b===button));const view=button.dataset.adminView;({dashboard,products,orders,payments:paymentsAdmin,returns:returnsAdmin,fields:manageFields,categories:categoriesAdmin,banners:bannersAdmin,coupons,customers,sellers:sellersAdmin,"seller-products":sellerProductsAdmin,payouts:payoutsAdmin,settings}[view]||dashboard)()}));root.querySelector('[data-admin-view="products"]')?.classList.add('active');root.querySelector("[data-admin-logout]").addEventListener("click",logout);products()}
+const root=document.getElementById('adminRoot');function login(){root.innerHTML=`<div class="data-card" style="max-width:460px;margin:48px auto"><div class="eyebrow">Restricted Access</div><h1 style="font-size:32px;margin-bottom:6px">BuyThing Backoffice</h1><p class="muted" style="margin:0 0 18px">Sign in to manage products, sellers and orders.</p><form id="login" class="form-grid"><input id="u" class="form-control full" required placeholder="Username"><input id="p" class="form-control full" required type="password" placeholder="Password"><button class="btn full">Sign in</button></form><div id="msg" class="muted" style="margin-top:10px"></div></div>`;document.getElementById('login').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:document.getElementById('u').value,password:document.getElementById('p').value})});csrf=r.csrf;home()}catch(err){document.getElementById('msg').textContent=err.message}}}async function boot(){try{const s=await api('/api/admin/session');if(!s.authenticated)return login();csrf=s.csrf;home()}catch{login()}}function home(){root.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap"><div><div class="eyebrow">Catalogue & operations</div><h1 style="font-size:34px">BuyThing Backoffice</h1></div><button class="btn btn-outline btn-sm" data-admin-logout>Logout</button></div><div class="portal-tabs"><button class="portal-tab" data-admin-view="dashboard">GMV Overview</button><button class="portal-tab" data-admin-view="products">Products</button><button class="portal-tab" data-admin-view="orders">Orders</button><button class="portal-tab" data-admin-view="payments">Payment Logs</button><button class="portal-tab" data-admin-view="returns">Returns</button><button class="portal-tab" data-admin-view="fields">Product Parameters</button><button class="portal-tab" data-admin-view="categories">Master Categories</button><button class="portal-tab" data-admin-view="banners">Banner CMS</button><button class="portal-tab" data-admin-view="coupons">Coupons</button><button class="portal-tab" data-admin-view="customers">Customers</button><button class="portal-tab" data-admin-view="sellers">Seller KYC</button><button class="portal-tab" data-admin-view="seller-products">Seller Products</button><button class="portal-tab" data-admin-view="payouts">Seller Payouts</button><button class="portal-tab" data-admin-view="settings">Settings</button></div><div id="panel"></div>`;root.querySelectorAll("[data-admin-view]").forEach(button=>button.addEventListener("click",()=>{root.querySelectorAll('[data-admin-view]').forEach(b=>b.classList.toggle('active',b===button));const view=button.dataset.adminView;
+if(location.hash!=='#'+view)history.pushState(null,'','#'+view);({dashboard,products,orders,payments:paymentsAdmin,returns:returnsAdmin,fields:manageFields,categories:categoriesAdmin,banners:bannersAdmin,coupons,customers,sellers:sellersAdmin,"seller-products":sellerProductsAdmin,payouts:payoutsAdmin,settings}[view]||dashboard)()}));root.querySelector('[data-admin-view="products"]')?.classList.add('active');root.querySelector("[data-admin-logout]").addEventListener("click",logout);
+window.onpopstate=()=>{const tabs=[...root.querySelectorAll('[data-admin-view]')];(tabs.find(t=>t.dataset.adminView===(location.hash.slice(1)||'products'))||tabs[1])?.click()};
+window.onpopstate()}
 async function dashboard(){
   const target=adminPanel();target.innerHTML='<div class="panel">Loading store overview…</div>';
   try{
@@ -680,7 +683,7 @@ async function manageProductCategories(id){
       row.className='bo-param-row';
       row.innerHTML=`<input data-param-key class="form-control" value="${escapeHtml(k)}" placeholder="Parameter name (e.g. RAM)"><input data-param-val class="form-control" value="${escapeHtml(v)}" placeholder="Value (e.g. 8 GB)"><button type="button" class="mini" style="color:#9e3f35">Remove</button>`;
       row.querySelector('button').onclick=()=>row.remove();
-      paramWrap.appendChild(row);
+      paramWrap.appendChild(row);suggestValues(row.children[1],primary.value,k);
     };
     const defs=await fieldDefinitions();
     const primary=document.getElementById('primaryCatSelect');
@@ -754,10 +757,34 @@ async function coupons(){const r=await api('/api/admin/coupons');csrf=r.csrf||cs
 async function addCoupon(){const code=prompt('Coupon code');if(!code)return;const type=prompt('Type: percent or fixed','percent')==='fixed'?'fixed':'percent';const value=Number(prompt('Discount value','10'));const minCart=Number(prompt('Minimum cart','499'));const maxDiscount=Number(prompt('Maximum discount','500'));if(!Number.isFinite(value)||value<=0||!Number.isFinite(minCart)||minCart<0||!Number.isFinite(maxDiscount)||maxDiscount<0){alert('Enter valid positive discount values.');return}try{await api('/api/admin/coupons',{method:'POST',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({code:code.trim().toUpperCase(),type,value,minCart,maxDiscount,enabled:true})});await coupons()}catch(error){alert(error.message)}}
 async function toggleCoupon(code){try{const r=await api('/api/admin/coupons');const c=r.coupons.find(x=>x.code===code);if(!c)return;await api('/api/admin/coupons/'+encodeURIComponent(code),{method:'PATCH',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({enabled:!c.enabled,value:Number(c.value),minCart:Number(c.min_cart),maxDiscount:Number(c.max_discount),expiresAt:c.expires_at,usageLimit:c.usage_limit})});await coupons()}catch(error){alert(error.message)}}
 async function customers(){const r=await api('/api/admin/customers');csrf=r.csrf||csrf;const target=adminPanel(),all=r.customers||[];target.innerHTML=`<div class="admin-section-head"><div><h2>Customers</h2><p class="muted">Customer information from recorded orders.</p></div><span class="muted">${all.length} records</span></div><div class="admin-toolbar"><input id="adminCustomerSearch" type="search" placeholder="Search name, phone or email…"><span id="adminCustomerCount" class="muted"></span></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Name</th><th>Contact</th><th>Orders</th><th>Recorded spend</th><th>Last order</th></tr></thead><tbody id="adminCustomerRows"></tbody></table></div><div id="adminCustomerEmpty" class="admin-empty" hidden>No customers match this search.</div>`;const render=()=>{const q=document.getElementById('adminCustomerSearch').value.trim().toLowerCase();const rows=all.filter(c=>`${c.customer_name} ${c.phone} ${c.email||''}`.toLowerCase().includes(q));document.getElementById('adminCustomerRows').innerHTML=rows.map(c=>`<tr><td><strong>${escapeHtml(c.customer_name)}</strong></td><td>${escapeHtml(c.phone)}<br><span class="muted">${escapeHtml(c.email||'')}</span></td><td>${Number(c.orders)||0}</td><td>${rupee(c.spent)}</td><td>${escapeHtml(adminDate(c.last_order))}</td></tr>`).join('');document.getElementById('adminCustomerCount').textContent=`${rows.length} of ${all.length} customers`;document.getElementById('adminCustomerEmpty').hidden=rows.length>0};document.getElementById('adminCustomerSearch').addEventListener('input',render);render()}
-async function settings(){const r=await api('/api/admin/settings');csrf=r.csrf||csrf;const s=r.settings||{},target=adminPanel();target.innerHTML=`<div class="admin-section-head"><div><h2>Store Settings</h2><p class="muted">Update store contact details, shipping and customer policies.</p></div></div><form id="sf" class="formgrid"><label>WhatsApp number<input id="wa" value="${escapeHtml(s.whatsapp||'')}" placeholder="WhatsApp number"></label><label>Phone<input id="phone" value="${escapeHtml(s.phone||'')}" placeholder="Phone"></label><label>Email<input id="email" type="email" value="${escapeHtml(s.email||'')}" placeholder="Email"></label><label>Free shipping threshold (₹)<input id="free" type="number" min="0" value="${Number(s.free_shipping??499)}"></label><label>Shipping fee (₹)<input id="ship" type="number" min="0" value="${Number(s.shipping_fee??49)}"></label><label>Return request window (days)<input id="returnDays" type="number" min="1" max="30" value="${Number(s.returns_window_days??7)}"></label><label class="full">Business address<textarea id="addr" rows="3">${escapeHtml(s.address||'')}</textarea></label><label class="full">About the store<textarea id="about" rows="4">${escapeHtml(s.about_text||'')}</textarea></label><label class="full">Shipping policy<textarea id="shipping" rows="3">${escapeHtml(s.shipping_policy||'')}</textarea></label><label class="full">Returns policy<textarea id="returns" rows="3">${escapeHtml(s.returns_policy||'')}</textarea></label><label class="full panel"><input id="cod" type="checkbox" ${s.cod_enabled!=='0'?'checked':''}> Enable COD</label><button class="btn full" type="submit">Save Settings</button><p id="settingsMessage" class="muted full" aria-live="polite"></p></form>`;document.getElementById('sf').onsubmit=async e=>{e.preventDefault();const message=document.getElementById('settingsMessage'),button=e.currentTarget.querySelector('button[type=submit]');button.disabled=true;message.textContent='Saving…';try{await api('/api/admin/settings',{method:'PUT',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({whatsapp:document.getElementById('wa').value,phone:document.getElementById('phone').value,email:document.getElementById('email').value,free_shipping:document.getElementById('free').value,shipping_fee:document.getElementById('ship').value,returns_window_days:document.getElementById('returnDays').value,address:document.getElementById('addr').value,about_text:document.getElementById('about').value,shipping_policy:document.getElementById('shipping').value,returns_policy:document.getElementById('returns').value,cod_enabled:document.getElementById('cod').checked?'1':'0'})});message.textContent='Settings saved successfully.'}catch(error){message.textContent=error.message}finally{button.disabled=false}}}
+async function settings(){const r=await api('/api/admin/settings');csrf=r.csrf||csrf;const s=r.settings||{},target=adminPanel();target.innerHTML=`<div class="admin-section-head"><div><h2>Store Settings</h2><p class="muted">Update store contact details, shipping and customer policies.</p></div></div><form id="sf" class="formgrid"><label>WhatsApp number<input id="wa" value="${escapeHtml(s.whatsapp||'')}" placeholder="WhatsApp number"></label><label>Phone<input id="phone" value="${escapeHtml(s.phone||'')}" placeholder="Phone"></label><label>Email<input id="email" type="email" value="${escapeHtml(s.email||'')}" placeholder="Email"></label><label>Free shipping threshold (₹)<input id="free" type="number" min="0" value="${Number(s.free_shipping??499)}"></label><label>Shipping fee (₹)<input id="ship" type="number" min="0" value="${Number(s.shipping_fee??49)}"></label><label>Return request window (days)<input id="returnDays" type="number" min="1" max="30" value="${Number(s.returns_window_days??7)}"></label><label>Seller commission (%)<input required type="number" min="0" max="50" step="0.01" id="commission" value="${Number(s.seller_commission_percent??10)}"></label><label class="full">Business address<textarea id="addr" rows="3">${escapeHtml(s.address||'')}</textarea></label><label class="full">About the store<textarea id="about" rows="4">${escapeHtml(s.about_text||'')}</textarea></label><label class="full">Shipping policy<textarea id="shipping" rows="3">${escapeHtml(s.shipping_policy||'')}</textarea></label><label class="full">Returns policy<textarea id="returns" rows="3">${escapeHtml(s.returns_policy||'')}</textarea></label><label class="full panel"><input id="cod" type="checkbox" ${s.cod_enabled!=='0'?'checked':''}> Enable COD</label><button class="btn full" type="submit">Save Settings</button><p id="settingsMessage" class="muted full" aria-live="polite"></p></form>`;document.getElementById('sf').onsubmit=async e=>{e.preventDefault();const message=document.getElementById('settingsMessage'),button=e.currentTarget.querySelector('button[type=submit]');button.disabled=true;message.textContent='Saving…';try{await api('/api/admin/settings',{method:'PUT',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({seller_commission_percent:document.getElementById('commission').value,whatsapp:document.getElementById('wa').value,phone:document.getElementById('phone').value,email:document.getElementById('email').value,free_shipping:document.getElementById('free').value,shipping_fee:document.getElementById('ship').value,returns_window_days:document.getElementById('returnDays').value,address:document.getElementById('addr').value,about_text:document.getElementById('about').value,shipping_policy:document.getElementById('shipping').value,returns_policy:document.getElementById('returns').value,cod_enabled:document.getElementById('cod').checked?'1':'0'})});message.textContent='Settings saved successfully.'}catch(error){message.textContent=error.message}finally{button.disabled=false}}}
 async function sellersAdmin(){
   const r=await api('/api/admin/sellers');csrf=r.csrf||csrf;const target=document.getElementById('panel');const safe=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-  target.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div><h2>Seller Applications</h2><p class="muted">Approve seller accounts before they can sign in and submit products.</p></div><button class="mini" data-seller-admin-refresh>Refresh</button></div>${r.sellers.length?`<div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>Business</th><th>Contact</th><th>Details</th><th>Status</th><th>Actions</th></tr></thead><tbody>${r.sellers.map(s=>`<tr><td><strong>${safe(s.business_name)}</strong><br><span class="muted">Applied ${safe(new Date(s.created_at).toLocaleDateString('en-IN'))}</span></td><td>${safe(s.contact_name)}<br>${safe(s.email)}<br>${safe(s.phone)}</td><td>GSTIN: ${safe(s.gstin||'Not provided')}<br>${safe(s.address||'No address provided')}</td><td><span class="seller-status status-${safe(s.status)}">${safe(s.status)}</span>${s.status_note?`<br><small>${safe(s.status_note)}</small>`:''}</td><td><div class="seller-admin-actions">${s.status!=='approved'?`<button class="mini" data-seller-admin-action="approve" data-seller-id="${Number(s.id)}">Approve</button>`:''}${s.status!=='rejected'?`<button class="mini" data-seller-admin-action="reject" data-seller-id="${Number(s.id)}">Reject</button>`:''}${s.status==='approved'?`<button class="mini" data-seller-admin-action="suspend" data-seller-id="${Number(s.id)}">Suspend</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="seller-empty"><h3>No seller applications yet</h3><p>Applications submitted from /seller.html will appear here.</p></div>'}`;
+  target.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div><h2>Seller Applications</h2><p class="muted">Approve seller accounts before they can sign in and submit products.</p></div><button class="mini" data-seller-admin-refresh>Refresh</button></div>${r.sellers.length?`<div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>Business</th><th>Contact</th><th>Details</th><th>Status</th><th>Actions</th></tr></thead><tbody>${r.sellers.map(s=>`<tr><td><strong>${safe(s.business_name)}</strong><br><span class="muted">Applied ${safe(new Date(s.created_at).toLocaleDateString('en-IN'))}</span></td><td>${safe(s.contact_name)}<br>${safe(s.email)}<br>${safe(s.phone)}</td><td>GSTIN: ${safe(s.gstin||'Not provided')}<br>${safe(s.address||'No address provided')}</td><td><span class="seller-status status-${safe(s.status)}">${safe(s.status)}</span>${s.status_note?`<br><small>${safe(s.status_note)}</small>`:''}</td><td><div class="seller-admin-actions"><button class="mini" data-edit-seller="${s.id}">Edit & contact</button>${s.status!=='approved'?`<button class="mini" data-seller-admin-action="approve" data-seller-id="${Number(s.id)}">Approve</button>`:''}${s.status!=='rejected'?`<button class="mini" data-seller-admin-action="reject" data-seller-id="${Number(s.id)}">Reject</button>`:''}${s.status==='approved'?`<button class="mini" data-seller-admin-action="suspend" data-seller-id="${Number(s.id)}">Suspend</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:'<div class="seller-empty"><h3>No seller applications yet</h3><p>Applications submitted from /seller.html will appear here.</p></div>'}`;
+  target.querySelectorAll('[data-edit-seller]').forEach(btn=>btn.onclick=()=>{
+    const seller=r.sellers.find(s=>s.id==btn.dataset.editSeller);
+    const dialog=document.createElement('dialog');
+    dialog.className='application';
+    dialog.innerHTML=`<form class="formgrid"><h2 class="full">Edit seller application</h2>
+      ${Object.entries({business_name:'Business',contact_name:'Contact person',email:'Login email',phone:'Phone',gstin:'GSTIN (optional)',address:'Address',status_note:'Status note'}).map(([key,label])=>`<label>${label}<input name="${key}" value="${safe(seller[key]||'')}" ${['gstin','address','status_note'].includes(key)?'':'required'}></label>`).join('')}
+      <label class="full">Request missing details<textarea rows="3">Hi ${safe(seller.contact_name)}, please share your ${seller.address?'updated business details':'business address'} for your BuyThing seller application.</textarea></label>
+      <div class="full"><a class="mini" target="_blank" rel="noopener">Draft email</a> <a class="mini" target="_blank" rel="noopener">Open WhatsApp</a></div>
+      <button class="btn">Save application</button><button type="button" class="mini">Cancel</button></form>`;
+    document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+    const form=dialog.firstChild,[mail,wa]=form.querySelectorAll('a');
+    form.oninput=()=>{
+      const body=encodeURIComponent(form.querySelector('textarea').value);
+      const phone=form.elements.phone.value.replace(/[^0-9]/g,'');
+      mail.href='mailto:'+encodeURIComponent(form.elements.email.value)+'?subject=BuyThing%20seller%20application&body='+body;
+      wa.href='https://wa.me/'+(phone.length===10?'91':'')+phone+'?text='+body;
+    };
+    form.oninput();form.lastElementChild.onclick=()=>dialog.close();
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      try{await api('/api/admin/sellers/'+seller.id,{method:'PUT',headers:{'X-CSRF-Token':csrf},body:JSON.stringify(Object.fromEntries(new FormData(form)))});dialog.close();await sellersAdmin()}
+      catch(err){alert(err.message)}
+    };
+  });
   target.querySelector('[data-seller-admin-refresh]')?.addEventListener('click',sellersAdmin);
   target.querySelectorAll('[data-seller-admin-action]').forEach(button=>button.addEventListener('click',async()=>{const id=Number(button.dataset.sellerId);const action=button.dataset.sellerAdminAction;let status=action==='approve'?'approved':action==='reject'?'rejected':'suspended';let note='';if(status!=='approved')note=prompt('Optional note for this seller:','')||'';if(!confirm(`${status.charAt(0).toUpperCase()+status.slice(1)} this seller account?`))return;button.disabled=true;try{await api('/api/admin/sellers/'+id,{method:'PATCH',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({status,note})});await sellersAdmin();}catch(error){alert(error.message);button.disabled=false;}}));
 }
@@ -771,7 +798,7 @@ async function payoutsAdmin(){
   const target=adminPanel();target.innerHTML='<div class="panel">Loading seller payouts…</div>';
   try{
     const r=await api('/api/admin/payouts');csrf=r.csrf||csrf;
-    const balances=r.balances||[];const payouts=r.payouts||[];const rate=Number(r.commissionRate||10);
+    const balances=r.balances||[];const payouts=r.payouts||[];const rate=Number(r.commissionRate??10);
     target.innerHTML=`
       <div class="admin-section-head"><div><h2>Seller Commission &amp; Payouts</h2><p class="muted">Current platform commission rate: <strong>${rate}%</strong> (change it in Settings).</p></div><button class="mini" id="payoutRefreshBtn">Refresh</button></div>
       <section class="panel" style="margin-bottom:16px">
@@ -779,7 +806,7 @@ async function payoutsAdmin(){
         <form id="adminPayoutForm" class="formgrid">
           <select name="sellerId" required>${balances.length?balances.map(s=>`<option value="${Number(s.id)}">${escapeHtml(s.business_name)} (Balance: ${rupee(s.available_balance)})</option>`).join(''):'<option value="">No sellers yet</option>'}</select>
           <input name="grossAmount" type="number" min="1" step="0.01" required placeholder="Gross sales amount (₹)">
-          <input name="commissionRate" type="number" min="0" max="50" step="0.5" value="${rate}" placeholder="Commission %">
+          <input name="commissionRate" type="number" min="0" max="50" step="0.01" value="${rate}" placeholder="Commission %">
           <select name="status"><option value="paid">Mark as Paid</option><option value="pending">Pending</option></select>
           <input name="referenceId" placeholder="UPI / Bank UTR Reference (optional)">
           <input name="note" placeholder="Note (optional)">
@@ -792,13 +819,35 @@ async function payoutsAdmin(){
       </section>
       <section class="panel">
         <h3 style="margin-bottom:10px">Payout Ledger</h3>
-        ${payouts.length?`<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Seller</th><th>Gross</th><th>Commission</th><th>Net</th><th>Status</th><th>Reference</th><th>Action</th></tr></thead><tbody>${payouts.map(p=>`<tr><td>${escapeHtml(adminDate(p.created_at))}</td><td>${escapeHtml(p.business_name)}</td><td>${rupee(p.gross_amount)}</td><td>${rupee(p.commission_amount)}</td><td><strong>${rupee(p.net_amount)}</strong></td><td><span class="status">${escapeHtml(p.status)}</span></td><td>${escapeHtml(p.reference_id||'—')}</td><td>${p.status==='pending'?`<button class="mini" data-mark-paid="${Number(p.id)}">Mark Paid</button>`:'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="admin-empty">No payout records yet.</div>'}
+        ${payouts.length?`<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Seller</th><th>Gross</th><th>Commission</th><th>Net</th><th>Status</th><th>Reference</th><th>Action</th></tr></thead><tbody>${payouts.map(p=>`<tr><td>${escapeHtml(adminDate(p.created_at))}</td><td>${escapeHtml(p.business_name)}</td><td>${rupee(p.gross_amount)}</td><td>${rupee(p.commission_amount)}</td><td><strong>${rupee(p.net_amount)}</strong></td><td><span class="status">${escapeHtml(p.status)}</span></td><td>${escapeHtml(p.reference_id||'—')}</td><td>${p.status==='pending'?`<button class="mini" data-mark-paid="${Number(p.id)}">Mark Paid</button>`:''}<button class="mini" data-edit-pay="${p.id}">Edit</button> <button class="mini" data-delete-pay="${p.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="admin-empty">No payout records yet.</div>'}
       </section>`;
     document.getElementById('payoutRefreshBtn')?.addEventListener('click',payoutsAdmin);
     const form=document.getElementById('adminPayoutForm');
+    let editing=null;
+    [...form.elements].slice(0,6).forEach((el,i)=>{
+      const label=document.createElement('label');
+      label.textContent=['Seller','Gross sales (₹)','Commission (%)','Status','Bank / UPI reference','Note'][i];
+      el.before(label);label.append(el);
+    });
+    target.querySelectorAll('[data-edit-pay]').forEach(btn=>btn.onclick=()=>{
+      editing=payouts.find(p=>p.id==btn.dataset.editPay);
+      const {seller_id,gross_amount,commission_rate,status,reference_id,note}=editing;
+      Object.entries({sellerId:seller_id,grossAmount:gross_amount,commissionRate:commission_rate,status,referenceId:reference_id,note}).forEach(([key,v])=>form.elements[key].value=v??'');
+      form.elements.sellerId.disabled=true;
+      form.previousElementSibling.textContent='Edit payout #'+editing.id;
+      form.querySelector('button').textContent='Save changes';
+      if(!form.querySelector('.mini')){
+        const cancel=document.createElement('button');cancel.className='mini';cancel.type='button';cancel.textContent='Cancel edit';cancel.onclick=payoutsAdmin;form.append(cancel)
+      }
+      form.scrollIntoView({block:'center'});form.elements.grossAmount.focus();
+    });
+    target.querySelectorAll('[data-delete-pay]').forEach(btn=>btn.onclick=async()=>{
+      if(!confirm('Remove payout #'+btn.dataset.deletePay+' from the ledger and recalculate the balance? This does not reverse a bank transfer.'))return;
+      try{await api('/api/admin/payouts/'+btn.dataset.deletePay,{method:'DELETE',headers:{'X-CSRF-Token':csrf}});await payoutsAdmin()}catch(e){alert(e.message)}
+    });
     if(form)form.onsubmit=async e=>{
       e.preventDefault();const fd=new FormData(form);
-      try{await api('/api/admin/payouts',{method:'POST',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({sellerId:Number(fd.get('sellerId')),grossAmount:Number(fd.get('grossAmount')),commissionRate:Number(fd.get('commissionRate')),status:fd.get('status'),referenceId:fd.get('referenceId'),note:fd.get('note')})});await payoutsAdmin();}
+      try{await api('/api/admin/payouts'+(editing?'/'+editing.id:''),{method:editing?'PUT':'POST',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({sellerId:editing?.seller_id??Number(fd.get('sellerId')),grossAmount:Number(fd.get('grossAmount')),commissionRate:Number(fd.get('commissionRate')),status:fd.get('status'),referenceId:fd.get('referenceId'),note:fd.get('note')})});await payoutsAdmin();}
       catch(err){alert(err.message);}
     };
     target.querySelectorAll('[data-mark-paid]').forEach(btn=>btn.onclick=async()=>{
@@ -819,14 +868,14 @@ async function paymentsAdmin(){
 }
 async function manageFields(){
   const host=adminPanel();
-  host.innerHTML='<section class="data-card" id="definitions"><h2>Product Parameters</h2><p>Set the suggested fields for new and edited listings. Existing product values are preserved.</p><label>Category<select id="fieldCategory" class="form-control"></select></label><div class="values"></div><button class="mini" id="addField">+ Add parameter</button> <button class="btn" id="saveFields">Save parameters</button><p role="status"></p></section>';
+  host.innerHTML='<section class="data-card" id="definitions"><h2>Product Parameters</h2><p>Enter a parameter name and comma-separated choices. Sellers can also type a value. Existing product values are preserved.</p><label>Category<select id="fieldCategory" class="form-control"></select></label><div class="values"></div><button class="mini" id="addField">+ Add parameter</button> <button class="btn" id="saveFields">Save parameters</button><p role="status"></p></section>';
   const primary=host.querySelector('#fieldCategory'),list=host.querySelector('.values'),status=host.querySelector('[role=status]');
   primary.append(...buyCategories.map(c=>new Option(c,c)));primary.value='Mobiles';
   buyPicker(primary);
   function add(key){
     const row=document.createElement('div');row.className='field-pair';
-    row.innerHTML='<input aria-label="Parameter name" maxlength="60" placeholder="Parameter name"><button class="mini">Remove</button>';
-    row.firstChild.value=key;row.lastChild.onclick=()=>row.remove();list.append(row);
+    row.innerHTML='<input aria-label="Parameter name" maxlength="60" placeholder="Parameter name"><input aria-label="Choices" placeholder="Values separated by commas" maxlength="800"><button class="mini">Remove</button>';
+    row.firstChild.value=key;row.children[1].value=choicesFor(primary.value,key);row.lastChild.onclick=()=>row.remove();list.append(row);
   }
   try{
     const defs=await fieldDefinitions();
@@ -837,10 +886,11 @@ async function manageFields(){
     primary.addEventListener('change',draw);draw();
     host.querySelector('#addField').onclick=()=>{add('');list.lastChild.firstChild.focus()};
     host.querySelector('#saveFields').onclick=async()=>{
-      const category=primary.value,fields=[...list.querySelectorAll('input')].map(el=>el.value.trim()).filter(Boolean);
+      const category=primary.value,choices=Object.fromEntries([...list.children].map(row=>[row.firstChild.value.trim(),row.children[1].value.trim()]));
+      const fields=[...list.children].map(row=>row.firstChild.value.trim()).filter(Boolean);
       try{
-        await api('/api/admin/category-fields',{method:'PUT',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({category,fields})});
-        defs[category]=fields;status.textContent='Saved '+fields.length+' fields for '+category;
+        await api('/api/admin/category-fields',{method:'PUT',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({category,fields,choices})});
+        categoryChoices[category]=choices;defs[category]=fields;status.textContent='Saved '+fields.length+' fields for '+category;
       }catch(e){status.textContent=e.message}
     };
   }catch(e){status.textContent=e.message}
@@ -858,23 +908,42 @@ async function bannersAdmin(){
   const target=adminPanel();target.innerHTML='<div class="panel">Loading Banner CMS...</div>';
   try{
     const r=await api('/api/admin/banners');csrf=r.csrf||csrf;
-    const defaults=[
-      {title:'Everyday Essentials, Elevated.',subtitle:'Curated electronics, timepieces, fragrances, fashion, and home decor.',image:'/banners/mobiles-tech.jpg',link:'Mobiles & Smartphones',cta:'Shop Electronics'},
-      {title:'Laptops, Audio & Office Precision.',subtitle:'Sleek ultrabooks, wireless headphones, and studio accessories.',image:'/banners/laptops-office.jpg',link:'Laptops & Tablets',cta:'Explore Computers'},
-      {title:'Signature Fashion, Watches & Scents.',subtitle:'Classic watches, eau de parfum, and concentrated attars.',image:'/banners/fashion-home.jpg',link:'Watches',cta:'View Collection'}
-    ];
+    const defaults=DEFAULT_HERO_SLIDES;
     const banners=(r.banners&&r.banners.length)?r.banners:defaults;
-    target.innerHTML=`<div class="data-card"><div class="eyebrow">Content Management</div><h2 style="font-size:24px;margin-bottom:6px">Homepage Banner CMS</h2><p class="muted" style="margin:0 0 14px">Edit homepage hero slides as JSON array. Changes reflect immediately on the storefront.</p><form id="bannerCmsForm"><textarea id="bannerJson" class="form-control" rows="14" style="font-family:monospace;font-size:12.5px">${escapeHtml(JSON.stringify(banners,null,2))}</textarea><div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button type="submit" class="btn">Save Homepage Banners</button><span id="bannerMsg" class="muted"></span></div></form></div>`;
-    document.getElementById('bannerCmsForm')?.addEventListener('submit',async e=>{
+    target.innerHTML=`<h2>Homepage Banner CMS</h2><p>Scheduled campaigns replace everyday slides on their selected dates, inclusive, in Indian Standard Time. Leave both dates blank for an everyday slide.</p>
+    <form id="campaigns"><div id="slides"></div><button class="mini" type="button">+ Add festival or slide</button> <button class="btn">Save homepage banners</button> <output></output></form>`;
+    const form=target.querySelector('form'),list=form.querySelector('#slides');
+    function add(b={}){
+      if(list.children.length>=12)return alert('Maximum 12 slides');
+      const card=document.createElement('section');card.className='campaign';
+      card.innerHTML=`<div><img alt="Banner preview"><h3></h3><button type="button" class="mini">Remove</button></div><div class="formgrid">
+      <label>Festival / label<input name="eyebrow" placeholder="Diwali, Eid, Holi…" maxlength="60"></label>
+      <label>Headline<input required name="title" maxlength="120"></label>
+      <label class="full">Description<input name="subtitle" maxlength="220"></label>
+      <label>Starts<input type="date" name="start"></label><label>Ends<input type="date" name="end"></label>
+      <label class="full">Image URL or site path<input required name="image" maxlength="400" pattern="https://.+|/[^/].+"></label>
+      <label>Destination<select name="link"></select></label><label>Button text<input name="cta" maxlength="40"></label></div>`;
+      const destination=card.querySelector('select');
+      destination.append(...[...new Set(['ALL',b.link,...buyCategories].filter(Boolean))].map(c=>new Option(c,c)));
+      for(const el of card.querySelectorAll('[name]'))el.value=b[el.name]||(el.name==='link'?'ALL':'');
+      card.oninput=()=>{
+        const {image,title,start,end}=Object.fromEntries([...card.querySelectorAll('[name]')].map(el=>[el.name,el.value]));
+        card.querySelector('h3').textContent=title||'New slide';
+        if(/^(https:\/\/|\/[^/])/.test(image))card.querySelector('img').src=image;
+        card.querySelector('[name=end]').min=start;
+        for(const date of card.querySelectorAll('[type=date]'))date.required=Boolean(start||end);
+      };
+      card.oninput();card.querySelector('button').onclick=()=>card.remove();list.append(card);
+    }
+    banners.forEach(add);form.querySelector(':scope > .mini').onclick=()=>add();
+    form.onsubmit=async e=>{
       e.preventDefault();
-      const msg=document.getElementById('bannerMsg');
+      const slides=[...list.children].map(card=>Object.fromEntries([...card.querySelectorAll('[name]')].map(el=>[el.name,el.value])));
       try{
-        const parsed=JSON.parse(document.getElementById('bannerJson').value);
-        if(!Array.isArray(parsed))throw new Error('Banners must be a JSON array.');
-        await api('/api/admin/banners',{method:'PUT',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({banners:parsed})});
-        msg.textContent='Saved! Homepage hero slider updated.';
-      }catch(err){msg.textContent=err.message;}
-    });
+        await api('/api/admin/banners',{method:'PUT',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({banners:slides})});
+        form.querySelector('output').textContent='Saved. The schedule applies on storefront reload.';
+      }catch(err){form.querySelector('output').textContent=err.message}
+    };
   }catch(e){target.innerHTML=`<div class="panel">${escapeHtml(e.message)}</div>`;}
 }
 async function logout(){await api('/api/admin/logout',{method:'POST'});login()}boot();

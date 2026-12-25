@@ -147,3 +147,49 @@ body,button,input,textarea,select,h1,h2,h3,h4,.brand-name strong,.hero-copy h1,.
 .office .portal-badge{font-size:10px}
 .office .portal-shell{max-width:96vw}
 }
+
+#menuBody a.group-link{font-size:17px;font-weight:700;border-top:1px solid #ddd;padding-top:18px;color:#121f30}
+.office :is(#sf,#adminPayoutForm,.application form,.campaign .formgrid){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start
+}
+.office :is(#sf,#adminPayoutForm,.application,.campaign) label{display:grid;gap:6px;min-width:0;font-weight:600;color:#284863;font-size:13px}
+.office :is(#sf,#adminPayoutForm,.application,.campaign) :is(input:not([type=checkbox]),textarea,select){
+ width:100%;min-width:0;background:white;border:1px solid #adbed0;padding:10px;border-radius:4px;font:14px/1.4 Arial;color:#192f46
+}
+.office :is(#sf,#adminPayoutForm,.application,.campaign) .full{grid-column:1/-1}
+.office #sf label:has(#cod){display:flex;align-items:center}
+.office #sf{max-width:940px;margin:20px 0}
+.office #sf .btn,.office #adminPayoutForm .btn{justify-self:start}
+.office .admin-table-wrap,.merchant .seller-overview-panel{overflow:auto}
+.application{border:0;border-radius:8px;width:min(660px,95vw);padding:26px;margin:auto;color:#183959}
+.application::backdrop{background:#0c203994}
+.application a{display:inline-block;margin:3px}
+.campaign,.seller-stat-card,.seller-overview-panel{background:white;border:1px solid #c8d6e3;border-radius:6px;padding:20px;min-width:0}
+.campaign{display:grid;grid-template-columns:28% minmax(0,1fr);gap:22px;margin:18px 0;background:#f3f7fb}
+.campaign img{width:100%;aspect-ratio:1.7;object-fit:cover;border-radius:5px}
+.campaign h3{margin:14px 0}
+.seller-stats-grid,.seller-overview-grid,.seller-quick-actions{display:grid;gap:14px}
+.merchant .seller-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin:22px 0}
+.merchant .seller-stat-card{display:grid;gap:9px;border-top:4px solid #23668c}
+.seller-stat-card strong{font-size:30px;color:#143e63}
+.seller-stat-card span{font-weight:bold}
+.seller-stat-card small,.seller-help,.seller-panel-title p{color:#506981;line-height:1.6}
+.merchant .seller-overview-grid{grid-template-columns:minmax(0,2fr) minmax(280px,1fr)}
+.seller-quick-actions{gap:8px;margin:15px 0}
+.seller-empty{padding:30px 15px;background:#f3f7fb;text-align:center;border:1px dashed #c0d0dc;border-radius:5px;margin-top:16px}
+#definitions .field-pair{grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto}
+@media(max-width:850px){
+.merchant .seller-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.merchant .seller-overview-grid,.campaign,.office :is(#sf,#adminPayoutForm,.application form,.campaign .formgrid){grid-template-columns:minmax(0,1fr)}
+.seller-stat-card,.campaign,.seller-overview-panel{padding:13px}
+#definitions .field-pair,.field-pair{grid-template-columns:minmax(0,1fr) auto}
+.field-pair input:nth-child(2){grid-column:1;grid-row:2}
+.field-pair .mini{grid-column:2;grid-row:1/3}
+}
+.value-options{grid-column:1/-1;min-width:0;font-size:13px;color:#155986}
+.value-options summary{cursor:pointer;font-weight:600;padding:3px 0}
+.value-options button{background:white;color:#23557c;padding:7px 12px;border-radius:16px;border:1px solid #acbfd0;margin:4px 4px 0 0}
+.value-options button[aria-pressed=true]{background:#165e90;color:white}
+.value-options button[aria-pressed=true]:after{content:" ×"}
+.to-top{display:block;text-align:center;padding:15px;background:#32485e;color:white;font-weight:600}
+.to-top:hover{background:#435b75;color:white}

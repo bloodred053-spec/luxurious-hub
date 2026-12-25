@@ -50,11 +50,7 @@ async function api(path, opt = {}) {
 }
 
 const ALL_CATEGORY_NAMES=buyCategories;
-const DEFAULT_HERO_SLIDES = [
-  ['Mobile accessories','Sound on. World off.','Explore earphones, speakers and everyday phone gear.','mobiles-tech','Mobile Accessories','Shop accessories'],
-  ['Watches & fragrances','Finishing touches','Find a new watch or signature scent.','fashion-home','Watches','Shop watches'],
-  ['Home & kitchen','Kitchen essentials','Discover appliances and tools for everyday cooking.','home-kitchen','Home & Kitchen','Explore kitchen']
-].map(([eyebrow,title,subtitle,file,link,cta])=>({eyebrow,title,subtitle,image:'/banners/'+file+'.jpg',link,cta}));
+
 
 /* ---------- Persistence & Counts ---------- */
 function save() {
@@ -100,7 +96,7 @@ function renderHero() {
             <div class="eyebrow">${esc(s.eyebrow || 'Featured')}</div>
             <h1>${esc(s.title)}</h1>
             <p>${esc(s.subtitle || '')}</p>
-            <button type="button" class="btn btn-gold" onclick="showCategory('${escJs(s.link || 'ALL')}')">${esc(s.cta || 'Shop Now')}</button>
+            <button type="button" class="btn btn-gold" data-link="${esc(s.link||'ALL')}" onclick="showCategory(this.dataset.link)">${esc(s.cta || 'Shop Now')}</button>
           </div>
         </div>
       </div>
@@ -127,7 +123,7 @@ function goHero(idx) {
 
 /* ---------- Mega-Menu ---------- */
 const drawer=document.querySelector('#megaOverlay'),menu=document.querySelector('#menuBody');
-let previousFocus,expanded=false,rootScroll=0,hoverTimer;
+let previousFocus,expanded=false,rootScroll=0;
 function openMegaMenu(){
   previousFocus=document.activeElement;
   expanded=false;rootScroll=0;
@@ -142,14 +138,12 @@ function openMegaMenu(){
 }
 function closeMegaMenu(){
   if(!drawer.classList.contains('show'))return;
-  clearTimeout(hoverTimer);
   drawer.classList.remove('show');
   drawer.setAttribute('aria-hidden','true');
   document.body.style.overflow='';
   previousFocus?.focus();
 }
 function renderMegaMenu(name){
-  clearTimeout(hoverTimer);
   if(name)rootScroll=menu.scrollTop;
   menu.replaceChildren();
   const link=(label,url='/?category='+encodeURIComponent(label))=>{
@@ -167,7 +161,8 @@ function renderMegaMenu(name){
     link('All '+name,'/?category='+encodeURIComponent(name));
     const dept=LH_CATEGORY_TREE.find(d=>d.name===name);
     for(const g of dept.groups){
-      heading(g.name);
+      link(g.name);
+      menu.lastChild.className='group-link';
       for(const item of g.items)link(item);
     }
     menu.scrollTop=0;back.focus({preventScroll:true});
@@ -183,10 +178,7 @@ function renderMegaMenu(name){
     for(const name of shop&&!expanded?names.slice(0,4):names){
       const btn=action(name,()=>renderMegaMenu(name));
       btn.className='forward';
-      btn.onpointerenter=e=>{
-        if(e.pointerType==='mouse')hoverTimer=setTimeout(()=>renderMegaMenu(name),520);
-      };
-      btn.onpointerleave=()=>clearTimeout(hoverTimer);
+
     }
     if(shop)action(expanded?'See less  ⌃':'See all  ⌄',()=>{rootScroll=menu.scrollTop;expanded=!expanded;renderMegaMenu()});
     if(section==='Programs & Features')link('Sell on BuyThing','/seller');
@@ -855,9 +847,11 @@ async function customerLogout() {
 }
 
 function openContact() {
-  openSimple('Customer Support', `<p>For order inquiries, returns, or delivery assistance, please reach out via your account or email our support desk configured in store settings.</p>`);
+  openSimple('Customer Support', `<p>${[state.config.email,state.config.phone,state.config.address].filter(Boolean).map(esc).join('<br>')||'Sign in to view your orders and request a return.'}</p>`);
 }
 function openPolicy(title) {
+  const copy={'Shipping Policy':state.config.shipping,'Returns & Refunds':state.config.returns,'About BuyThing':state.config.about}[title];
+  if(copy)return openSimple(title,'<p style="white-space:pre-line">'+esc(copy)+'</p>');
   openSimple(title, `<p class="muted">Our ${esc(title.toLowerCase())} ensures transparent pricing, verified merchants, and prompt support across India.</p>`);
 }
 
@@ -886,6 +880,13 @@ async function load() {
     const lCat = document.getElementById('listingCategory');
     if (lCat) lCat.innerHTML = '<option value="ALL">All categories</option>' + ALL_CATEGORY_NAMES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
     renderCarousels();
+    const recent=readStoredArray('lh_recent').map(id=>state.products.find(p=>Number(p.id)===Number(id))).filter(Boolean);
+    if(recent.length){
+      document.querySelector('#recently').hidden=false;
+      document.querySelector('#recentItems').innerHTML=recent.map(renderCard).join('');
+    }
+    if(cfg.about)document.querySelector('#storeSummary').textContent=cfg.about;
+    if(location.hash==='#best-sellers')document.querySelector('#best-sellers').scrollIntoView();
     const query=new URLSearchParams(location.search);
     if(query.has('category'))browseCategory(query.get('category'));
     if(query.has('checkout')){history.replaceState({},'','/');openCheckout();}

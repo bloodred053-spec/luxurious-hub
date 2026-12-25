@@ -380,3 +380,9 @@
   global.lhNormalizeAssignedCategories = lhNormalizeAssignedCategories;
   global.lhProductMatchesCategory = lhProductMatchesCategory;
 })(typeof window !== 'undefined' ? window : globalThis);
+
+const DEFAULT_HERO_SLIDES = [
+  ['Mobile accessories','Sound on. World off.','Explore earphones, speakers and everyday phone gear.','mobiles-tech','Mobile Accessories','Shop accessories'],
+  ['Watches & fragrances','Finishing touches','Find a new watch or signature scent.','fashion-home','Watches','Shop watches'],
+  ['Home & kitchen','Kitchen essentials','Discover appliances and tools for everyday cooking.','home-kitchen','Home & Kitchen','Explore kitchen']
+].map(([eyebrow,title,subtitle,file,link,cta])=>({eyebrow,title,subtitle,image:'/banners/'+file+'.jpg',link,cta}));

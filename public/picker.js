@@ -54,7 +54,9 @@ function defaultFields(category){
 async function fieldDefinitions(){
   const res=await fetch('/api/category-fields',{cache:'no-store'});
   if(!res.ok)throw Error('Unable to load category fields. Check database migrations.');
-  return (await res.json()).definitions;
+  const data=await res.json();
+  categoryChoices=data.choices||{};
+  return data.definitions;
 }
 function codePreview(primary,element,code){
   function display(){
@@ -69,7 +71,7 @@ function fieldEditor(host,primary,values={}){
     row.className='field-pair';
     row.innerHTML='<input placeholder="Parameter" aria-label="Parameter" maxlength="60"><input placeholder="Value" aria-label="Value"><button type="button" class="mini">Remove</button>';
     row.children[0].value=key;row.children[1].value=value;
-    row.lastChild.onclick=()=>row.remove();rows.append(row);
+    row.lastChild.onclick=()=>row.remove();rows.append(row);suggestValues(row.children[1],primary.value,key);
   };
   host.querySelector('.add-field').onclick=()=>add();
   function read(){
@@ -100,4 +102,42 @@ function extraCategories(host,primary,existing){
   select.onchange=()=>{if(select.value)choices.add(select.value);select.value='';draw()};
   primary.addEventListener('change',draw);draw();
   return ()=>[primary.value,...choices];
+}
+
+let categoryChoices={};
+const commonOptions={
+  RAM:'2 GB,4 GB,6 GB,8 GB,12 GB,16 GB,32 GB',
+  Storage:'32 GB,64 GB,128 GB,256 GB,512 GB,1 TB',
+  Colour:'Black,White,Blue,Green,Red,Gold,Silver,Grey,Pink',
+  Warranty:'6 months,1 year,2 years,3 years',
+  Size:'XS,S,M,L,XL,XXL',
+  Connectivity:'Bluetooth,Wi-Fi,Wired,USB,5G,4G',
+  'Operating system':'Android,iOS,Windows,macOS,Linux',
+  Material:'Cotton,Leather,Metal,Plastic,Wood,Glass,Silicone',
+  Volume:'10 ml,30 ml,50 ml,100 ml,200 ml'
+};
+function choicesFor(category,key){
+  return categoryChoices[category]?.[key]||commonOptions[key]||'';
+}
+function suggestValues(input,category,key){
+  const choices=choicesFor(category,key);
+  if(!choices)return;
+  const group=document.createElement('details');
+  group.className='value-options';
+  group.innerHTML='<summary>Select values</summary>';
+  const selected=()=>input.value.split(',').map(x=>x.trim()).filter(Boolean);
+  for(const option of new Set(choices.split(',').map(x=>x.trim()).filter(Boolean))){
+    const btn=document.createElement('button');
+    btn.type='button';btn.textContent=option;
+    const sync=()=>btn.setAttribute('aria-pressed',selected().includes(option));
+    input.addEventListener('input',sync);sync();
+    btn.onclick=()=>{
+      const set=new Set(selected());
+      if(!set.delete(option))set.add(option);
+      input.value=[...set].join(', ');
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    group.append(btn);
+  }
+  input.parentNode.append(group);
 }
