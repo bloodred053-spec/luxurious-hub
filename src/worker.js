@@ -101,16 +101,19 @@ async function razorpayPayment(env,paymentId){const res=await fetch(`https://api
 async function withHeaders(response){const h=new Headers(response.headers);h.set('x-content-type-options','nosniff');h.set('referrer-policy','strict-origin-when-cross-origin');h.set('x-frame-options','SAMEORIGIN');h.set('permissions-policy','camera=(),microphone=(),geolocation=()');h.set('content-security-policy',"default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' https://checkout.razorpay.com; connect-src 'self' https://api.razorpay.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self';");return new Response(response.body,{status:response.status,headers:h});}
 export default {async fetch(request,env){const url=new URL(request.url);try{
   if(url.pathname.startsWith('/api/')){
-    if(request.method==='GET'&&url.pathname==='/api/config'){const s=await getSettings(env);return json({storeName:'BuyThing',tagline:s.tagline||'THE EVERYDAY EDIT',whatsapp:s.whatsapp||'',freeShipping:Number(s.free_shipping||499),shippingFee:Number(s.shipping_fee||49),codEnabled:s.cod_enabled!=='0',onlinePaymentEnabled:Boolean(env.RAZORPAY_KEY_ID&&env.RAZORPAY_KEY_SECRET)})}
+    if(request.method==='GET'&&url.pathname==='/api/config'){const s=await getSettings(env);return json({storeName:'BuyThing',email:s.email,phone:s.phone,address:s.address,shipping:s.shipping_policy,returns:s.returns_policy,about:s.about_text,tagline:s.tagline||'THE EVERYDAY EDIT',whatsapp:s.whatsapp||'',freeShipping:Number(s.free_shipping||499),shippingFee:Number(s.shipping_fee||49),codEnabled:s.cod_enabled!=='0',onlinePaymentEnabled:Boolean(env.RAZORPAY_KEY_ID&&env.RAZORPAY_KEY_SECRET)})}
     if(request.method==='GET'&&url.pathname==='/api/category-fields'){
-      const {results}=await env.DB.prepare('SELECT category,fields FROM category_fields').all();
-      return json({definitions:Object.fromEntries(results.map(r=>[r.category,JSON.parse(r.fields)]))});
+      const {results}=await env.DB.prepare('SELECT category,fields,choices FROM category_fields').all();
+      return json({choices:Object.fromEntries(results.map(r=>[r.category,JSON.parse(r.choices)])),definitions:Object.fromEntries(results.map(r=>[r.category,JSON.parse(r.fields)]))});
     }
     if(request.method==='GET'&&url.pathname==='/api/categories')return json({categories:SELLER_CATEGORIES,tree:globalThis.LH_CATEGORY_TREE,sections:globalThis.buySections});
     if(request.method==='GET'&&url.pathname==='/api/banners'){
       const s=await getSettings(env);let banners=[];
       try{if(s.homepage_banners_json)banners=JSON.parse(s.homepage_banners_json);}catch{banners=[];}
-      return json({banners:Array.isArray(banners)?banners:[]});
+      const today=new Date(Date.now()+19800000).toISOString().slice(0,10);
+      const slides=Array.isArray(banners)?banners:[];
+      const featured=slides.filter(b=>b.start&&b.start<=today&&today<=b.end);
+      return json({banners:featured.length?featured:slides.filter(b=>!b.start)});
     }
     if(request.method==='GET'&&url.pathname==='/api/products')return json({products:await listProducts(env,url,false)});
     if(request.method==='GET'&&/^\/api\/stores\/\d+$/.test(url.pathname)){const sellerId=Number(url.pathname.split('/').pop());const seller=await env.DB.prepare("SELECT id,business_name,contact_name,address,created_at FROM sellers WHERE id=? AND status='approved'").bind(sellerId).first();if(!seller)return bad('Store not found',404);const {results=[]}=await env.DB.prepare("SELECT * FROM products WHERE seller_id=? AND active=1 AND approval_status='approved' ORDER BY created_at DESC").bind(sellerId).all();return json({store:{id:Number(seller.id),business_name:seller.business_name,address:seller.address,created_at:seller.created_at},products:await attachImageVariants(env,results)}); }
@@ -381,14 +384,14 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
       }
       if(request.method==='GET'&&url.pathname==='/api/seller/payouts'){
         const settings=await getSettings(env);
-        const rate=Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)||10));
+        const rate=Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)));
         const sales=await env.DB.prepare("SELECT COALESCE(SUM(oi.price_snapshot*oi.qty),0) AS gross FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.seller_id=? AND o.status NOT IN ('Cancelled','Returned')").bind(seller.id).first();
         const gross=Number(sales?.gross||0);
         const commission=Math.round(gross*rate)/100;
         const netTotal=Math.max(0,Math.round((gross-commission)*100)/100);
         let payouts=[];let paidTotal=0;let pendingTotal=0;
         try{
-          const r=await env.DB.prepare('SELECT * FROM seller_payouts WHERE seller_id=? ORDER BY created_at DESC LIMIT 100').bind(seller.id).all();
+          const r=await env.DB.prepare('SELECT * FROM seller_payouts WHERE seller_id=? AND deleted_at IS NULL ORDER BY created_at DESC').bind(seller.id).all();
           payouts=r.results||[];
           for(const p of payouts){if(p.status==='paid')paidTotal+=Number(p.net_amount||0);if(p.status==='pending')pendingTotal+=Number(p.net_amount||0);}
         }catch(e){if(!/no such table: seller_payouts/i.test(e?.message||''))throw e;}
@@ -401,31 +404,45 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
     if(request.method==='POST'&&url.pathname==='/api/admin/logout'){const token=readCookie(request,'lh_session');if(token)await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(token)).run();return json({ok:true},200,{'Set-Cookie':cookie('lh_session','',cookieOpts(url,0))});}
     const auth=await requireAdmin(request,env);if(auth.response)return auth.response;
     if(request.method==='PUT'&&url.pathname==='/api/admin/category-fields'){
-      const {category,fields}=await bodyJSON(request)||{};
+      const {category,fields,choices={}}=await bodyJSON(request)||{};
       if(!SELLER_CATEGORIES.includes(category)||!Array.isArray(fields)||fields.length>60)return bad('Select a category and up to 60 fields.');
       const names=fields.map(k=>text(k).trim());
       if(names.some(k=>!k||k.length>60||['__proto__','constructor','prototype','brand'].includes(k.toLowerCase()))||new Set(names.map(k=>k.toLowerCase())).size!==names.length)return bad('Use distinct field names. Brand is already provided.');
-      await env.DB.prepare('INSERT INTO category_fields(category,fields) VALUES(?,?) ON CONFLICT(category) DO UPDATE SET fields=excluded.fields').bind(category,JSON.stringify(names)).run();
+      const options=Object.fromEntries(names.map(k=>[k,text(choices?.[k]).trim().slice(0,800)]));
+      await env.DB.prepare('INSERT INTO category_fields(category,fields,choices) VALUES(?,?,?) ON CONFLICT(category) DO UPDATE SET fields=excluded.fields,choices=excluded.choices').bind(category,JSON.stringify(names),JSON.stringify(options)).run();
       return json({ok:true});
     }
     if(request.method==='GET'&&url.pathname==='/api/admin/payouts'){
       const settings=await getSettings(env);
-      const rate=Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)||10));
+      const rate=Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)));
       const {results:sellers=[]}=await env.DB.prepare("SELECT s.id,s.business_name,s.email,s.status,COALESCE(SUM(CASE WHEN o.status NOT IN ('Cancelled','Returned') THEN oi.price_snapshot*oi.qty ELSE 0 END),0) AS gross_sales FROM sellers s LEFT JOIN order_items oi ON oi.seller_id=s.id LEFT JOIN orders o ON o.id=oi.order_id GROUP BY s.id ORDER BY gross_sales DESC,s.id DESC").all();
       let payouts=[];
-      try{({results:payouts=[]}=await env.DB.prepare('SELECT sp.*,s.business_name FROM seller_payouts sp JOIN sellers s ON s.id=sp.seller_id ORDER BY sp.created_at DESC LIMIT 200').all());}
+      try{({results:payouts=[]}=await env.DB.prepare('SELECT sp.*,s.business_name FROM seller_payouts sp JOIN sellers s ON s.id=sp.seller_id WHERE sp.deleted_at IS NULL ORDER BY sp.created_at DESC').all());}
       catch(e){if(!/no such table: seller_payouts/i.test(e?.message||''))throw e;}
       const paidBySeller=new Map();const pendingBySeller=new Map();
       for(const p of payouts){const sid=Number(p.seller_id);if(p.status==='paid')paidBySeller.set(sid,(paidBySeller.get(sid)||0)+Number(p.net_amount||0));if(p.status==='pending')pendingBySeller.set(sid,(pendingBySeller.get(sid)||0)+Number(p.net_amount||0));}
       const balances=sellers.map(s=>{const gross=Number(s.gross_sales||0);const comm=Math.round(gross*rate)/100;const net=Math.max(0,Math.round((gross-comm)*100)/100);const paid=Math.round((paidBySeller.get(Number(s.id))||0)*100)/100;const pending=Math.round((pendingBySeller.get(Number(s.id))||0)*100)/100;return {id:Number(s.id),business_name:s.business_name,email:s.email,status:s.status,gross_sales:gross,commission_amount:comm,net_payable:net,paid_total:paid,pending_total:pending,available_balance:Math.max(0,Math.round((net-paid-pending)*100)/100)};});
       return json({commissionRate:rate,balances,payouts,csrf:auth.session.csrf_token});
     }
-    if(request.method==='POST'&&url.pathname==='/api/admin/payouts'){
+    if(request.method==='PUT'&&/^\/api\/admin\/sellers\/\d+$/.test(url.pathname)){
+      const id=Number(url.pathname.split('/').pop()),d=await bodyJSON(request);
+      const [business,contact,email,phone,gst,address,note]=['business_name','contact_name','email','phone','gstin','address','status_note'].map(k=>text(d[k]).trim());
+      if(!business||!contact||!/^\S+@\S+\.\S+$/.test(email)||!/^\d{10,15}$/.test(phone.replace(/[ +()-]/g,''))||(gst&&!/^[0-9A-Z]{15}$/i.test(gst)))return bad('Check business, contact, email, phone and optional GSTIN.');
+      if(await env.DB.prepare('SELECT id FROM sellers WHERE email=? AND id<>?').bind(email.toLowerCase(),id).first())return bad('Email already in use.');
+      const result=await env.DB.prepare('UPDATE sellers SET business_name=?,contact_name=?,email=?,phone=?,gstin=?,address=?,status_note=?,updated_at=? WHERE id=?').bind(business,contact,email.toLowerCase(),phone,gst.toUpperCase(),address,note,now(),id).run();
+      return result.meta.changes?json({ok:true}):bad('Seller not found',404);
+    }
+    const payoutId=/^\/api\/admin\/payouts\/(\d+)$/.exec(url.pathname)?.[1];
+    if(payoutId&&request.method==='DELETE'){
+      const r=await env.DB.prepare('UPDATE seller_payouts SET deleted_at=? WHERE id=? AND deleted_at IS NULL').bind(now(),payoutId).run();
+      return r.meta.changes?json({ok:true}):bad('Record not found',404);
+    }
+    if((request.method==='POST'&&url.pathname==='/api/admin/payouts')||(request.method==='PUT'&&payoutId)){
       const d=await bodyJSON(request)||{};
       const sellerId=Number(d.sellerId);
       const gross=Number(d.grossAmount);
       const settings=await getSettings(env);
-      const rate=d.commissionRate!=null?Math.min(50,Math.max(0,Number(d.commissionRate)||0)):Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)||10));
+      const rate=d.commissionRate!=null?Math.min(50,Math.max(0,Number(d.commissionRate)||0)):Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)));
       if(!Number.isSafeInteger(sellerId)||sellerId<1)return bad('Choose a valid seller.');
       if(!Number.isFinite(gross)||gross<=0)return bad('Enter a valid payout gross amount.');
       const comm=Math.round(gross*rate)/100;
@@ -433,6 +450,10 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
       const status=d.status==='paid'?'paid':'pending';
       const ref=text(d.referenceId).trim().slice(0,120);
       const note=text(d.note).trim().slice(0,500);
+      if(payoutId){
+        const r=await env.DB.prepare("UPDATE seller_payouts SET gross_amount=?,commission_rate=?,commission_amount=?,net_amount=?,status=?,reference_id=?,note=?,paid_at=CASE WHEN ?='paid' THEN COALESCE(paid_at,?) ELSE NULL END WHERE id=? AND seller_id=? AND deleted_at IS NULL").bind(gross,rate,comm,net,status,ref,note,status,now(),payoutId,sellerId).run();
+        return r.meta.changes?json({ok:true}):bad('Record not found',404);
+      }
       const r=await env.DB.prepare('INSERT INTO seller_payouts(seller_id,gross_amount,commission_rate,commission_amount,net_amount,status,reference_id,note,created_at,paid_at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(sellerId,gross,rate,comm,net,status,ref,note,now(),status==='paid'?now():null).run();
       return json({ok:true,id:r.meta?.last_row_id,netAmount:net},201);
     }
@@ -584,7 +605,7 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
     if(request.method==='GET'&&url.pathname==='/api/admin/settings'){return json({settings:await getSettings(env),csrf:auth.session.csrf_token});}
     if(request.method==='PUT'&&url.pathname==='/api/admin/settings'){const d=await bodyJSON(request);for(const [key,value] of Object.entries(d||{}))await env.DB.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(key,text(value)).run();return json({ok:true});}
     if(request.method==='GET'&&url.pathname==='/api/admin/banners'){const s=await getSettings(env);let banners=[];try{if(s.homepage_banners_json)banners=JSON.parse(s.homepage_banners_json);}catch{banners=[];}return json({banners:Array.isArray(banners)?banners:[],csrf:auth.session.csrf_token});}
-    if(request.method==='PUT'&&url.pathname==='/api/admin/banners'){const d=await bodyJSON(request)||{};const banners=Array.isArray(d.banners)?d.banners.slice(0,12).map(b=>({title:text(b?.title).trim().slice(0,120),subtitle:text(b?.subtitle).trim().slice(0,220),image:text(b?.image).trim().slice(0,400),link:text(b?.link).trim().slice(0,200),cta:text(b?.cta||'Explore').trim().slice(0,40)})):[];await env.DB.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind('homepage_banners_json',JSON.stringify(banners)).run();return json({ok:true,banners});}
+    if(request.method==='PUT'&&url.pathname==='/api/admin/banners'){const d=await bodyJSON(request)||{};const banners=Array.isArray(d.banners)?d.banners.slice(0,12).map(b=>({start:text(b.start),end:text(b.end),eyebrow:text(b.eyebrow).slice(0,60),title:text(b?.title).trim().slice(0,120),subtitle:text(b?.subtitle).trim().slice(0,220),image:text(b?.image).trim().slice(0,400),link:text(b?.link).trim().slice(0,200),cta:text(b?.cta||'Explore').trim().slice(0,40)})):[];if(banners.some(b=>!b.title||!b.image||((b.start||b.end)&&(!b.start||!b.end||b.start>b.end))))return bad('Check banner title, image and date range.');await env.DB.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind('homepage_banners_json',JSON.stringify(banners)).run();return json({ok:true,banners});}
     if(request.method==='GET'&&url.pathname==='/api/admin/customers'){const {results=[]}=await env.DB.prepare('SELECT customer_name,phone,email,COUNT(*) orders,COALESCE(SUM(total),0) spent,MAX(created_at) last_order FROM orders GROUP BY phone,email,customer_name ORDER BY last_order DESC LIMIT 500').all();return json({customers:results.map(x=>({...x,orders:Number(x.orders),spent:Number(x.spent)})),csrf:auth.session.csrf_token});}
     return bad('Not found',404);
   }
