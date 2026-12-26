@@ -12,13 +12,14 @@ function parseSpecs(p) {
   return (specs && typeof specs === 'object' && !Array.isArray(specs)) ? specs : {};
 }
 
-function addCart(p, buy) {
+function addCart(p, buy, bundle=false) {
   let cart = []; try { cart = JSON.parse(localStorage.getItem('lh_cart') || '[]'); } catch {}
-  const qty = Math.max(1, Math.min(Number(p.stock) || 1, Number(document.getElementById('productQty')?.value) || 1));
+  const qty = bundle?1:Math.max(1, Math.min(Number(p.stock) || 1, Math.floor(Number(document.getElementById('productQty')?.value)) || 1));
   if (buy) cart = [];
   const old = cart.find(x => Number(x.id) === Number(p.id));
   if (old) old.qty = Math.min(Number(p.stock), old.qty + qty); else cart.push({ id: Number(p.id), qty });
   localStorage.setItem('lh_cart', JSON.stringify(cart));
+  if(bundle)return;
   location.href = buy?'/?checkout=1':'/?cart=1';
 }
 
@@ -26,7 +27,9 @@ function openZoom(src, alt) {
   const ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;z-index:2000;background:rgba(18,18,18,0.88);display:grid;place-items:center;padding:20px;cursor:zoom-out';
   ov.innerHTML = `<img src="${esc(src)}" alt="${esc(alt)}" style="max-width:94vw;max-height:90vh;object-fit:contain;background:#fff;border-radius:4px;padding:12px">`;
-  ov.onclick = () => ov.remove();
+  const escape=e=>{if(e.key==='Escape')ov.click()};
+  document.addEventListener('keydown',escape);
+  ov.onclick = () => {document.removeEventListener('keydown',escape);ov.remove()};
   document.body.appendChild(ov);
 }
 
@@ -103,6 +106,119 @@ async function loadReviews(productId) {
   } catch { box.innerHTML = '<p class="muted">Unable to load reviews right now.</p>'; }
 }
 
+function details(p,specs,rows,pics){
+ const groups=new Map();
+ const add=(label,key,value)=>{
+   if(!value)return;
+   if(!groups.has(label))groups.set(label,[]);
+   groups.get(label).push([key,value]);
+ };
+ add('Product details','Category',p.category);
+ add('Product details','Product code',p.product_code||specs.sku);
+ for(const [k,v] of rows){
+   const label=[[/screen|display|resolution/i,'Display'],[/battery|power|charging/i,'Battery & power'],[/weight|height|size|dimension|width/i,'Measurements'],[/camera|lens/i,'Camera'],[/memory|ram|storage|processor/i,'Performance'],[/connect|bluetooth|network/i,'Connectivity'],[/material|colour|finish|style|movement/i,'Design']].find(([re])=>re.test(k))?.[1]||'Additional details';
+   add(label,k,v);
+ }
+ add('In the box','Contents',[specs.whats_in_box].flat().filter(Boolean).join(', '));
+ const table=items=>`<table class="pdp-specs">${items.map(([k,v])=>`<tr><th>${esc(k.replaceAll('_',' '))}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
+ const grid=root.querySelector('.pdp-grid'),info=grid.querySelector('.pdp-info'),gallery=grid.firstElementChild;
+ gallery.className='gallery';
+ const side=document.createElement('aside');side.className='buy-panel';
+ side.innerHTML=`<strong>${money(p.price)}</strong><p>${p.stock>0?'In stock':'Out of stock'}</p>`;
+ side.append(...info.querySelectorAll('.pdp-box,.pdp-buy-row'));
+ grid.append(side);
+ side.querySelector('#productQty').before('Quantity');
+ const wish=document.createElement('button');wish.className='mini';
+ const saved=()=>{try{return JSON.parse(localStorage.getItem('lh_wish')||'[]').map(Number)}catch{return []}};
+ const draw=()=>wish.textContent=saved().includes(+p.id)?'♥ Saved to wishlist':'♡ Add to wishlist';
+ wish.onclick=()=>{const set=new Set(saved());if(!set.delete(+p.id))set.add(+p.id);localStorage.setItem('lh_wish',JSON.stringify([...set]));draw()};
+ draw();side.append(wish);
+ const desc=info.querySelector('p');
+ desc.insertAdjacentHTML('beforebegin',`<div class="pay-links"><button id="emi">EMI options ▾</button><a href="#information">Specifications</a><a href="#reviews">Reviews</a></div>
+ ${rows.length?table(rows.slice(0,5)):''}<h3>About this item</h3>`);
+ desc.style.whiteSpace='pre-line';
+ if(!p.description)desc.textContent=p.name+' · '+p.category;
+ const points=[specs.benefits].flat().filter(Boolean);
+ if(points.length)desc.insertAdjacentHTML('afterend','<ul>'+points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>');
+ info.querySelector('#emi').onclick=()=>{
+   const box=document.createElement('dialog');box.className='estimate';
+   box.innerHTML=`<button class="mini">Close</button><h2>EMI calculator</h2><label>Annual interest (%) <input type="number" value="15" min="0" max="100" step="0.1"></label><div></div><small>Illustrative monthly instalments for one item. Fees and taxes on interest excluded. Your bank determines eligibility, rates and available tenures at checkout.</small>`;
+   document.body.append(box);box.onclose=()=>box.remove();box.querySelector('button').onclick=()=>box.close();
+   const rate=box.querySelector('input');
+   rate.oninput=()=>{
+     const r=Number(rate.value)/1200;
+     box.querySelector('div').innerHTML=rate.checkValidity()?table([3,6,9,12,18,24].map(n=>{
+       const payment=r?p.price*r/(1-(1+r)**-n):p.price/n;
+       return [n+' months',money(payment)+'/mo · '+money(payment*n)+' total'];
+     })):'Enter a rate between 0 and 100.';
+   };rate.oninput();box.showModal();
+ };
+ const tech=root.querySelector('.data-card');tech.id='information';
+ tech.innerHTML=`<h2>Product information</h2><div class="spec-columns">${[...groups].map(([label,items],i)=>`<details ${i?'':'open'}><summary>${label}</summary>${table(items)}</details>`).join('')}</div>`;
+ const wrap=gallery.querySelector('#zoomWrap'),photo=gallery.querySelector('img');
+ wrap.tabIndex=0;wrap.setAttribute('role','button');wrap.setAttribute('aria-label','Enlarge product photo');
+ wrap.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();wrap.click()}};
+ const zoom=document.createElement('div');zoom.className='magnifier';zoom.hidden=true;
+ const enlarged=new Image();enlarged.alt='';zoom.append(enlarged);grid.append(zoom);
+ wrap.onpointermove=e=>{
+   if(e.pointerType!=='mouse'||innerWidth<980)return;
+   const rect=wrap.getBoundingClientRect();
+   const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
+   if(enlarged.src!==photo.src)enlarged.src=photo.src;
+   zoom.hidden=false;zoom.style.top=gallery.offsetTop+'px';
+   enlarged.style.transform='translate('+(-x*60)+'%,'+(-y*60)+'%)';
+ };
+ wrap.onpointerleave=wrap.onclick=()=>zoom.hidden=true;
+ gallery.insertAdjacentHTML('beforeend','<small>Click to enlarge</small>');
+ if(pics.length>1){
+   const slides=document.createElement('section');slides.className='brand-slides';
+   slides.innerHTML='<h2>Product gallery</h2><button aria-label="Previous photo">‹</button><img alt="Product view"><button aria-label="Next photo">›</button>';
+   let current=0;
+   function move(step){current=(current+step+pics.length)%pics.length;slides.querySelector('img').src=pics[current]}
+   slides.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>move(i?1:-1));move(0);tech.before(slides);
+ }
+ recommendations(p,grid).catch(()=>{});
+}
+async function recommendations(p,grid){
+ const {products}=await (await fetch('/api/products')).json();
+ const others=products.filter(x=>x.id!==p.id&&x.active&&x.stock>0);
+ const same=others.filter(x=>x.category===p.category);
+ const identity=x=>{
+   const spec=parseSpecs(x),model=spec.parameters?.Model||spec.Model||spec.model;
+   return model&&spec.Brand?JSON.stringify([spec.Brand,model]):null;
+ };
+ const family=identity(p);
+ const siblings=family?same.filter(x=>identity(x)===family):[];
+ if(siblings.length){
+   const options=[p,...siblings].map(x=>{
+     const attrs=parseSpecs(x).parameters||{};
+     const label=[attrs.Colour,attrs.Size,attrs.RAM,attrs.Storage].filter(Boolean).join(' · ')||x.name;
+     return `<a href="/product?id=${Number(x.id)}" ${x===p?'aria-current="page"':''}>${esc(label)}<br>${money(x.price)}</a>`;
+   });
+   grid.querySelector('.pay-links').insertAdjacentHTML('afterend','<strong>Available options</strong><div class="variants">'+options.join('')+'</div>');
+ }
+ const items=(same.length?same:others).slice(0,16);
+ if(!items.length)return;
+ const section=document.createElement('section');section.className='related';
+ const image=x=>esc(x.images?.listing||x.image_url||findCategoryImage(x));
+ section.innerHTML=`<h2>${same.length?'More in '+esc(p.category):'Explore other products'}</h2>
+ <div class="rail"><button aria-label="Previous products">‹</button><div>${items.map(x=>`<a href="/product?id=${Number(x.id)}"><img loading="lazy" src="${image(x)}" alt="">${esc(x.name)}<strong>${money(x.price)}</strong></a>`).join('')}</div><button aria-label="Next products">›</button></div>`;
+ grid.after(section);
+ const track=section.querySelector('.rail div');
+ section.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>track.scrollBy({left:track.clientWidth*(i?1:-1),behavior:'smooth'}));
+ const other=others.find(x=>x.category!==p.category&&x.images?.listing)||others.find(x=>x.category!==p.category)||others[0];
+ if(p.stock<1)return;
+ const pair=[p,other];
+ section.insertAdjacentHTML('beforeend',`<h2>Buy together</h2><div class="pair">${pair.map(x=>`<label><input type="checkbox" checked><img src="${image(x)}" alt="">${esc(x.name)} · ${money(x.price)}</label>`).join('')}<button></button></div>`);
+ const box=section.querySelector('.pair'),button=box.querySelector('button');
+ const selected=()=>pair.filter((x,i)=>box.querySelectorAll('input')[i].checked);
+ box.onchange=()=>{const list=selected();button.disabled=!list.length;button.textContent='Add '+list.length+' to cart · '+money(list.reduce((n,x)=>n+Number(x.price),0))};
+ box.onchange();button.onclick=()=>{
+   for(const x of selected())addCart(x,false,true);
+   location.href='/?cart=1';
+ };
+}
+
 function render(p) {
   document.title = `${p.name} | BuyThing`;
   document.getElementById('crumbCategory').href='/?category='+encodeURIComponent(p.category);
@@ -173,11 +289,13 @@ function render(p) {
       <div id="reviewsBox" class="muted" style="margin-top:10px">Loading reviews...</div>
     </section>`;
 
+  details(p,specs,specRows,pics);
   document.getElementById('zoomWrap')?.addEventListener('click', () => openZoom(document.getElementById('mainImg').src, p.name));
   root.querySelectorAll('[data-pic]').forEach(btn => btn.onclick = () => {
     document.getElementById('mainImg').src = pics[Number(btn.dataset.pic)];
     root.querySelectorAll('[data-pic]').forEach(b => b.classList.toggle('active', b === btn));
   });
+  root.querySelectorAll('[data-pic]').forEach(btn=>{btn.onpointerenter=e=>{if(e.pointerType==='mouse')btn.click()};btn.onfocus=()=>btn.click()});
   document.getElementById('pinCheckBtn')?.addEventListener('click', () => {
     const val = document.getElementById('pinInput').value.trim();
     const res = document.getElementById('pinResult');

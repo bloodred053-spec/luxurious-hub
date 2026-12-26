@@ -193,3 +193,88 @@ body,button,input,textarea,select,h1,h2,h3,h4,.brand-name strong,.hero-copy h1,.
 .value-options button[aria-pressed=true]:after{content:" ×"}
 .to-top{display:block;text-align:center;padding:15px;background:#32485e;color:white;font-weight:600}
 .to-top:hover{background:#435b75;color:white}
+
+.header-actions{position:relative}
+.account-menu:not([hidden]){position:absolute;z-index:1001;right:0;top:100%;display:grid;grid-template-columns:1fr 1fr;width:min(430px,94vw);padding:18px;gap:14px;background:#fff;color:#17283a;border-radius:6px;box-shadow:0 6px 24px #00152c36;text-align:left}
+.account-menu>div:last-child{border-left:1px solid #ddd;padding-left:16px}
+.account-menu .access{grid-column:1/-1;text-align:center;border-bottom:1px solid #ddd;padding-bottom:12px}
+.account-menu .access>a,.pair button,#productPageContent #addCartBtn{background:#ffda46;color:#172333;border:none;border-radius:24px;padding:11px 20px;font-weight:bold}
+.account-menu .access>a{display:block;width:70%;margin:0 auto 6px;text-align:center}
+.account-menu>div:not(.access) a{display:block;margin-top:10px;font-size:14px}
+.account-menu a:hover{text-decoration:underline;color:#974315}
+.site-header .account-menu small{color:#344658}
+.account-open:before{content:'';position:fixed;inset:0;background:#00112580;z-index:90}
+.account-open .site-header{position:sticky;top:0;z-index:100}
+.detail-page{background:white;color:#172431}
+.detail-search{display:flex;max-width:850px;width:100%;margin:auto}
+.detail-search input{flex:1;min-width:0;border:none;border-radius:5px 0 0 5px;padding:11px}
+.detail-search button{background:#ffc563;border-radius:0 5px 5px 0;padding:0 18px}
+.detail-page .header-actions .btn{background:#ffc563;color:#152537}
+.detail-page .container{max-width:1480px;width:95%}
+.detail-page .pdp-grid{display:grid;position:relative;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(240px,.64fr);gap:24px;align-items:start}
+.gallery{position:sticky;top:85px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.gallery .pdp-main-img{grid-column:2;grid-row:1;background:#fff;border:0}
+.gallery .pdp-main-img img{object-fit:contain;padding:0}
+.gallery .pdp-main-img:hover img{transform:none}
+.gallery small{grid-column:2;text-align:center;color:#276a84}
+.gallery .pdp-thumbs{grid-column:1;grid-row:1;display:flex;flex-direction:column;margin:0}
+.gallery .pdp-thumbs button{width:48px;height:55px;border:1px solid #a9b4be}
+.gallery .pdp-thumbs button.active{outline:2px solid #007594}
+.magnifier{position:absolute;left:42%;right:0;height:min(66vh,560px);overflow:hidden;background:white;z-index:8;box-shadow:0 4px 22px #00193142;pointer-events:none}
+.magnifier img{width:250%;height:250%;max-width:none;max-height:none;object-fit:contain}
+.detail-page .pdp-info h1{font:500 clamp(22px,1.85vw,30px)/1.25 Arial;margin:10px 0}
+.detail-page .pdp-price-box{background:white;border:solid #ddd;border-width:1px 0;padding:14px 0;margin:16px 0}
+.detail-page .pdp-price{font:500 30px Arial}
+.detail-page .pdp-info h3,.related h2,.brand-slides h2{margin:22px 0 12px}
+.detail-page .pdp-info li{margin:6px 18px;font-size:14px}
+.buy-panel,.estimate{border:1px solid #cad4de;border-radius:10px;padding:18px;background:white}
+.buy-panel>strong{font-size:24px}
+.buy-panel>p{color:#147453;margin:10px 0}
+.buy-panel .pdp-box{padding:10px 0;background:white;border:0}
+.buy-panel .pdp-buy-row{display:grid;grid-template-columns:1fr;gap:9px}
+.buy-panel :is(.mini,#productQty,.btn){width:100%;min-width:0}
+.buy-panel #buyNowBtn{background:#ffa624;color:#132336;border-radius:22px}
+.buy-panel .mini{margin-top:10px}
+.pay-links{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0;color:#006384;font-size:14px}
+.pay-links button{color:inherit;font-size:inherit}
+.pay-links :hover,.rail a:hover{text-decoration:underline}
+.estimate{margin:auto;width:min(94vw,460px);color:#132336}
+.estimate::backdrop{background:#00162480}
+.estimate button{float:right}
+.estimate input{border:1px solid #aaa;padding:7px;margin:14px 0}
+.detail-page .pdp-specs,.estimate table{width:100%;font-size:14px;table-layout:fixed;margin-bottom:14px}
+.detail-page .pdp-specs :is(th,td){padding:9px;text-align:left;overflow-wrap:anywhere;border-bottom:1px solid #e4e9ed}
+.detail-page .pdp-specs th{text-transform:capitalize;width:42%;background:#f5f8fa}
+.spec-columns{columns:2;column-gap:22px;margin-top:18px}
+.spec-columns details{break-inside:avoid;margin-bottom:8px}
+.spec-columns summary{background:#edf6f7;padding:14px;cursor:pointer;font-weight:bold}
+.related,.brand-slides{border-top:1px solid #ddd;margin-top:28px}
+.rail,.pair{display:flex;gap:16px;align-items:center}
+.rail div{display:flex;gap:18px;overflow:auto;scroll-snap-type:x mandatory;flex:1}
+.rail a{flex:none;width:155px;scroll-snap-align:start;font-size:14px;color:#006484}
+.rail strong{display:block;color:#142739;margin:7px 0}
+.rail img,.pair img{width:100%;height:144px;object-fit:contain;display:block;margin:0 auto 10px}
+.rail button,.brand-slides button{border:1px solid #bec9d2;font-size:26px;padding:9px;border-radius:7px;background:white}
+.pair{flex-wrap:wrap}
+.pair label{font-size:14px;max-width:220px;cursor:pointer}
+.pair img{height:92px}
+.brand-slides{display:grid;grid-template-columns:auto 1fr auto;align-items:center}
+.brand-slides h2{grid-column:1/-1}
+.brand-slides img{max-height:430px;margin:auto;object-fit:contain}
+@media(max-width:979px){
+.detail-page .pdp-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+.gallery{position:static;width:100%;max-width:460px;margin:auto}
+.gallery .pdp-main-img{grid-row:1;grid-column:1/-1;max-height:48vh}
+.gallery .pdp-thumbs{grid-row:2;grid-column:1/-1;flex-direction:row}
+.gallery small{display:none}
+.spec-columns{columns:1}
+.detail-page .header-main{display:flex!important;flex-wrap:wrap;gap:10px}
+.detail-search{order:3;flex-basis:100%}
+.detail-page .header-actions{margin-left:auto}
+.rail{gap:6px}.rail a{width:125px}.pair label{width:44%}
+}
+@media(max-width:600px){.account-menu:not([hidden]){position:fixed;top:58px;right:3vw}}
+.variants{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+.variants a{font-size:13px;line-height:1.6;padding:7px 11px;border-radius:7px;border:1px solid #9daeba}
+.variants a:is([aria-current],:hover){background:#edf8fd;outline:2px solid #127592}
+.pay-links button{background:none;border:0;padding:0;cursor:pointer}

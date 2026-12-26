@@ -886,9 +886,18 @@ async function load() {
       document.querySelector('#recentItems').innerHTML=recent.map(renderCard).join('');
     }
     if(cfg.about)document.querySelector('#storeSummary').textContent=cfg.about;
-    if(location.hash==='#best-sellers')document.querySelector('#best-sellers').scrollIntoView();
+
     const query=new URLSearchParams(location.search);
     if(query.has('category'))browseCategory(query.get('category'));
+    const action=query.get('access');
+    if(action){
+      history.replaceState({},'','/');
+      if(['login','register'].includes(action))openAccount(action);
+      if(action==='wish')openWishlist();
+      if(action==='track')trackOrder();
+      if(action==='help')openContact();
+    }
+    if(location.hash==='#best-sellers')document.querySelector('#best-sellers').scrollIntoView();
     if(query.has('checkout')){history.replaceState({},'','/');openCheckout();}
     applyListingControls();
     if (new URLSearchParams(location.search).get('cart') === '1') {

@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/luxury-hub.css">
 <link rel="stylesheet" href="/buy.css"></head>
-<body>
+<body class="detail-page">
   <div class="site-announcement">
     Complimentary Shipping Across India Above ₹499 <span>·</span> GST Tax Invoices Available
   </div>
@@ -22,10 +22,10 @@
           <div class="brand-monogram">B</div>
           <div class="brand-name"><strong>BuyThing</strong><small>Curated Marketplace</small></div>
         </a>
-        <div></div>
+        <form action="/" class="detail-search"><input type="hidden" name="category" value="ALL"><input name="q" aria-label="Search BuyThing" placeholder="Search BuyThing" required><button>Search</button></form>
         <div class="header-actions">
-          <a class="btn btn-ghost btn-sm" href="/">Continue Shopping</a>
-          <a class="btn btn-sm" href="/?cart=1">Shopping Bag</a>
+          <button class="icon-action" aria-label="Account">Account ▾</button>
+          <a class="btn btn-sm" href="/?cart=1">Cart</a>
         </div>
       </div>
     </div>
@@ -36,7 +36,7 @@
     <div id="productPageContent" class="panel">Loading product details...</div>
   </main>
 
-  <footer class="site-footer">
+  <a href="#" class="to-top">Back to top ↑</a><footer class="site-footer">
     <div class="container">
       <div class="footer-bottom">
         <span>© 2026 BuyThing. All rights reserved.</span>
@@ -45,5 +45,5 @@
     </div>
   </footer>
   <script src="/fallback.js"></script><script src="/product-page.js"></script>
-</body>
+<script src="/account-menu.js"></script></body>
 </html>
