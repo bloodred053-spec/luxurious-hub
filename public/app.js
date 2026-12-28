@@ -181,7 +181,7 @@ function renderMegaMenu(name){
 
     }
     if(shop)action(expanded?'See less  ⌃':'See all  ⌄',()=>{rootScroll=menu.scrollTop;expanded=!expanded;renderMegaMenu()});
-    if(section==='Programs & Features')link('Sell on BuyThing','/seller');
+    if(section==='Programs & Features')link('Sell on Buythings','/seller');
   }
   heading('Help & Settings');
   action('Your Account',()=>{closeMegaMenu();openAccount()});
@@ -292,7 +292,7 @@ function brandOf(p){
 }
 function browseCategory(cat) {
   document.body.classList.add('browsing');
-  document.title=(cat==='ALL'?'All products':cat)+' | BuyThing';
+  document.title=(cat==='ALL'?'All products':cat)+' | Buythings';
   const mobile=['Mobiles','Mobiles & Smartphones','Smartphones & Basic Mobiles','Mobiles & Accessories'].includes(cat);
   const children=mobile?['Mobile Accessories','Smartphones & Basic Mobiles','Smartwatches','Cases & Covers','Power Banks','Chargers','TWS Earbuds']:buyChildren(cat);
   const parent=lhFlattenCategories().find(x=>x.label===cat)?.dept;
@@ -556,7 +556,7 @@ function openSimple(title, html) {
   const content = document.getElementById('modalContent');
   if (!modal || !content) return;
   modal.classList.add('show');
-  content.innerHTML = `<button type="button" class="modal-close" onclick="closeModal()">×</button><div class="eyebrow">BuyThing</div><h2 style="font-size:26px;margin-bottom:14px">${esc(title)}</h2><div>${html}</div>`;
+  content.innerHTML = `<button type="button" class="modal-close" onclick="closeModal()">×</button><div class="eyebrow">Buythings</div><h2 style="font-size:26px;margin-bottom:14px">${esc(title)}</h2><div>${html}</div>`;
 }
 
 /* ---------- Multi-Payment Indian & Global Checkout ---------- */
@@ -696,7 +696,7 @@ async function startRazorpay(customer) {
     });
     const rz = new Razorpay({
       key: r.keyId, amount: Math.round(r.amount * 100), currency: r.currency,
-      name: 'BuyThing', description: 'Order ' + r.orderId, order_id: r.razorpayOrderId,
+      name: 'Buythings', description: 'Order ' + r.orderId, order_id: r.razorpayOrderId,
       prefill: { name: customer.name, email: customer.email, contact: customer.phone },
       theme: { color: '#121212' },
       modal:{ondismiss:()=>submit.disabled=false},
@@ -721,10 +721,11 @@ async function downloadInvoice(orderId, phone = '') {
     const inv = r.invoice;
     const taxable = Math.round((inv.total / 1.18) * 100) / 100;
     const gst = Math.round((inv.total - taxable) * 100) / 100;
+    const gstinLine = inv.store?.gstin ? `GSTIN: ${inv.store.gstin}` : 'Bill of Supply (GST not applicable)';
     const addr = [inv.customer.address, inv.customer.area, inv.customer.city, inv.customer.state, inv.customer.pincode].filter(Boolean).join(', ');
     const win = window.open('', '_blank', 'width=840,height=920');
     if (!win) return alert('Please allow popups to download your invoice.');
-    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>GST Tax Invoice - ${esc(inv.orderId)}</title><style>body{font-family:Arial,sans-serif;color:#121212;padding:36px;max-width:780px;margin:auto}.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #121212;padding-bottom:16px;margin-bottom:22px}.brand{font:700 24px Georgia,serif;letter-spacing:.08em}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{padding:10px;border-bottom:1px solid #E6E6E6;text-align:left;font-size:13px}th{background:#FAFAFA}.tot{margin-left:auto;width:300px;font-size:13px}.tot div{display:flex;justify-content:space-between;padding:4px 0}.grand{font-size:16px;font-weight:700;border-top:2px solid #121212;margin-top:8px;padding-top:8px}.btn{background:#121212;color:#fff;border:0;padding:10px 20px;border-radius:4px;cursor:pointer;margin-top:18px}@media print{.btn{display:none}}</style></head><body><div class="hdr"><div><div class="brand">BuyThing</div><div style="font-size:12px;color:#666">Tax Invoice / Bill of Supply<br>${esc(inv.store.address || 'India')} ${inv.store.email ? '· ' + esc(inv.store.email) : ''}</div></div><div style="text-align:right;font-size:12.5px"><strong>Order ID:</strong> ${esc(inv.orderId)}<br><strong>Date:</strong> ${esc(new Date(inv.createdAt).toLocaleString('en-IN'))}<br><strong>Payment:</strong> ${esc(String(inv.paymentMethod || '').toUpperCase())} (${esc(inv.paymentStatus || '')})</div></div><div style="font-size:13px;margin-bottom:14px"><strong>Bill &amp; Ship To:</strong><br>${esc(inv.customer.name)}<br>${esc(addr)}<br>Mobile: ${esc(inv.customer.phone)}</div><table><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>${inv.items.map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${rupee(i.price)}</td><td>${rupee(i.total)}</td></tr>`).join('')}</tbody></table><div class="tot"><div><span>Taxable Value (excl. GST)</span><span>₹${taxable.toLocaleString('en-IN')}</span></div><div><span>CGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>SGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>Discount</span><span>${inv.discount ? '− ' + rupee(inv.discount) : '₹0'}</span></div><div><span>Shipping</span><span>${inv.shipping ? rupee(inv.shipping) : 'Free'}</span></div><div class="grand"><span>Total (incl. GST)</span><span>${rupee(inv.total)}</span></div></div><button class="btn" onclick="window.print()">Print / Save PDF</button></body></html>`);
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${inv.store.gstin ? 'GST Tax Invoice' : 'Bill of Supply'} - ${esc(inv.orderId)}</title><style>body{font-family:Arial,sans-serif;color:#121212;padding:36px;max-width:780px;margin:auto}.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #121212;padding-bottom:16px;margin-bottom:22px}.brand{font:700 24px Georgia,serif;letter-spacing:.08em}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{padding:10px;border-bottom:1px solid #E6E6E6;text-align:left;font-size:13px}th{background:#FAFAFA}.tot{margin-left:auto;width:300px;font-size:13px}.tot div{display:flex;justify-content:space-between;padding:4px 0}.grand{font-size:16px;font-weight:700;border-top:2px solid #121212;margin-top:8px;padding-top:8px}.btn{background:#121212;color:#fff;border:0;padding:10px 20px;border-radius:4px;cursor:pointer;margin-top:18px}@media print{.btn{display:none}}</style></head><body><div class="hdr"><div><div class="brand">Buythings</div><div style="font-size:12px;color:#666">${inv.store.gstin ? 'GST Tax Invoice' : 'Bill of Supply'}<br>${esc(inv.store.address || 'Address to be added')} ${inv.store.email ? '· ' + esc(inv.store.email) : ''}<br>${inv.store.phone ? esc(inv.store.phone) : ''}<br>${esc(gstinLine)}</div></div><div style="text-align:right;font-size:12.5px"><strong>Order ID:</strong> ${esc(inv.orderId)}<br><strong>Date:</strong> ${esc(new Date(inv.createdAt).toLocaleString('en-IN'))}<br><strong>Payment:</strong> ${esc(String(inv.paymentMethod || '').toUpperCase())} (${esc(inv.paymentStatus || '')})</div></div><div style="font-size:13px;margin-bottom:14px"><strong>Bill &amp; Ship To:</strong><br>${esc(inv.customer.name)}<br>${esc(addr)}<br>Mobile: ${esc(inv.customer.phone)}</div><table><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>${inv.items.map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${rupee(i.price)}</td><td>${rupee(i.total)}</td></tr>`).join('')}</tbody></table><div class="tot"><div><span>Taxable Value (excl. GST)</span><span>₹${taxable.toLocaleString('en-IN')}</span></div><div><span>CGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>SGST (9%)</span><span>₹${(gst / 2).toFixed(2)}</span></div><div><span>Discount</span><span>${inv.discount ? '− ' + rupee(inv.discount) : '₹0'}</span></div><div><span>Shipping</span><span>${inv.shipping ? rupee(inv.shipping) : 'Free'}</span></div><div class="grand"><span>Total (incl. GST)</span><span>${rupee(inv.total)}</span></div></div><button class="btn" onclick="window.print()">Print / Save PDF</button></body></html>`);
     win.document.close();
   } catch (e) { alert(e.message); }
 }
@@ -847,10 +848,10 @@ async function customerLogout() {
 }
 
 function openContact() {
-  openSimple('Customer Support', `<p>${[state.config.email,state.config.phone,state.config.address].filter(Boolean).map(esc).join('<br>')||'Sign in to view your orders and request a return.'}</p>`);
+  openSimple('Customer Support', `<p>${[state.config.email,state.config.phone,state.config.address].filter(Boolean).map(esc).join('<br>')||'Sign in to view your orders and request a return.'}</p><p class="muted" style="font-size:13px">Grievance Officer: Hammad Marediya · ${esc(state.config.phone||'')}. <button type="button" class="footer-link" onclick="openPolicy('Grievance Officer')">View details</button></p>`);
 }
 function openPolicy(title) {
-  const copy={'Shipping Policy':state.config.shipping,'Returns & Refunds':state.config.returns,'About BuyThing':state.config.about}[title];
+  const copy={'Shipping Policy':state.config.shipping,'Returns & Refunds':state.config.returns,'About Buythings':state.config.about,'Privacy Policy':state.config.privacy,'Terms & Conditions':state.config.terms,'Grievance Officer':state.config.grievance}[title];
   if(copy)return openSimple(title,'<p style="white-space:pre-line">'+esc(copy)+'</p>');
   openSimple(title, `<p class="muted">Our ${esc(title.toLowerCase())} ensures transparent pricing, verified merchants, and prompt support across India.</p>`);
 }

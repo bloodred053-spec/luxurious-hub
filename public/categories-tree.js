@@ -1,4 +1,4 @@
-/* Shared Amazon-style Hierarchical Category & Sub-Category Tree for BuyThing.
+/* Shared Amazon-style Hierarchical Category & Sub-Category Tree for Buythings.
  * Used identically by Admin (Product Maintenance & Manage Categories/Parameters)
  * and Customer Storefront (Mega-Menu & Multi-Category Filtering).
  */

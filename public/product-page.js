@@ -70,7 +70,7 @@ async function loadReviews(productId) {
               <div id="revMsg" class="muted" style="font-size:12px"></div>
             </form>` : `
             <h3 style="font-size:18px;margin-bottom:6px">Share Your Experience</h3>
-            <p class="muted" style="font-size:13px">Sign in to your BuyThing account to post a verified rating and review.</p>
+            <p class="muted" style="font-size:13px">Sign in to your Buythings account to post a verified rating and review.</p>
             <a class="btn btn-outline btn-sm" href="/">Sign in from Storefront</a>`}
         </div>
       </div>
@@ -220,7 +220,7 @@ async function recommendations(p,grid){
 }
 
 function render(p) {
-  document.title = `${p.name} | BuyThing`;
+  document.title = `${p.name} | Buythings`;
   document.getElementById('crumbCategory').href='/?category='+encodeURIComponent(p.category);
   document.getElementById('crumbCategory').textContent = p.category || 'Product';
   const mainUrl = p.images?.large || p.image_url || findCategoryImage(p);
@@ -228,7 +228,7 @@ function render(p) {
   const off = Number(p.mrp) > Number(p.price) ? Math.round((1 - p.price / p.mrp) * 100) : 0;
   const seller = p.seller_business_name
     ? `<a href="/store?id=${Number(p.public_seller_id)}" style="font-weight:600;border-bottom:1px solid var(--gold)">${esc(p.seller_business_name)}</a>`
-    : '<strong>BuyThing Direct</strong>';
+    : '<strong>Buythings Direct</strong>';
   const specs = parseSpecs(p);
   const specRows = Object.entries(specs).filter(([k]) => !['benefits', 'whats_in_box', 'gst_percent', 'sku', 'assigned_categories','mfc_codes','op_codes','shipping_cost','parcel_size'].includes(k.toLowerCase()))
     .flatMap(([k, v]) => typeof v === 'object' && v !== null ? Object.entries(v).map(([a, b]) => [k==='parameters'?a:k + ' · ' + a, String(b)]) : [[k, String(v)]]);
@@ -253,7 +253,7 @@ function render(p) {
           <span class="gst-badge">Inclusive of all taxes (GST ${Number(specs.gst_percent || 18)}%)</span>
         </div>
 
-        <p style="font-size:14px;color:var(--ink-soft);line-height:1.65;margin:0 0 14px">${esc(p.description || 'Curated quality product available exclusively on BuyThing.')}</p>
+        <p style="font-size:14px;color:var(--ink-soft);line-height:1.65;margin:0 0 14px">${esc(p.description || 'Curated quality product available exclusively on Buythings.')}</p>
 
         <div class="pdp-box">
           <div style="font-size:12px;color:var(--muted)">Sold by</div>
