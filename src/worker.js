@@ -75,7 +75,7 @@ async function attachImageVariants(env, rows){
     return p;
   });
 }
-async function listProducts(env,url,includeInactive=false){let q="SELECT p.*,s.business_name AS seller_business_name,s.id AS public_seller_id FROM products p LEFT JOIN sellers s ON s.id=p.seller_id";const where=[];const binds=[];const search=(url.searchParams.get('q')||'').trim();const category=(url.searchParams.get('category')||'').trim();if(!includeInactive){where.push('p.active=1');where.push("(p.seller_id IS NULL OR (p.approval_status='approved' AND s.status='approved'))");}if(search){where.push('(p.name LIKE ? OR p.slug LIKE ? OR p.category LIKE ? OR p.specifications LIKE ?)');const v=`%${search}%`;binds.push(v,v,v,v);}if(where.length)q+=' WHERE '+where.join(' AND ');q+=' ORDER BY p.created_at DESC';let {results=[]}=await env.DB.prepare(q).bind(...binds).all();if(category)results=results.filter(p=>globalThis.lhProductMatchesCategory(p,category));return attachImageVariants(env,results)}
+async function listProducts(env,url,includeInactive=false){let q="SELECT p.*,s.business_name AS seller_business_name,s.id AS public_seller_id FROM products p LEFT JOIN sellers s ON s.id=p.seller_id";const where=[];const binds=[];const search=(url.searchParams.get('q')||'').trim();const category=(url.searchParams.get('category')||'').trim();if(!includeInactive){where.push('p.active=1');where.push("(p.seller_id IS NULL OR (p.approval_status='approved' AND s.status='approved'))");}for(const word of search.split(/\s+/).filter(Boolean).slice(0,6)){where.push('(p.name LIKE ? OR p.slug LIKE ? OR p.category LIKE ? OR p.description LIKE ? OR p.specifications LIKE ?)');const v=`%${word}%`;binds.push(v,v,v,v,v);}if(where.length)q+=' WHERE '+where.join(' AND ');q+=' ORDER BY p.created_at DESC';let {results=[]}=await env.DB.prepare(q).bind(...binds).all();if(category)results=results.filter(p=>globalThis.lhProductMatchesCategory(p,category));return attachImageVariants(env,results)}
 async function createOrder(env,data,paymentMethod,customerId=null){if(!data||!Array.isArray(data.items)||!data.items.length)return bad('Cart is empty');const customer=data.customer||{};for(const k of ['name','phone','address','city','state','pincode'])if(!text(customer[k]).trim())return bad(`Missing ${k}`);if(!/^\d{10}$/.test(text(customer.phone).replace(/\D/g,'')))return bad('Invalid mobile number');if(!/^\d{6}$/.test(text(customer.pincode)))return bad('Invalid pincode');
   if(data.items.length>50)return bad('Too many items in one order.');
   const quantities=new Map();for(const x of data.items){const id=Number(x?.productId),qty=Number(x?.qty);if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(qty)||qty<1||qty>100)return bad('Invalid cart item');quantities.set(id,(quantities.get(id)||0)+qty);}
@@ -101,7 +101,7 @@ async function razorpayPayment(env,paymentId){const res=await fetch(`https://api
 async function withHeaders(response){const h=new Headers(response.headers);h.set('x-content-type-options','nosniff');h.set('referrer-policy','strict-origin-when-cross-origin');h.set('x-frame-options','SAMEORIGIN');h.set('permissions-policy','camera=(),microphone=(),geolocation=()');h.set('content-security-policy',"default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' https://checkout.razorpay.com; connect-src 'self' https://api.razorpay.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self';");return new Response(response.body,{status:response.status,headers:h});}
 export default {async fetch(request,env){const url=new URL(request.url);try{
   if(url.pathname.startsWith('/api/')){
-    if(request.method==='GET'&&url.pathname==='/api/config'){const s=await getSettings(env);return json({storeName:'BuyThing',email:s.email,phone:s.phone,address:s.address,shipping:s.shipping_policy,returns:s.returns_policy,about:s.about_text,tagline:s.tagline||'THE EVERYDAY EDIT',whatsapp:s.whatsapp||'',freeShipping:Number(s.free_shipping||499),shippingFee:Number(s.shipping_fee||49),codEnabled:s.cod_enabled!=='0',onlinePaymentEnabled:Boolean(env.RAZORPAY_KEY_ID&&env.RAZORPAY_KEY_SECRET)})}
+    if(request.method==='GET'&&url.pathname==='/api/config'){const s=await getSettings(env);return json({storeName:'BuyThing',email:s.email,phone:s.phone,address:s.address,shipping:s.shipping_policy,returns:s.returns_policy,about:s.about_text,privacy:s.privacy_policy,terms:s.terms_policy,grievance:s.grievance_policy,tagline:s.tagline||'THE EVERYDAY EDIT',whatsapp:s.whatsapp||'',freeShipping:Number(s.free_shipping||499),shippingFee:Number(s.shipping_fee||49),codEnabled:s.cod_enabled!=='0',onlinePaymentEnabled:Boolean(env.RAZORPAY_KEY_ID&&env.RAZORPAY_KEY_SECRET)})}
     if(request.method==='GET'&&url.pathname==='/api/category-fields'){
       const {results}=await env.DB.prepare('SELECT category,fields,choices FROM category_fields').all();
       return json({choices:Object.fromEntries(results.map(r=>[r.category,JSON.parse(r.choices)])),definitions:Object.fromEntries(results.map(r=>[r.category,JSON.parse(r.fields)]))});
@@ -282,7 +282,7 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
         if(!businessName||!contactName)return bad('Business name and contact name are required.');
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return bad('Enter a valid email address.');
         if(!/^\d{10}$/.test(phone))return bad('Enter a valid 10-digit Indian mobile number.');
-        if(gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return bad('GSTIN must contain 15 letters/numbers. Leave it blank if you do not have one.');
+        if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]{3}$/.test(gstin))return bad('A valid 15-character GSTIN is required to sell.');
         if(password.length<10)return bad('Password must be at least 10 characters long.');
         const existing=await env.DB.prepare('SELECT id FROM sellers WHERE email=?').bind(email).first();
         if(existing)return bad('An account with this email already exists. Use Seller Login or contact the store admin.',409);
@@ -364,10 +364,23 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
         const shipStatusMap={Accepted:'Label Created',Packed:'Label Created',Shipped:'Picked Up','In Transit':'In Transit','Out for Delivery':'Out for Delivery',Delivered:'Delivered'};
         const shipStatus=shipStatusMap[status]||'Label Created';
         try{
-          await env.DB.prepare('INSERT INTO shipments(order_id,carrier,tracking_number,tracking_url,estimated_delivery,shipment_status,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET carrier=excluded.carrier,tracking_number=CASE WHEN excluded.tracking_number<>\'\' THEN excluded.tracking_number ELSE shipments.tracking_number END,tracking_url=CASE WHEN excluded.tracking_url<>\'\' THEN excluded.tracking_url ELSE shipments.tracking_url END,shipment_status=excluded.shipment_status,updated_at=excluded.updated_at').bind(row.order_id,carrier,tracking,trackingUrl,text(d.estimatedDelivery).trim().slice(0,60),shipStatus,now()).run();
+          const parts=await env.DB.prepare('SELECT COUNT(DISTINCT COALESCE(seller_id,0)) AS n FROM order_items WHERE order_id=?').bind(row.order_id).first();
+          if(Number(parts?.n)>1)await env.DB.prepare("INSERT OR IGNORE INTO shipments(order_id,carrier,tracking_number,tracking_url,estimated_delivery,shipment_status,updated_at) VALUES(?,'Multiple sellers','','','','Label Created',?)").bind(row.order_id,now()).run();
+          else await env.DB.prepare('INSERT INTO shipments(order_id,carrier,tracking_number,tracking_url,estimated_delivery,shipment_status,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET carrier=excluded.carrier,tracking_number=CASE WHEN excluded.tracking_number<>\'\' THEN excluded.tracking_number ELSE shipments.tracking_number END,tracking_url=CASE WHEN excluded.tracking_url<>\'\' THEN excluded.tracking_url ELSE shipments.tracking_url END,shipment_status=excluded.shipment_status,updated_at=excluded.updated_at').bind(row.order_id,carrier,tracking,trackingUrl,text(d.estimatedDelivery).trim().slice(0,60),shipStatus,now()).run();
           await env.DB.prepare('INSERT INTO shipment_events(order_id,status,description,location,created_at) VALUES(?,?,?,?,?)').bind(row.order_id,shipStatus,`${carrier}: Status updated to ${status}${tracking?` (AWB: ${tracking})`:''}.`,seller.business_name||'',now()).run();
         }catch(e){if(!/no such table: shipments/i.test(e?.message||''))console.error(e);}
         return json({ok:true,status,carrier,trackingNumber:tracking,trackingUrl});
+      }
+      if(url.pathname==='/api/seller/details'){
+        if(request.method==='GET'){const details=await env.DB.prepare('SELECT account_name,account_number,ifsc,upi FROM seller_details WHERE seller_id=?').bind(seller.id).first();return json({details:details||{},csrf:seller.csrf_token});}
+        if(request.method==='PUT'){
+          const d=await bodyJSON(request)||{};const name=text(d.account_name).trim().slice(0,120),acc=text(d.account_number).replace(/\s/g,''),ifsc=text(d.ifsc).trim().toUpperCase(),upi=text(d.upi).trim().slice(0,100);
+          if((name||acc||ifsc)&&!(name&&/^\d{9,18}$/.test(acc)&&/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)))return bad('Enter account holder name, 9 to 18 digit account number and a valid IFSC.');
+          if(upi&&!/^[\w.-]+@[\w.-]+$/.test(upi))return bad('Enter a valid UPI ID.');
+          if(!acc&&!upi)return bad('Add a bank account or a UPI ID.');
+          await env.DB.prepare('INSERT INTO seller_details(seller_id,account_name,account_number,ifsc,upi,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(seller_id) DO UPDATE SET account_name=excluded.account_name,account_number=excluded.account_number,ifsc=excluded.ifsc,upi=excluded.upi,updated_at=excluded.updated_at').bind(seller.id,name,acc,ifsc,upi,now()).run();
+          return json({ok:true});
+        }
       }
       if(request.method==='PATCH'&&url.pathname==='/api/seller/profile'){
         const d=await bodyJSON(request)||{};
@@ -376,6 +389,7 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
         const phone=text(d.phone||seller.phone).replace(/\D/g,'').slice(-10);
         const gstin=text(d.gstin??seller.gstin).trim().toUpperCase().slice(0,20);
         const address=text(d.address??seller.address).trim().slice(0,400);
+        if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]{3}$/.test(gstin))return bad('A valid 15-character GSTIN is required to sell.');
         if(!businessName||!contactName)return bad('Business name and contact person are required.');
         if(!/^\d{10}$/.test(phone))return bad('Enter a valid 10-digit mobile number.');
         if(gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return bad('Enter a 15-character GSTIN or leave it blank.');
@@ -385,7 +399,7 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
       if(request.method==='GET'&&url.pathname==='/api/seller/payouts'){
         const settings=await getSettings(env);
         const rate=Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)));
-        const sales=await env.DB.prepare("SELECT COALESCE(SUM(oi.price_snapshot*oi.qty),0) AS gross FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.seller_id=? AND o.status NOT IN ('Cancelled','Returned')").bind(seller.id).first();
+        const sales=await env.DB.prepare("SELECT COALESCE(SUM(oi.price_snapshot*oi.qty),0) AS gross FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.seller_id=? AND o.status='Delivered' AND (o.payment_method='cod' OR o.payment_status='captured')").bind(seller.id).first();
         const gross=Number(sales?.gross||0);
         const commission=Math.round(gross*rate)/100;
         const netTotal=Math.max(0,Math.round((gross-commission)*100)/100);
@@ -415,7 +429,7 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
     if(request.method==='GET'&&url.pathname==='/api/admin/payouts'){
       const settings=await getSettings(env);
       const rate=Math.min(50,Math.max(0,Number(settings.seller_commission_percent??10)));
-      const {results:sellers=[]}=await env.DB.prepare("SELECT s.id,s.business_name,s.email,s.status,COALESCE(SUM(CASE WHEN o.status NOT IN ('Cancelled','Returned') THEN oi.price_snapshot*oi.qty ELSE 0 END),0) AS gross_sales FROM sellers s LEFT JOIN order_items oi ON oi.seller_id=s.id LEFT JOIN orders o ON o.id=oi.order_id GROUP BY s.id ORDER BY gross_sales DESC,s.id DESC").all();
+      const {results:sellers=[]}=await env.DB.prepare("SELECT s.id,s.business_name,s.email,s.status,COALESCE(SUM(CASE WHEN o.status='Delivered' AND (o.payment_method='cod' OR o.payment_status='captured') THEN oi.price_snapshot*oi.qty ELSE 0 END),0) AS gross_sales FROM sellers s LEFT JOIN order_items oi ON oi.seller_id=s.id LEFT JOIN orders o ON o.id=oi.order_id GROUP BY s.id ORDER BY gross_sales DESC,s.id DESC").all();
       let payouts=[];
       try{({results:payouts=[]}=await env.DB.prepare('SELECT sp.*,s.business_name FROM seller_payouts sp JOIN sellers s ON s.id=sp.seller_id WHERE sp.deleted_at IS NULL ORDER BY sp.created_at DESC').all());}
       catch(e){if(!/no such table: seller_payouts/i.test(e?.message||''))throw e;}
@@ -466,12 +480,23 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
       await env.DB.prepare("UPDATE seller_payouts SET status=?,reference_id=CASE WHEN ?<>'' THEN ? ELSE reference_id END,paid_at=CASE WHEN ?='paid' THEN COALESCE(paid_at,?) ELSE paid_at END WHERE id=?").bind(status,ref,ref,status,now(),id).run();
       return json({ok:true});
     }
+    if(request.method==='GET'&&url.pathname==='/api/admin/seller-details'){const {results=[]}=await env.DB.prepare('SELECT s.id,s.business_name,s.gstin,d.account_name,d.account_number,d.ifsc,d.upi FROM sellers s LEFT JOIN seller_details d ON d.seller_id=s.id ORDER BY s.business_name').all();return json({sellers:results,csrf:auth.session.csrf_token});}
+    if(request.method==='PUT'&&/^\/api\/admin\/sellers\/\d+\/password$/.test(url.pathname)){
+      const id=Number(url.pathname.split('/')[4]),password=text((await bodyJSON(request))?.password);
+      if(password.length<10)return bad('Password must be at least 10 characters long.');
+      const salt=hexFromBytes(crypto.getRandomValues(new Uint8Array(16)));
+      const r=await env.DB.prepare('UPDATE sellers SET password_hash=?,password_salt=?,updated_at=? WHERE id=?').bind(await sellerPasswordHash(password,salt),salt,now(),id).run();
+      if(!r.meta?.changes)return bad('Seller not found',404);
+      await env.DB.prepare('DELETE FROM seller_sessions WHERE seller_id=?').bind(id).run();
+      return json({ok:true});
+    }
     if(request.method==='GET'&&url.pathname==='/api/admin/sellers'){
       const {results=[]}=await env.DB.prepare("SELECT id,business_name,contact_name,email,phone,gstin,address,status,status_note,created_at,updated_at FROM sellers ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 WHEN 'rejected' THEN 2 ELSE 3 END,created_at DESC").all();
       return json({sellers:results,csrf:auth.session.csrf_token});
     }
     if(request.method==='PATCH'&&/^\/api\/admin\/sellers\/\d+$/.test(url.pathname)){
       const id=Number(url.pathname.split('/').pop());const d=await bodyJSON(request)||{};const status=text(d.status);const note=text(d.note).trim().slice(0,500);
+      if(status==='approved'){const x=await env.DB.prepare('SELECT gstin FROM sellers WHERE id=?').bind(id).first();if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]{3}$/.test(x?.gstin||''))return bad('Add a valid GSTIN before approving this seller.');}
       if(!['approved','rejected','suspended'].includes(status))return bad('Invalid seller status.');
       const existing=await env.DB.prepare('SELECT id FROM sellers WHERE id=?').bind(id).first();if(!existing)return bad('Seller not found.',404);
       await env.DB.prepare('UPDATE sellers SET status=?,status_note=?,updated_at=? WHERE id=?').bind(status,note,now(),id).run();
