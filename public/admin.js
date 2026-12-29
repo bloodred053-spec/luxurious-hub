@@ -879,6 +879,10 @@ async function sellersAdmin(){
     };
   });
   target.querySelector('[data-seller-admin-refresh]')?.addEventListener('click',sellersAdmin);
+  const info=await api('/api/admin/seller-details');const box=document.createElement('div');box.className='panel';
+  box.innerHTML='<h3>Seller payment details and password reset</h3>'+info.sellers.map(x=>`<p><strong>${safe(x.business_name)}</strong> · GSTIN ${safe(x.gstin||'missing')}<br>Bank: ${safe([x.account_name,x.account_number,x.ifsc].filter(Boolean).join(', ')||'not added')} · UPI: ${safe(x.upi||'not added')} <button type="button" class="btn btn-sm" data-reset="${x.id}">Reset password</button> <span></span></p>`).join('');
+  box.querySelectorAll('[data-reset]').forEach(b=>b.onclick=async()=>{const temp='Bt-'+crypto.randomUUID().slice(0,13);try{await api('/api/admin/sellers/'+b.dataset.reset+'/password',{method:'PUT',headers:{'X-CSRF-Token':info.csrf},body:JSON.stringify({password:temp})});b.nextElementSibling.textContent='Temporary password: '+temp;}catch(e){b.nextElementSibling.textContent=e.message;}});
+  target.appendChild(box);
   target.querySelectorAll('[data-seller-admin-action]').forEach(button=>button.addEventListener('click',async()=>{const id=Number(button.dataset.sellerId);const action=button.dataset.sellerAdminAction;let status=action==='approve'?'approved':action==='reject'?'rejected':'suspended';let note='';if(status!=='approved')note=prompt('Optional note for this seller:','')||'';if(!confirm(`${status.charAt(0).toUpperCase()+status.slice(1)} this seller account?`))return;button.disabled=true;try{await api('/api/admin/sellers/'+id,{method:'PATCH',headers:{'X-CSRF-Token':csrf},body:JSON.stringify({status,note})});await sellersAdmin();}catch(error){alert(error.message);button.disabled=false;}}));
 }
 async function sellerProductsAdmin(status='pending'){

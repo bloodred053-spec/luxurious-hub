@@ -38,7 +38,7 @@ function showAuth(mode='register',notice=''){
       <section class="seller-wizard-page" data-wizard-page="2" hidden><div class="seller-section-heading"><span>STEP 2 OF 2</span><h3>Tell us about your business</h3><p>These details help our team review your seller application.</p></div>
         <label>Business / store name *<input name="businessName" required maxlength="160" autocomplete="organization" placeholder="e.g. Your Store Name"></label>
         <label>Contact person / owner name *<input name="contactName" required maxlength="120" autocomplete="name" placeholder="Full name"></label>
-        <label>GSTIN <span class="seller-optional">Optional</span><input name="gstin" maxlength="15" autocapitalize="characters" placeholder="15-character GSTIN, if available"></label>
+        <label>GSTIN<input required name="gstin" maxlength="15" autocapitalize="characters" placeholder="15-character GSTIN"></label>
         <label>Business / pickup address <span class="seller-optional">Optional for application</span><textarea name="address" rows="3" maxlength="600" autocomplete="street-address" placeholder="Shop / building, street, area, city, state and PIN code"></textarea></label>
         <div class="seller-review-box"><strong>What happens next?</strong><p>Submit your application. BuyThing admin will review it and approve or decline access. You can sign in after approval. This form does not perform GST, KYC, bank or address verification.</p></div>
         <div class="seller-form-actions"><button type="button" class="mini" id="sellerBackStep">← Back</button><button class="btn seller-submit" type="submit">Submit seller application →</button></div>
@@ -81,7 +81,7 @@ async function loadSellerDashboard(){
   if(!session.authenticated){showAuth('register');return;}
   currentSeller=session.seller;sellerCsrf=session.csrf;currentSellerView='overview';renderDashboardShell();await loadSellerView();
 }
-async function loadSellerView(){if(currentSellerView==='overview')return loadOverview();if(currentSellerView==='products')return loadProducts();if(currentSellerView==='orders')return loadOrders();if(currentSellerView==='payouts')return loadPayouts();return loadProfile();}
+async function loadSellerView(){if(currentSellerView==='overview')return loadOverview();if(currentSellerView==='products')return loadProducts();if(currentSellerView==='orders')return loadOrders();if(currentSellerView==='payouts')return loadPayouts().then(loadPayoutDetails);if(currentSellerView==='payouts')return loadPayouts();return loadProfile();}
 async function loadOverview(){
   const panel=document.getElementById('sellerPanel');if(!panel)return;
   panel.innerHTML='<div class="panel">Loading your seller overview…</div>';
@@ -234,6 +234,13 @@ async function loadOrders(){
   panel.querySelector('#sellerOrderStatus').addEventListener('change',draw);
   draw();
 }
+async function loadPayoutDetails(){
+  const panel=document.getElementById('sellerPanel');const r=await sellerApi('/api/seller/details');const d=r.details||{};
+  const box=document.createElement('form');box.className='panel';box.style.cssText='display:grid;gap:8px;margin-top:16px';
+  box.innerHTML='<h3>Where we pay you</h3><p>Add a bank account, a UPI ID, or both.</p>'+[['account_name','Account holder name'],['account_number','Account number'],['ifsc','IFSC'],['upi','UPI ID']].map(([k,l])=>`<label>${l}<input class="form-control" name="${k}" value="${esc(d[k]||'')}"></label>`).join('')+'<button class="btn" type="submit">Save payment details</button><p role="status"></p>';
+  box.onsubmit=async e=>{e.preventDefault();const msg=box.querySelector('[role=status]');try{await sellerApi('/api/seller/details',{method:'PUT',headers:{'X-CSRF-Token':r.csrf},body:JSON.stringify(Object.fromEntries(new FormData(box)))});msg.textContent='Payment details saved.';}catch(err){msg.textContent=err.message;}};
+  panel.appendChild(box);
+}
 async function loadPayouts(){
   const panel=document.getElementById('sellerPanel');if(!panel)return;
   panel.innerHTML='<div class="panel">Loading payouts &amp; commission summary…</div>';
@@ -266,7 +273,7 @@ function loadProfile(){
           <label>Registered Email<input disabled value="${esc(currentSeller.email||'')}"></label>
           <label>10-Digit Mobile *<input name="phone" required pattern="[0-9]{10}" value="${esc(currentSeller.phone||'')}"></label>
         </div>
-        <label>${currentSeller.gstin?'Update GST Number':'Add GST Number'} (optional)<input name="gstin" pattern="[a-zA-Z0-9]{15}" maxlength="15"  value="${esc(currentSeller.gstin||'')}" placeholder="e.g. 27AABCU9603R1ZM" style="text-transform:uppercase"></label>
+        <label>${currentSeller.gstin?'Update GST Number':'Add GST Number'} (required)<input required name="gstin" pattern="[a-zA-Z0-9]{15}" maxlength="15"  value="${esc(currentSeller.gstin||'')}" placeholder="e.g. 27AABCU9603R1ZM" style="text-transform:uppercase"></label>
         <label>Registered Warehouse / Business Address<textarea name="address" rows="3">${esc(currentSeller.address||'')}</textarea></label>
         <div><button type="submit" class="btn">Save KYC &amp; GSTIN Details</button></div>
       </form>

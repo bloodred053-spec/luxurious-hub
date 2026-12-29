@@ -341,7 +341,7 @@ function applyListingControls(keepLimit = false) {
   let list = state.products.filter(p => p && p.active && (cat === 'ALL' || (typeof lhProductMatchesCategory === 'function' ? lhProductMatchesCategory(p, cat) : p.category === cat)));
   const term=new URLSearchParams(location.search).get('q')?.trim().toLowerCase();
   if(term){
-    list=list.filter(p=>[p.name,p.category,p.description,JSON.stringify(p.specifications)].join(' ').toLowerCase().includes(term));
+    list=list.filter(p=>{const text=[p.name,p.category,p.description,JSON.stringify(p.specifications)].join(' ').toLowerCase();return term.split(/\s+/).every(w=>text.includes(w))});
     document.getElementById('catalogTitle').textContent='Results for “'+term+'”';
   }
   const brands=[...document.querySelectorAll('#brandFilters :checked')].map(x=>x.value.toLowerCase());
@@ -428,7 +428,7 @@ if (searchInput && searchDropdown) {
       const inCat = cat === 'ALL' || (typeof lhProductMatchesCategory === 'function' ? lhProductMatchesCategory(p, cat) : p.category === cat);
       if (!inCat) return false;
       const specsText = typeof p.specifications === 'object' ? JSON.stringify(p.specifications || {}) : String(p.specifications || '');
-      return `${p.name} ${p.category} ${p.description || ''} ${specsText}`.toLowerCase().includes(q);
+      const text=`${p.name} ${p.category} ${p.description || ''} ${specsText}`.toLowerCase();return q.split(/\s+/).every(w=>text.includes(w));
     }).slice(0, 6);
     searchDropdown.innerHTML = hits.length
       ? hits.map(p => `<button type="button" class="search-result-item" onclick="openProductPage(${Number(p.id)})"><div><strong>${esc(p.name)}</strong><small>${esc(p.category)}</small></div><strong>${rupee(p.price)}</strong></button>`).join('')
@@ -850,8 +850,8 @@ function openContact() {
   openSimple('Customer Support', `<p>${[state.config.email,state.config.phone,state.config.address].filter(Boolean).map(esc).join('<br>')||'Sign in to view your orders and request a return.'}</p>`);
 }
 function openPolicy(title) {
-  const copy={'Shipping Policy':state.config.shipping,'Returns & Refunds':state.config.returns,'About BuyThing':state.config.about}[title];
-  if(copy)return openSimple(title,'<p style="white-space:pre-line">'+esc(copy)+'</p>');
+  const copy={'Shipping Policy':state.config.shipping,'Returns & Refunds':state.config.returns,'About BuyThing':state.config.about,'Privacy Policy':state.config.privacy,'Terms & Conditions':state.config.terms}[title];
+  if(copy){const officer=state.config.grievance&&/Privacy|Terms/.test(title)?'\n\n'+state.config.grievance:'';return openSimple(title,'<p style="white-space:pre-line">'+esc(copy+officer)+'</p>');}
   openSimple(title, `<p class="muted">Our ${esc(title.toLowerCase())} ensures transparent pricing, verified merchants, and prompt support across India.</p>`);
 }
 
