@@ -141,3 +141,45 @@ function suggestValues(input,category,key){
   }
   input.parentNode.append(group);
 }
+
+function brandPicker(input,products,category){
+  if(!input||input.dataset.picker)return;
+  input.dataset.picker='1';input.removeAttribute('list');input.autocomplete='off';
+  input.placeholder='Search or type a new brand';
+  const box=document.createElement('div');box.className='brand-search';
+  const list=document.createElement('div');list.className='brand-results';list.hidden=true;
+  input.before(box);box.append(input,list);
+  input.setAttribute('role','combobox');input.setAttribute('aria-expanded','false');
+  list.id='brand-options';list.setAttribute('role','listbox');input.setAttribute('aria-controls',list.id);
+  let index=-1;
+  function close(){list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant')}
+  function show(term=''){
+    const matches=products.filter(p=>p.category===category.value);
+    const get=p=>{const s=p.specifications||{};return s.Brand||s.brand||s.parameters?.Brand};
+    const values=[...matches.map(get),...products.map(get),...buyBrands,...'Casio|Titan|Fastrack|Sonata|Timex|Fossil|Seiko|Puma|Adidas|Nike|Levi’s|Wildcraft|H&M|Bata|Ajmal|Skinn|Fogg|Dior|Chanel|Lakmé|Maybelline|Himalaya|Philips|Bajaj|Bosch|Prestige|LG|Whirlpool|Godrej|Havells|Milton|IKEA|Generic'.split('|')];
+    if(/watch/i.test(category.value))values.unshift('Titan','Casio','Fastrack','Fossil','Timex');
+    const unique=new Map();
+    for(const name of values)if(typeof name==='string'&&name.trim()&&name.toLowerCase().includes(term.toLowerCase()))unique.set(name.toLowerCase(),name);
+    list.replaceChildren();index=-1;
+    for(const name of unique.values()){
+      const option=document.createElement('div');option.textContent=name;option.setAttribute('role','option');option.id='brand-'+list.childElementCount;
+      option.onmousedown=e=>e.preventDefault();
+      option.onclick=()=>{input.value=name;input.dispatchEvent(new Event('change',{bubbles:true}));close()};list.append(option);
+    }
+    if(!unique.size)list.textContent='New brand · '+term;
+    list.hidden=false;input.setAttribute('aria-expanded','true');
+  }
+  input.onfocus=input.onclick=()=>show();
+  input.oninput=()=>show(input.value.trim());input.onblur=close;
+  input.onkeydown=e=>{
+    if(e.key==='Escape'){e.stopPropagation();close();return}
+    if(e.key==='Enter'&&!list.hidden){e.preventDefault();list.children[index]?.click();close();return}
+    if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+    e.preventDefault();if(list.hidden)show();
+    const n=list.childElementCount;if(!n)return;
+    index=(index+(e.key==='ArrowDown'?1:-1)+n)%n;
+    [...list.children].forEach((o,i)=>o.setAttribute('aria-selected',String(i===index)));
+    input.setAttribute('aria-activedescendant',list.children[index].id);
+    list.children[index].scrollIntoView({block:'nearest'});
+  };
+}

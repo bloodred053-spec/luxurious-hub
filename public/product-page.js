@@ -70,7 +70,7 @@ async function loadReviews(productId) {
               <div id="revMsg" class="muted" style="font-size:12px"></div>
             </form>` : `
             <h3 style="font-size:18px;margin-bottom:6px">Share Your Experience</h3>
-            <p class="muted" style="font-size:13px">Sign in to your Buythings account to post a verified rating and review.</p>
+            <p class="muted" style="font-size:13px">Sign in to your BuyThing account to post a verified rating and review.</p>
             <a class="btn btn-outline btn-sm" href="/">Sign in from Storefront</a>`}
         </div>
       </div>
@@ -135,8 +135,9 @@ function details(p,specs,rows,pics){
  draw();side.append(wish);
  const desc=info.querySelector('p');
  desc.insertAdjacentHTML('beforebegin',`<div class="pay-links"><button id="emi">EMI options ▾</button><a href="#information">Specifications</a><a href="#reviews">Reviews</a></div>
- ${rows.length?table(rows.slice(0,5)):''}<h3>About this item</h3>`);
- desc.style.whiteSpace='pre-line';
+ ${rows.length?'<ul>'+rows.slice(0,5).map(([k,v])=>'<li><strong>'+esc(k)+'</strong> — '+esc(v)+'</li>').join('')+'</ul>':''}<h3>About this item</h3>`);
+ const bullets=String(p.description||'').split(/\r?\n/).map(line=>line.replace(/^\s*(?:[•*-]|\d+[.)])\s+/,'').trim()).filter(Boolean);
+ if(bullets.length){desc.hidden=true;desc.insertAdjacentHTML('beforebegin','<ul>'+bullets.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>')}
  if(!p.description)desc.textContent=p.name+' · '+p.category;
  const points=[specs.benefits].flat().filter(Boolean);
  if(points.length)desc.insertAdjacentHTML('afterend','<ul>'+points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>');
@@ -220,7 +221,7 @@ async function recommendations(p,grid){
 }
 
 function render(p) {
-  document.title = `${p.name} | Buythings`;
+  document.title = `${p.name} | BuyThing`;
   document.getElementById('crumbCategory').href='/?category='+encodeURIComponent(p.category);
   document.getElementById('crumbCategory').textContent = p.category || 'Product';
   const mainUrl = p.images?.large || p.image_url || findCategoryImage(p);
@@ -228,7 +229,7 @@ function render(p) {
   const off = Number(p.mrp) > Number(p.price) ? Math.round((1 - p.price / p.mrp) * 100) : 0;
   const seller = p.seller_business_name
     ? `<a href="/store?id=${Number(p.public_seller_id)}" style="font-weight:600;border-bottom:1px solid var(--gold)">${esc(p.seller_business_name)}</a>`
-    : '<strong>Buythings Direct</strong>';
+    : '<strong>BuyThing Direct</strong>';
   const specs = parseSpecs(p);
   const specRows = Object.entries(specs).filter(([k]) => !['benefits', 'whats_in_box', 'gst_percent', 'sku', 'assigned_categories','mfc_codes','op_codes','shipping_cost','parcel_size'].includes(k.toLowerCase()))
     .flatMap(([k, v]) => typeof v === 'object' && v !== null ? Object.entries(v).map(([a, b]) => [k==='parameters'?a:k + ' · ' + a, String(b)]) : [[k, String(v)]]);
@@ -253,7 +254,7 @@ function render(p) {
           <span class="gst-badge">Inclusive of all taxes (GST ${Number(specs.gst_percent || 18)}%)</span>
         </div>
 
-        <p style="font-size:14px;color:var(--ink-soft);line-height:1.65;margin:0 0 14px">${esc(p.description || 'Curated quality product available exclusively on Buythings.')}</p>
+        <p style="font-size:14px;color:var(--ink-soft);line-height:1.65;margin:0 0 14px">${esc(p.description || 'Curated quality product available exclusively on BuyThing.')}</p>
 
         <div class="pdp-box">
           <div style="font-size:12px;color:var(--muted)">Sold by</div>

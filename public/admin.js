@@ -7,24 +7,79 @@ const adminDate=value=>{const d=new Date(value);return Number.isNaN(d.getTime())
 const adminPanel=()=>document.getElementById('panel');
 const showAdminError=(error)=>{const target=adminPanel();if(target)target.insertAdjacentHTML('afterbegin',`<div class="notice-box" role="alert">${escapeHtml(error?.message||'Something went wrong. Please try again.')}</div>`)};
 const ADMIN_STORE_CATEGORIES=buyCategories;
-const root=document.getElementById('adminRoot');function login(){root.innerHTML=`<div class="data-card" style="max-width:460px;margin:48px auto"><div class="eyebrow">Restricted Access</div><h1 style="font-size:32px;margin-bottom:6px">Buythings Backoffice</h1><p class="muted" style="margin:0 0 18px">Sign in to manage products, sellers and orders.</p><form id="login" class="form-grid"><input id="u" class="form-control full" required placeholder="Username"><input id="p" class="form-control full" required type="password" placeholder="Password"><button class="btn full">Sign in</button></form><div id="msg" class="muted" style="margin-top:10px"></div></div>`;document.getElementById('login').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:document.getElementById('u').value,password:document.getElementById('p').value})});csrf=r.csrf;home()}catch(err){document.getElementById('msg').textContent=err.message}}}async function boot(){try{const s=await api('/api/admin/session');if(!s.authenticated)return login();csrf=s.csrf;home()}catch{login()}}function home(){root.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap"><div><div class="eyebrow">Catalogue & operations</div><h1 style="font-size:34px">Buythings Backoffice</h1></div><button class="btn btn-outline btn-sm" data-admin-logout>Logout</button></div><div class="portal-tabs"><button class="portal-tab" data-admin-view="dashboard">GMV Overview</button><button class="portal-tab" data-admin-view="products">Products</button><button class="portal-tab" data-admin-view="orders">Orders</button><button class="portal-tab" data-admin-view="payments">Payment Logs</button><button class="portal-tab" data-admin-view="returns">Returns</button><button class="portal-tab" data-admin-view="fields">Product Parameters</button><button class="portal-tab" data-admin-view="categories">Master Categories</button><button class="portal-tab" data-admin-view="banners">Banner CMS</button><button class="portal-tab" data-admin-view="coupons">Coupons</button><button class="portal-tab" data-admin-view="customers">Customers</button><button class="portal-tab" data-admin-view="sellers">Seller KYC</button><button class="portal-tab" data-admin-view="seller-products">Seller Products</button><button class="portal-tab" data-admin-view="payouts">Seller Payouts</button><button class="portal-tab" data-admin-view="settings">Settings</button></div><div id="panel"></div>`;root.querySelectorAll("[data-admin-view]").forEach(button=>button.addEventListener("click",()=>{root.querySelectorAll('[data-admin-view]').forEach(b=>b.classList.toggle('active',b===button));const view=button.dataset.adminView;
+const root=document.getElementById('adminRoot');function login(){root.innerHTML=`<div class="data-card" style="max-width:460px;margin:48px auto"><div class="eyebrow">Restricted Access</div><h1 style="font-size:32px;margin-bottom:6px">BuyThing Backoffice</h1><p class="muted" style="margin:0 0 18px">Sign in to manage products, sellers and orders.</p><form id="login" class="form-grid"><input id="u" class="form-control full" required placeholder="Username"><input id="p" class="form-control full" required type="password" placeholder="Password"><button class="btn full">Sign in</button></form><div id="msg" class="muted" style="margin-top:10px"></div></div>`;document.getElementById('login').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:document.getElementById('u').value,password:document.getElementById('p').value})});csrf=r.csrf;home()}catch(err){document.getElementById('msg').textContent=err.message}}}async function boot(){try{const s=await api('/api/admin/session');if(!s.authenticated)return login();csrf=s.csrf;home()}catch{login()}}let stockTimer;
+async function updateStockNotice(){
+ const badge=root.querySelector('#stockNotice');
+ if(!badge)return;
+ try{
+  const {low,out}=await api('/api/admin/stock-count');
+  badge.textContent=low||out?out+' out of stock · '+low+' running low':'Stock healthy';
+ }catch{badge.textContent='Check stock'}
+}
+function home(){root.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap"><div><div class="eyebrow">Catalogue & operations</div><h1 style="font-size:34px">BuyThing Backoffice</h1></div><button class="mini" id="stockNotice" aria-live="polite">Check stock</button><button class="btn btn-outline btn-sm" data-admin-logout>Logout</button></div><div class="portal-tabs"><button class="portal-tab" data-admin-view="dashboard">GMV Overview</button><button class="portal-tab" data-admin-view="products">Products</button><button class="portal-tab" data-admin-view="orders">Orders</button><button class="portal-tab" data-admin-view="payments">Payment Logs</button><button class="portal-tab" data-admin-view="returns">Returns</button><button class="portal-tab" data-admin-view="fields">Product Parameters</button><button class="portal-tab" data-admin-view="categories">Master Categories</button><button class="portal-tab" data-admin-view="banners">Banner CMS</button><button class="portal-tab" data-admin-view="coupons">Coupons</button><button class="portal-tab" data-admin-view="customers">Customers</button><button class="portal-tab" data-admin-view="sellers">Seller KYC</button><button class="portal-tab" data-admin-view="seller-products">Seller Products</button><button class="portal-tab" data-admin-view="payouts">Seller Payouts</button><button class="portal-tab" data-admin-view="settings">Settings</button></div><div id="panel"></div>`;root.querySelectorAll("[data-admin-view]").forEach(button=>button.addEventListener("click",()=>{root.querySelectorAll('[data-admin-view]').forEach(b=>b.classList.toggle('active',b===button));const view=button.dataset.adminView;
 if(location.hash!=='#'+view)history.pushState(null,'','#'+view);({dashboard,products,orders,payments:paymentsAdmin,returns:returnsAdmin,fields:manageFields,categories:categoriesAdmin,banners:bannersAdmin,coupons,customers,sellers:sellersAdmin,"seller-products":sellerProductsAdmin,payouts:payoutsAdmin,settings}[view]||dashboard)()}));root.querySelector('[data-admin-view="products"]')?.classList.add('active');root.querySelector("[data-admin-logout]").addEventListener("click",logout);
-window.onpopstate=()=>{const tabs=[...root.querySelectorAll('[data-admin-view]')];(tabs.find(t=>t.dataset.adminView===(location.hash.slice(1)||'products'))||tabs[1])?.click()};
+window.onpopstate=()=>{const match=location.hash.match(/^#parameters-(\d+)$/);if(match)return manageProductCategories(+match[1]);const tabs=[...root.querySelectorAll('[data-admin-view]')];(tabs.find(t=>t.dataset.adminView===(location.hash.slice(1)||'products'))||tabs[1])?.click()};
+root.querySelector('#stockNotice').onclick=()=>{root.querySelector('[data-admin-view="dashboard"]').click();};
+clearInterval(stockTimer);stockTimer=setInterval(updateStockNotice,60000);updateStockNotice();
 window.onpopstate()}
 async function dashboard(){
-  const target=adminPanel();target.innerHTML='<div class="panel">Loading store overview…</div>';
-  try{
-    const [summary,productData,orderData]=await Promise.all([api('/api/admin/dashboard'),api('/api/admin/products'),api('/api/admin/orders')]);csrf=summary.csrf||productData.csrf||orderData.csrf||csrf;
-    const products=productData.products||[],orders=orderData.orders||[];
-    const lowStock=products.filter(p=>Number(p.active)!==0&&Number(p.stock)>0&&Number(p.stock)<=5);
-    const outOfStock=products.filter(p=>Number(p.active)!==0&&Number(p.stock)<=0);
-    const recent=orders.slice(0,6);
-    target.innerHTML=`<div class="admin-section-head"><div><h2>Store overview</h2><p class="muted">A quick view of your catalogue and recent orders.</p></div><button class="mini" type="button" data-dashboard-refresh>Refresh</button></div>
-      <div class="admin-metrics"><article class="admin-metric"><span>Active products</span><strong>${Number(summary.products)||0}</strong></article><article class="admin-metric"><span>Total orders</span><strong>${Number(summary.orders)||0}</strong></article><article class="admin-metric"><span>Recorded revenue</span><strong>${rupee(summary.revenue)}</strong><small>Captured online payments + COD orders</small></article><article class="admin-metric"><span>Low / no stock</span><strong>${lowStock.length+outOfStock.length}</strong><small>${lowStock.length} low stock · ${outOfStock.length} out of stock</small></article></div>
-      <section class="panel admin-overview-block"><div class="admin-section-head"><div><h3>Recent orders</h3><p class="muted">Latest orders received by the store.</p></div><button class="mini" type="button" data-go-orders>View all orders</button></div>${recent.length?`<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th></tr></thead><tbody>${recent.map(o=>`<tr><td><strong>${escapeHtml(o.id)}</strong></td><td>${escapeHtml(o.customer_name)}<br><span class="muted">${escapeHtml(o.phone)}</span></td><td>${escapeHtml(adminDate(o.created_at))}</td><td>${rupee(o.total)}</td><td><span class="admin-status">${escapeHtml(o.status||'Pending')}</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="admin-empty">No orders have been placed yet.</div>'}</section>
-      <section class="panel admin-overview-block"><div class="admin-section-head"><div><h3>Inventory attention</h3><p class="muted">Products with five or fewer units available.</p></div><button class="mini" type="button" data-go-products>Manage products</button></div>${lowStock.length||outOfStock.length?`<div class="admin-alert-list">${[...outOfStock,...lowStock].slice(0,8).map(p=>`<div class="admin-alert-row"><span><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.category||'Uncategorised')}</small></span><span class="${Number(p.stock)<=0?'admin-stock-out':'admin-stock-low'}">${Number(p.stock)<=0?'Out of stock':`${Number(p.stock)} left`}</span><button class="mini" type="button" data-edit-product="${Number(p.id)}">Edit</button></div>`).join('')}</div>`:'<div class="admin-empty">No low-stock products right now.</div>'}</section>`;
-    target.querySelector('[data-dashboard-refresh]')?.addEventListener('click',dashboard);target.querySelector('[data-go-orders]')?.addEventListener('click',orders);target.querySelector('[data-go-products]')?.addEventListener('click',products);target.querySelectorAll('[data-edit-product]').forEach(b=>b.addEventListener('click',()=>editProduct(Number(b.dataset.editProduct))));
-  }catch(error){target.innerHTML='<div class="panel"><h2>Store overview unavailable</h2><p class="muted">'+escapeHtml(error.message)+'</p><button class="mini" data-dashboard-retry>Try again</button></div>';target.querySelector('[data-dashboard-retry]')?.addEventListener('click',dashboard)}
+ const panel=adminPanel();
+ panel.innerHTML='<div id="gmv">Loading sales…</div>';
+ const host=panel.firstChild;
+ try{
+  const data=await api('/api/admin/dashboard');csrf=data.csrf;
+  const {daily,recent,alerts}=data;
+  const soldOut=alerts.filter(p=>p.stock<=0).length;
+  const now=new Date(Date.now()+19800000).toISOString().slice(0,10);
+  const years=[...new Set([now.slice(0,4),...daily.map(d=>d.day.slice(0,4))])].sort().reverse();
+  const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  const e=escapeHtml;
+  host.innerHTML=`<header><div><h2>GMV Overview</h2><small>All times in India · Updated ${new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})}</small></div>
+  <button class="mini" id="bell">Stock alerts (${alerts.length})</button><button class="mini" id="reload">Refresh</button></header>
+  <section class="metrics"><article>Gross merchandise value<b id="total"></b></article><article>Eligible orders<b id="volume"></b></article><article>Average order value<b id="average"></b></article><article>Active products<b>${data.products}</b></article></section>
+  <article><header><h3>Sales trend</h3><select aria-label="Period" id="period"><option>Monthly</option><option>Yearly</option></select>
+  <select aria-label="Year" id="year">${years.map(y=>`<option>${e(y)}</option>`).join('')}</select><select id="month" aria-label="Month">${months.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select></header>
+  <p id="readout" aria-live="polite"></p><div class="plot"><div class="axis"></div><div class="bars"></div></div>
+  <small>Includes COD and captured payments. Cancelled and returned orders are excluded.</small></article>
+  <section class="feed"><article><header><h3>Recent orders</h3><button class="mini" id="allOrders">View all</button></header>
+  ${recent.map(o=>`<div class="entry"><div>${e(o.customer_name)}<small>${e(o.id)} · ${e(o.day)}</small></div><small>${e(o.status)}</small><strong>${rupee(o.total)}</strong></div>`).join('')||'No orders yet.'}</article>
+  <article id="attention" tabindex="-1"><header><h3>Inventory attention</h3><small>${soldOut} out · ${alerts.length-soldOut} low</small></header>
+  <div role="status">${alerts.length?'Restock these active products':'All active products have more than 3 units.'}</div>
+  ${alerts.map(p=>`<button class="entry" data-restock="${+p.id}"><div>${e(p.name)}<small>${e(p.category)}</small></div><span class="${p.stock?'low':'out'}">${p.stock?p.stock+' left':'Out of stock'}</span></button>`).join('')}</article></section>`;
+  const q=s=>host.querySelector(s),period=q('#period'),year=q('#year'),month=q('#month');
+  year.value=now.slice(0,4);month.value=Number(now.slice(5,7));
+  q('#reload').onclick=dashboard;
+  q('#bell').onclick=()=>{q('#attention').focus();q('#attention').scrollIntoView({block:'center'})};
+  q('#allOrders').onclick=()=>root.querySelector('[data-admin-view="orders"]').click();
+  host.querySelectorAll('[data-restock]').forEach(b=>b.onclick=async()=>{await editProduct(+b.dataset.restock);document.querySelector('#stock')?.focus()});
+  function draw(){
+    const monthly=period.value==='Monthly',y=Number(year.value),m=Number(month.value);
+    month.hidden=!monthly;
+    const points=Array.from({length:monthly?new Date(y,m,0).getDate():12},(_,i)=>({label:monthly?i+1:months[i],total:0,count:0}));
+    for(const d of daily){
+      const [yy,mm,dd]=d.day.split('-').map(Number);
+      if(y!==yy||(monthly&&m!==mm))continue;
+      const point=points[(monthly?dd:mm)-1];point.total+=d.total;point.count+=d.n;
+    }
+    const total=points.reduce((n,x)=>n+x.total,0),count=points.reduce((n,x)=>n+x.count,0);
+    q('#total').textContent=rupee(total);q('#volume').textContent=count;q('#average').textContent=rupee(count?Math.round(total/count):0);
+    const max=Math.max(4,...points.map(p=>p.total)),top=Math.ceil(max/4)*4;
+    q('.axis').innerHTML=[4,3,2,1,0].map(n=>'<span>'+rupee(top*n/4)+'</span>').join('');
+    const summary=count?(monthly?months[m-1]+' ':'')+y+' · '+rupee(total):'No eligible orders for this period';
+    q('#readout').textContent=summary;
+    q('.bars').replaceChildren();
+    for(const point of points){
+      const button=document.createElement('button');
+      const label=point.label+' '+(monthly?months[m-1]+' ':'')+y+' · '+rupee(point.total)+' · '+point.count+' orders';
+      button.setAttribute('aria-label',label);
+      button.innerHTML=`<i style="height:${100*point.total/top}%"></i><span>${point.label}</span>`;
+      button.onclick=button.onfocus=button.onmouseenter=()=>q('#readout').textContent=label;
+      button.onmouseleave=button.onblur=()=>q('#readout').textContent=summary;
+      q('.bars').append(button);
+    }
+  }
+  period.onchange=year.onchange=month.onchange=draw;draw();
+ }catch(err){host.textContent=err.message}
 }
 function parseAdminSpecs(p){
   if(p?.specifications&&typeof p.specifications==='object')return p.specifications;
@@ -52,6 +107,7 @@ function adminCategoryDropdownOptions(all){
   ].join('');
 }
 async function products(){
+  if(location.hash.startsWith('#parameters-'))history.replaceState(null,'','#products');
   const target=adminPanel();target.innerHTML='<div class="panel">Loading product maintenance…</div>';
   try{
     const r=await api('/api/admin/products');csrf=r.csrf||csrf;const all=r.products||[];
@@ -260,6 +316,42 @@ async function products(){
     render();
   }catch(error){target.innerHTML=`<div class="panel" role="alert">${escapeHtml(error.message)} <button class="mini" data-products-retry>Retry</button></div>`;target.querySelector('[data-products-retry]')?.addEventListener('click',products)}
 }
+function installEditor(panel,primary,area){
+  const desc=panel.querySelector('#desc'),tools=document.createElement('div');
+  tools.className='copy-tools';
+  tools.innerHTML='<strong>• Bullet list</strong><button type="button" class="mini">+ New line</button><button type="button" class="mini">Undo</button><small>One bullet per line</small>';
+  desc.before(tools);
+  const preview=document.createElement('div');preview.className='copy-preview';
+  panel.querySelector('#specRows').after(preview);
+  const lines=value=>value.split(/\r?\n/).map(v=>v.replace(/^\s*(?:[•*-]|\d+[.)])\s+/,'').trim()).filter(Boolean);
+  function update(){
+    const entries=lines(desc.value);
+    for(const row of panel.querySelectorAll('.spec-editor-row')){
+      const key=row.querySelector('[data-spec-label]').value.trim(),value=row.querySelector('[data-spec-value]').value.trim();
+      if(key&&value)entries.push(key+' — '+value);
+    }
+    preview.innerHTML='<strong>Product preview</strong><ul>'+entries.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')+'</ul>';
+  }
+  const history=[];
+  desc.onbeforeinput=()=>{history.push(desc.value);if(history.length>100)history.shift()};
+  tools.children[1].onclick=()=>{history.push(desc.value);desc.value+='\n';desc.focus();desc.setSelectionRange(desc.value.length,desc.value.length);update()};
+  tools.children[2].onclick=()=>{if(history.length)desc.value=history.pop();update()};
+  panel.querySelector('#pf').addEventListener('input',update);
+  new MutationObserver(update).observe(panel.querySelector('#specRows'),{childList:true});update();
+  const page=document.createElement('dialog');page.className='parameter-page';
+  page.innerHTML='<header><button type="button" class="mini">← Back to product</button><h2>Product parameters</h2><p></p></header><footer><button class="btn">Apply to product</button></footer>';
+  page.lastChild.before(area);panel.append(page);
+  const open=document.createElement('button');open.className='btn';open.type='button';open.textContent='Open product parameters →';
+  desc.closest('label').before(open);
+  open.onclick=()=>{
+    page.querySelector('p').textContent=primary.value+' · Save the product to publish these changes.';
+    page.showModal();
+  };
+  page.querySelector('header button').onclick=()=>page.close();
+  page.querySelector('footer button').onclick=()=>page.close();
+  page.onclose=()=>{open.textContent='Product parameters ('+[...area.querySelectorAll('.field-pair')].filter(r=>r.children[1].value.trim()).length+') →'};
+}
+
 async function editProduct(id){
   const result=await api('/api/admin/products');
   csrf=result.csrf||csrf;
@@ -318,13 +410,10 @@ async function editProduct(id){
       </section>
 
       <section class="full panel" style="padding:16px;display:grid;gap:14px">
-        <div><h3 style="margin:0 0 5px">Product card display</h3><p class="muted" style="margin:0;line-height:1.5">Ye label aur rating product ki card par dikhte hain.</p></div>
+        <div><h3 style="margin:0 0 5px">Product card display</h3><p class="muted" style="margin:0;line-height:1.5">Choose a short label for the storefront.</p></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
           <label style="${labelStyle}">Card badge (optional)
             <input id="tag" style="${inputStyle}" value="${safe(p.tag||'New')}" placeholder="New / Featured / Bestseller">
-          </label>
-          <label style="${labelStyle}">Displayed rating (out of 5)
-            <input id="rating" type="number" min="0" max="5" step="0.1" style="${inputStyle}" value="${Number(p.rating||0)}" placeholder="e.g. 4.5">
           </label>
         </div>
       </section>
@@ -391,6 +480,8 @@ async function editProduct(id){
   area.innerHTML='<h3>Category parameters</h3><small>Fields follow the selected category.</small><div class="values"></div><button class="mini add-field" type="button">+ Add parameter</button>';
   document.getElementById('specRows').parentNode.before(area);
   const readFields=fieldEditor(area,primary,existingSpecs.parameters);
+  brandPicker(document.getElementById('pBrand'),result.products,primary);
+  installEditor(panel,primary,area);
 
   const specRows=document.getElementById('specRows');
   function addSpecificationRow(label='',value=''){
@@ -489,9 +580,9 @@ async function editProduct(id){
     const brandVal=document.getElementById('pBrand')?.value.trim();
     const gstVal=Number(document.getElementById('pGst')?.value??18);
     if(skuVal)specs.sku=skuVal;
-    if(brandVal)specs.Brand=brandVal;
+    delete specs.parameters.Brand;if(brandVal)specs.Brand=brandVal;
     specs.gst_percent=gstVal;
-    const payload={slug:document.getElementById('slug').value,name:document.getElementById('n').value,category:document.getElementById('cat').value,price:Number(document.getElementById('price').value),mrp:Number(document.getElementById('mrp').value),stock:Number(document.getElementById('stock').value),tag:document.getElementById('tag').value,rating:Number(document.getElementById('rating').value||0),description:document.getElementById('desc').value,specifications:specs,active:true};
+    const payload={slug:document.getElementById('slug').value,name:document.getElementById('n').value,category:document.getElementById('cat').value,price:Number(document.getElementById('price').value),mrp:Number(document.getElementById('mrp').value),stock:Number(document.getElementById('stock').value),tag:document.getElementById('tag').value,description:document.getElementById('desc').value,specifications:specs,active:id?Boolean(p.active):true};
     try{
       await pendingResize;
       if(resizeError)throw new Error(resizeError);
@@ -519,7 +610,7 @@ async function editProduct(id){
         if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.error||('Image upload failed ('+sizeType+')'))}
         uploaded++;
       }
-      await products();
+      updateStockNotice();await products();
       alert(uploaded?'Product saved and '+uploaded+' image size(s) uploaded.':'Product details saved. Existing images were kept.');
     }catch(err){alert(err.message||'Could not save product.')}
   };
@@ -536,6 +627,8 @@ async function removeImageVariant(productId,sizeType){
   }catch(err){alert(err.message||'Could not remove image.');}
 }
 async function manageProductCategories(id){
+  if(location.hash!=='#parameters-'+id)history.pushState(null,'','#parameters-'+id);
+  window.scrollTo(0,0);
   const target=adminPanel();target.innerHTML='<div class="panel">Loading Categories &amp; Parameters…</div>';
   try{
     const result=await api('/api/admin/products');
@@ -688,10 +781,10 @@ async function manageProductCategories(id){
     const defs=await fieldDefinitions();
     const primary=document.getElementById('primaryCatSelect');
     function refreshParams(){
-      const saved=Object.fromEntries([...paramWrap.children].map(row=>[row.children[0].value,row.children[1].value]).filter(([k,v])=>k&&v));
+      const saved=Object.fromEntries([...paramWrap.children].map(row=>[row.children[0].value,row.querySelector('[data-param-val]').value]).filter(([k,v])=>k&&v));
       paramWrap.replaceChildren();
       for(const key of new Set(['Brand',...(defs[primary.value]??defaultFields(primary.value)),...Object.keys(saved)]))addParamRow(key,saved[key]||'');
-      paramWrap.querySelector('[data-param-val]').setAttribute('list','brands');
+      brandPicker(paramWrap.querySelector('[data-param-val]'),result.products,primary);
     }
     primary.addEventListener('change',refreshParams);
     const existingKeys=Object.keys(currentParams);
@@ -702,7 +795,7 @@ async function manageProductCategories(id){
 
     refreshParams();
     const brandField=[...paramWrap.children].find(row=>row.querySelector('[data-param-key]')?.value==='Brand')?.querySelector('[data-param-val]');
-    buyPicker(document.getElementById('primaryCatSelect'),brandField);
+    buyPicker(primary);
     const saveAll=async()=>{
       const statusEl=document.getElementById('catSaveStatus');
       const params={};
@@ -767,7 +860,7 @@ async function sellersAdmin(){
     dialog.className='application';
     dialog.innerHTML=`<form class="formgrid"><h2 class="full">Edit seller application</h2>
       ${Object.entries({business_name:'Business',contact_name:'Contact person',email:'Login email',phone:'Phone',gstin:'GSTIN (optional)',address:'Address',status_note:'Status note'}).map(([key,label])=>`<label>${label}<input name="${key}" value="${safe(seller[key]||'')}" ${['gstin','address','status_note'].includes(key)?'':'required'}></label>`).join('')}
-      <label class="full">Request missing details<textarea rows="3">Hi ${safe(seller.contact_name)}, please share your ${seller.address?'updated business details':'business address'} for your Buythings seller application.</textarea></label>
+      <label class="full">Request missing details<textarea rows="3">Hi ${safe(seller.contact_name)}, please share your ${seller.address?'updated business details':'business address'} for your BuyThing seller application.</textarea></label>
       <div class="full"><a class="mini" target="_blank" rel="noopener">Draft email</a> <a class="mini" target="_blank" rel="noopener">Open WhatsApp</a></div>
       <button class="btn">Save application</button><button type="button" class="mini">Cancel</button></form>`;
     document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
@@ -775,7 +868,7 @@ async function sellersAdmin(){
     form.oninput=()=>{
       const body=encodeURIComponent(form.querySelector('textarea').value);
       const phone=form.elements.phone.value.replace(/[^0-9]/g,'');
-      mail.href='mailto:'+encodeURIComponent(form.elements.email.value)+'?subject=Buythings%20seller%20application&body='+body;
+      mail.href='mailto:'+encodeURIComponent(form.elements.email.value)+'?subject=BuyThing%20seller%20application&body='+body;
       wa.href='https://wa.me/'+(phone.length===10?'91':'')+phone+'?text='+body;
     };
     form.oninput();form.lastElementChild.onclick=()=>dialog.close();
@@ -946,4 +1039,4 @@ async function bannersAdmin(){
     };
   }catch(e){target.innerHTML=`<div class="panel">${escapeHtml(e.message)}</div>`;}
 }
-async function logout(){await api('/api/admin/logout',{method:'POST'});login()}boot();
+async function logout(){clearInterval(stockTimer);await api('/api/admin/logout',{method:'POST'});login()}boot();
