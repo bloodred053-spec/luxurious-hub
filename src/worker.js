@@ -1,3 +1,4 @@
+import samples from './samples.js';
 import '../public/categories-tree.js';
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...headers}});
 const bad = (message, status=400) => json({error:message}, status);
@@ -79,29 +80,67 @@ async function listProducts(env,url,includeInactive=false){let q="SELECT p.*,s.b
 async function createOrder(env,data,paymentMethod,customerId=null){if(!data||!Array.isArray(data.items)||!data.items.length)return bad('Cart is empty');const customer=data.customer||{};for(const k of ['name','phone','address','city','state','pincode'])if(!text(customer[k]).trim())return bad(`Missing ${k}`);if(!/^\d{10}$/.test(text(customer.phone).replace(/\D/g,'')))return bad('Invalid mobile number');if(!/^\d{6}$/.test(text(customer.pincode)))return bad('Invalid pincode');
   if(data.items.length>50)return bad('Too many items in one order.');
   const quantities=new Map();for(const x of data.items){const id=Number(x?.productId),qty=Number(x?.qty);if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(qty)||qty<1||qty>100)return bad('Invalid cart item');quantities.set(id,(quantities.get(id)||0)+qty);}
+  const idem=text(data.idempotencyKey).trim().slice(0,128)||crypto.randomUUID();
+  const hash=await sha256(JSON.stringify([paymentMethod,customerId,customer,[...quantities],data.couponCode||'']));
+  const previous=await env.DB.prepare('SELECT id,status,payment_method,payment_status,razorpay_order_id,total,inventory_released,checkout_hash FROM orders WHERE idempotency_key=?').bind(idem).first();
+  if(previous)return previous.checkout_hash===hash?{order:previous}:bad('Checkout key mismatch',409);
+  if(customer.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(customer.email))return bad('Invalid email');
+  const coverage=await service(text(customer.pincode),env,paymentMethod==='cod');
+  if(!coverage.available)return bad(coverage.message);
   const ids=[...quantities.keys()];
   const placeholders=ids.map(()=>'?').join(',');const {results:products=[]}=await env.DB.prepare(`SELECT * FROM products WHERE id IN (${placeholders}) AND active=1 AND (seller_id IS NULL OR approval_status='approved')`).bind(...ids).all();const map=new Map(products.map(p=>[Number(p.id),p]));
   let subtotal=0;const items=[];for(const [id,qty] of quantities){const p=map.get(id);if(!p)return bad('One or more products are unavailable.');if(Number(p.stock)<qty)return bad(`Insufficient stock for ${p.name}`);subtotal+=Number(p.price)*qty;items.push({p,qty});}
   let discount=0;let coupon=null;const code=text(data.couponCode).trim().toUpperCase();if(code){coupon=await env.DB.prepare('SELECT * FROM coupons WHERE code=? AND enabled=1').bind(code).first();if(!coupon)return bad('Coupon not found');if(coupon.expires_at&&new Date(coupon.expires_at)<=new Date())return bad('Coupon expired');if(subtotal<Number(coupon.min_cart))return bad(`Minimum cart value is ₹${coupon.min_cart}`);if(coupon.usage_limit!=null&&Number(coupon.used_count)>=Number(coupon.usage_limit))return bad('Coupon usage limit reached');discount=coupon.type==='percent'?Math.min(subtotal*Number(coupon.value)/100,Number(coupon.max_discount||0)||Number.MAX_SAFE_INTEGER):Math.min(Number(coupon.value),Number(coupon.max_discount||0)||Number(coupon.value));}
   const settings=await getSettings(env);const shipping=subtotal>=Number(settings.free_shipping||499)?0:Number(settings.shipping_fee||49);const total=Math.max(0,Math.round(subtotal-discount+shipping));if(!Number.isSafeInteger(total)||total>100000000)return bad('Order total is outside the supported range.');
-  const orderId=`BT-${crypto.randomUUID().split('-')[0].toUpperCase()}`;const idem=text(data.idempotencyKey).trim().slice(0,128)||crypto.randomUUID();
-  const existing=await env.DB.prepare('SELECT * FROM orders WHERE idempotency_key=?').bind(idem).first();if(existing){if(existing.payment_method!==paymentMethod)return {response:bad('This checkout key was already used for a different payment method.',409)};return {order:existing};}
-  const changed=[];try{
-    for(const {p,qty} of items){const r=await env.DB.prepare('UPDATE products SET stock=stock-?,updated_at=? WHERE id=? AND stock>=?').bind(qty,now(),p.id,qty).run();if(!(r.meta?.changes||0)){throw new Error(`Insufficient stock for ${p.name}`)}changed.push({id:p.id,qty});}
-    if(coupon){const r=await env.DB.prepare('UPDATE coupons SET used_count=used_count+1,updated_at=? WHERE code=? AND enabled=1 AND (usage_limit IS NULL OR used_count<usage_limit)').bind(now(),coupon.code).run();if(!(r.meta?.changes||0))throw new Error('Coupon no longer available');}
-    await env.DB.prepare(`INSERT INTO orders(id,idempotency_key,customer_name,phone,email,address,area,landmark,city,state,pincode,subtotal,discount,shipping,total,coupon_code,payment_method,payment_status,status,customer_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(orderId,idem,text(customer.name),text(customer.phone),text(customer.email),text(customer.address),text(customer.area),text(customer.landmark),text(customer.city),text(customer.state),text(customer.pincode),subtotal,Math.round(discount),shipping,total,coupon?.code||null,paymentMethod,'pending',paymentMethod==='cod'?'Confirmed':'Pending',customerId,now(),now()).run();
-    for(const {p,qty} of items)await env.DB.prepare('INSERT INTO order_items(order_id,product_id,name_snapshot,price_snapshot,qty,image_key,seller_id) VALUES(?,?,?,?,?,?,?)').bind(orderId,p.id,p.name,p.price,qty,p.image_key||null,p.seller_id||null).run();
+  if(data.expectedTotal!=null&&Number(data.expectedTotal)!==total)return bad('Price changed. Refresh your cart.',409);
+  if(total<1)return bad('Order amount must be positive.');
+  const orderId='BT-'+crypto.randomUUID().replaceAll('-','').slice(0,16).toUpperCase();
+  try{
+    const jobs=[env.DB.prepare(`INSERT INTO orders(checkout_hash,id,idempotency_key,customer_name,phone,email,address,area,landmark,city,state,pincode,subtotal,discount,shipping,total,coupon_code,payment_method,payment_status,status,customer_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(hash,orderId,idem,text(customer.name),text(customer.phone),text(customer.email),text(customer.address),text(customer.area),text(customer.landmark),text(customer.city),text(customer.state),text(customer.pincode),subtotal,Math.round(discount),shipping,total,coupon?.code||null,paymentMethod,'pending',paymentMethod==='cod'?'Confirmed':'Pending',customerId,now(),now())];
+    for(const {p,qty} of items)jobs.push(env.DB.prepare('INSERT INTO order_items(order_id,product_id,name_snapshot,price_snapshot,qty,image_key,seller_id) VALUES(?,?,?,?,?,?,?)').bind(orderId,p.id,p.name,p.price,qty,p.image_key||null,p.seller_id||null));
+    await env.DB.batch(jobs);
     return {order:{id:orderId,status:paymentMethod==='cod'?'Confirmed':'Pending',payment_method:paymentMethod,total,subtotal,discount,shipping},created:true};
-  }catch(e){for(const x of changed)await env.DB.prepare('UPDATE products SET stock=stock+?,updated_at=? WHERE id=?').bind(x.qty,now(),x.id).run();if(coupon)await env.DB.prepare('UPDATE coupons SET used_count=CASE WHEN used_count>0 THEN used_count-1 ELSE 0 END,updated_at=? WHERE code=?').bind(now(),coupon.code).run();return bad(e.message||'Could not create order',409)}
+  }catch(e){return bad('Stock, coupon or checkout changed. Refresh before trying again.',409)}
 }
-async function restoreInventory(env,orderId){const order=await env.DB.prepare('SELECT inventory_released FROM orders WHERE id=?').bind(orderId).first();if(!order||Number(order.inventory_released))return;const {results=[]}=await env.DB.prepare('SELECT product_id,qty FROM order_items WHERE order_id=?').bind(orderId).all();for(const i of results)await env.DB.prepare('UPDATE products SET stock=stock+?,updated_at=? WHERE id=?').bind(i.qty,now(),i.product_id).run();await env.DB.prepare('UPDATE orders SET inventory_released=1,updated_at=? WHERE id=?').bind(now(),orderId).run();}
+async function restoreInventory(env,id){
+ await env.DB.prepare("UPDATE orders SET inventory_released=1,release_marker=1,updated_at=? WHERE id=? AND inventory_released=0 AND payment_status<>'captured'").bind(now(),id).run();
+}
+async function maintenance(env){
+ const cutoff=new Date(Date.now()-3600000).toISOString();
+ await env.DB.prepare("UPDATE orders SET status='Cancelled',inventory_released=1,release_marker=1,updated_at=? WHERE checkout_hash IS NOT NULL AND payment_method='razorpay' AND payment_status IN ('pending','failed') AND status='Pending' AND created_at<?").bind(now(),cutoff).run();
+ if(!env.RESEND_API_KEY||!env.MAIL_FROM)return;
+ const {results}=await env.DB.prepare("SELECT q.id,o.id ref,o.email,o.total FROM mail_queue q JOIN orders o ON o.id=q.order_id WHERE q.sent_at IS NULL AND q.attempts<5 AND o.status NOT IN ('Cancelled','Returned') LIMIT 10").all();
+ for(const row of results){
+   await env.DB.prepare('UPDATE mail_queue SET attempts=attempts+1 WHERE id=?').bind(row.id).run();
+   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'order-'+row.ref},body:JSON.stringify({from:env.MAIL_FROM,to:[row.email],subject:'BuyThing order '+row.ref,text:'Your order '+row.ref+' is confirmed. Total ₹'+row.total+'. Track at https://www.buythingindia.com/?access=track using your order ID and mobile number.'})});
+   if(response.ok)await env.DB.prepare('UPDATE mail_queue SET sent_at=? WHERE id=?').bind(now(),row.id).run();
+ }
+}
+async function service(pin,env,cod=false){
+ if(!/^[1-9]\d{5}$/.test(pin))return {available:false,message:'Enter a valid six-digit PIN.'};
+ const allowed=(await getSettings(env)).delivery_pins?.split(/[\s,]+/).filter(Boolean)||[];
+ if(allowed.length&&!allowed.includes(pin))return {available:false,message:'Delivery is currently unavailable at this PIN.'};
+ if(!env.SHIPROCKET_TOKEN||!env.PICKUP_PIN)return {available:true,message:allowed.length?'PIN included in delivery area.':'PIN format valid. Delivery subject to courier confirmation.'};
+ const url=new URL('https://apiv2.shiprocket.in/v1/external/courier/serviceability/');
+ url.search=new URLSearchParams({pickup_postcode:env.PICKUP_PIN,delivery_postcode:pin,weight:'0.5',cod:cod?'1':'0'});
+ const r=await fetch(url,{headers:{Authorization:'Bearer '+env.SHIPROCKET_TOKEN}});
+ if(!r.ok)return {available:false,message:'Courier check unavailable. Please contact support.'};
+ const ok=Boolean((await r.json()).data?.available_courier_companies?.length);
+ return {available:ok,message:ok?'Courier coverage found. Final availability depends on parcel and payment method.':'No courier coverage found.'};
+}
 function razorpayAuth(env){return `Basic ${btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`)}`;}
 async function razorpayOrder(env,orderId,amount){if(!env.RAZORPAY_KEY_ID||!env.RAZORPAY_KEY_SECRET)return null;const res=await fetch('https://api.razorpay.com/v1/orders',{method:'POST',headers:{Authorization:razorpayAuth(env),'content-type':'application/json'},body:JSON.stringify({amount:Math.round(amount*100),currency:'INR',receipt:orderId,notes:{internal_order_id:orderId}})});if(!res.ok)throw new Error('Razorpay order creation failed');return res.json();}
 async function razorpayPayment(env,paymentId){const res=await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,{headers:{Authorization:razorpayAuth(env)}});if(!res.ok)throw new Error('Unable to confirm payment with Razorpay');return res.json();}
 async function withHeaders(response){const h=new Headers(response.headers);h.set('x-content-type-options','nosniff');h.set('referrer-policy','strict-origin-when-cross-origin');h.set('x-frame-options','SAMEORIGIN');h.set('permissions-policy','camera=(),microphone=(),geolocation=()');h.set('content-security-policy',"default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' https://checkout.razorpay.com; connect-src 'self' https://api.razorpay.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self';");return new Response(response.body,{status:response.status,headers:h});}
-export default {async fetch(request,env){const url=new URL(request.url);try{
+export default {async scheduled(event,env){await maintenance(env)},async fetch(request,env){const url=new URL(request.url);try{
+  if(url.pathname==='/api/delivery')return json(await service(url.searchParams.get('pin')||'',env));
+  if(url.pathname==='/sitemap.xml'){
+    const {results}=await env.DB.prepare("SELECT id FROM products WHERE active=1 AND (seller_id IS NULL OR (approval_status='approved' AND seller_id IN (SELECT id FROM sellers WHERE status='approved')))").all();
+    const paths=['/',...results.map(p=>'/product?id='+p.id),...SELLER_CATEGORIES.map(c=>'/?category='+encodeURIComponent(c))];
+    return new Response('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>'<url><loc>https://www.buythingindia.com'+path+'</loc></url>').join('')+'</urlset>',{headers:{'Content-Type':'application/xml'}});
+  }
   if(url.pathname.startsWith('/api/')){
-    if(request.method==='GET'&&url.pathname==='/api/config'){const s=await getSettings(env);return json({storeName:'BuyThing',email:s.email,phone:s.phone,address:s.address,shipping:s.shipping_policy,returns:s.returns_policy,about:s.about_text,privacy:s.privacy_policy,terms:s.terms_policy,grievance:s.grievance_policy,tagline:s.tagline||'THE EVERYDAY EDIT',whatsapp:s.whatsapp||'',freeShipping:Number(s.free_shipping||499),shippingFee:Number(s.shipping_fee||49),codEnabled:s.cod_enabled!=='0',onlinePaymentEnabled:Boolean(env.RAZORPAY_KEY_ID&&env.RAZORPAY_KEY_SECRET)})}
+    if(request.method==='GET'&&url.pathname==='/api/config'){const s=await getSettings(env);return json({storeName:'BuyThing',email:s.email,phone:s.phone,address:s.address,shipping:s.shipping_policy,returns:s.returns_policy,about:s.about_text,privacy:s.privacy_policy,terms:s.terms_policy,grievance:s.grievance_policy,tagline:s.tagline||'THE EVERYDAY EDIT',whatsapp:s.whatsapp||'',freeShipping:Number(s.free_shipping||499),shippingFee:Number(s.shipping_fee||49),codEnabled:s.cod_enabled!=='0',onlinePaymentEnabled:Boolean(env.RAZORPAY_KEY_ID&&env.RAZORPAY_KEY_SECRET&&env.RAZORPAY_WEBHOOK_SECRET)})}
     if(request.method==='GET'&&url.pathname==='/api/category-fields'){
       const {results}=await env.DB.prepare('SELECT category,fields,choices FROM category_fields').all();
       return json({choices:Object.fromEntries(results.map(r=>[r.category,JSON.parse(r.choices)])),definitions:Object.fromEntries(results.map(r=>[r.category,JSON.parse(r.fields)]))});
@@ -201,13 +240,13 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
       await env.DB.prepare('DELETE FROM customer_addresses WHERE id=? AND customer_id=?').bind(id,a.session.id).run();
       return json({ok:true});
     }
-    if(request.method==='GET'&&url.pathname==='/api/customer/orders'){const a=await requireCustomer(request,env);if(a.response)return a.response;const {results=[]}=await env.DB.prepare('SELECT id,status,payment_method,payment_status,total,created_at,updated_at,delivered_at,tracking_number FROM orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 100').bind(a.session.id).all();const orders=[];for(const o of results){const {results:items=[]}=await env.DB.prepare('SELECT name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(o.id).all();const ret=await env.DB.prepare('SELECT id,status,reason,details,admin_note,created_at FROM return_requests WHERE order_id=?').bind(o.id).first();const tracking=await shipmentForOrder(env,o.id);orders.push({...o,total:Number(o.total),items,returnRequest:ret||null,...tracking});}return json({orders,csrf:a.session.csrf_token});}
+    if(request.method==='GET'&&url.pathname==='/api/customer/orders'){const a=await requireCustomer(request,env);if(a.response)return a.response;const {results=[]}=await env.DB.prepare('SELECT id,status,payment_method,payment_status,total,created_at,updated_at,delivered_at,tracking_number FROM orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 100').bind(a.session.id).all();const orders=[];for(const o of results){const {results:items=[]}=await env.DB.prepare('SELECT product_id,name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(o.id).all();const ret=await env.DB.prepare('SELECT id,status,reason,details,admin_note,created_at FROM return_requests WHERE order_id=?').bind(o.id).first();const tracking=await shipmentForOrder(env,o.id);orders.push({...o,total:Number(o.total),items,returnRequest:ret||null,...tracking});}return json({orders,csrf:a.session.csrf_token});}
     if(request.method==='GET'&&/^\/api\/customer\/orders\/[^/]+\/invoice$/.test(url.pathname)){
       const a=await requireCustomer(request,env);if(a.response)return a.response;
       const orderId=decodeURIComponent(url.pathname.split('/')[4]);
       const o=await env.DB.prepare('SELECT * FROM orders WHERE id=? AND customer_id=?').bind(orderId,a.session.id).first();
       if(!o)return bad('Order not found.',404);
-      const {results:items=[]}=await env.DB.prepare('SELECT name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(orderId).all();
+      const {results:items=[]}=await env.DB.prepare('SELECT product_id,name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(orderId).all();
       const s=await getSettings(env);
       return json({invoice:{orderId:o.id,createdAt:o.created_at,status:o.status,paymentMethod:o.payment_method,paymentStatus:o.payment_status,subtotal:Number(o.subtotal),discount:Number(o.discount),shipping:Number(o.shipping),total:Number(o.total),couponCode:o.coupon_code||null,customer:{name:o.customer_name,phone:o.phone,email:o.email,address:o.address,area:o.area,landmark:o.landmark,city:o.city,state:o.state,pincode:o.pincode},items:items.map(i=>({name:i.name_snapshot,qty:Number(i.qty),price:Number(i.price_snapshot),total:Number(i.qty)*Number(i.price_snapshot)})),store:{name:s.store_name||'BuyThing',address:s.address||'',phone:s.phone||'',email:s.email||'',whatsapp:s.whatsapp||''}}});
     }
@@ -219,13 +258,13 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
       if(!phone)return bad('Mobile number required',401);
       const o=await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(orderId).first();
       if(!o||o.phone!==phone)return bad('Order not found',404);
-      const {results:items=[]}=await env.DB.prepare('SELECT name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(orderId).all();
+      const {results:items=[]}=await env.DB.prepare('SELECT product_id,name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(orderId).all();
       const s=await getSettings(env);
       return json({invoice:{orderId:o.id,createdAt:o.created_at,status:o.status,paymentMethod:o.payment_method,paymentStatus:o.payment_status,subtotal:Number(o.subtotal),discount:Number(o.discount),shipping:Number(o.shipping),total:Number(o.total),couponCode:o.coupon_code||null,customer:{name:o.customer_name,phone:o.phone,email:o.email,address:o.address,area:o.area,landmark:o.landmark,city:o.city,state:o.state,pincode:o.pincode},items:items.map(i=>({name:i.name_snapshot,qty:Number(i.qty),price:Number(i.price_snapshot),total:Number(i.qty)*Number(i.price_snapshot)})),store:{name:s.store_name||'BuyThing',address:s.address||'',phone:s.phone||'',email:s.email||'',whatsapp:s.whatsapp||''}}});
     }
-    if(request.method==='GET'&&url.pathname.startsWith('/api/orders/')){const id=decodeURIComponent(url.pathname.split('/').pop());const phone=url.searchParams.get('phone')||'';const o=await env.DB.prepare('SELECT id,status,payment_method,payment_status,total,created_at,tracking_number,customer_name,phone FROM orders WHERE id=?').bind(id).first();if(!o)return bad('Order not found',404);if(phone&&o.phone!==phone)return bad('Order not found',404);if(!phone)return bad('Mobile number required',401);const {results:items=[]}=await env.DB.prepare('SELECT name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(id).all();const tracking=await shipmentForOrder(env,id);return json({order:{...o,total:Number(o.total),items,...tracking}});}
+    if(request.method==='GET'&&url.pathname.startsWith('/api/orders/')){const id=decodeURIComponent(url.pathname.split('/').pop());const phone=url.searchParams.get('phone')||'';const o=await env.DB.prepare('SELECT id,status,payment_method,payment_status,total,created_at,tracking_number,customer_name,phone FROM orders WHERE id=?').bind(id).first();if(!o)return bad('Order not found',404);if(phone&&o.phone!==phone)return bad('Order not found',404);if(!phone)return bad('Mobile number required',401);const {results:items=[]}=await env.DB.prepare('SELECT product_id,name_snapshot,qty,price_snapshot FROM order_items WHERE order_id=?').bind(id).all();const tracking=await shipmentForOrder(env,id);return json({order:{...o,total:Number(o.total),items,...tracking}});}
     if(request.method==='POST'&&url.pathname==='/api/payment/create'){
-      if(!env.RAZORPAY_KEY_ID||!env.RAZORPAY_KEY_SECRET)return bad('Online payment is not configured',503);
+      if(!env.RAZORPAY_KEY_ID||!env.RAZORPAY_KEY_SECRET||!env.RAZORPAY_WEBHOOK_SECRET)return bad('Online payment is not configured',503);
       const c=await customerSession(request,env);const result=await createOrder(env,await bodyJSON(request),'razorpay',c?.id||null);if(result instanceof Response)return result;if(result.response)return result.response;
       let order=result.order;
       if(order.payment_status==='captured')return bad('This order has already been paid.',409);
@@ -261,7 +300,7 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
           if((data.event==='payment.captured'||data.event==='order.paid')&&validAmount&&payment.status==='captured'){
             await env.DB.prepare("UPDATE orders SET payment_status='captured',status=CASE WHEN status='Pending' THEN 'Confirmed' ELSE status END,razorpay_payment_id=COALESCE(?,razorpay_payment_id),updated_at=? WHERE id=? AND payment_status<>'captured'").bind(payment.id||null,now(),order.id).run();
           }else if(data.event==='payment.failed'&&validAmount&&order.payment_status!=='captured'){
-            await env.DB.prepare("UPDATE orders SET payment_status='failed',updated_at=? WHERE id=? AND payment_status<>'captured'").bind(now(),order.id).run();await restoreInventory(env,order.id);
+            await env.DB.prepare("UPDATE orders SET payment_status='failed',updated_at=? WHERE id=? AND payment_status<>'captured'").bind(now(),order.id).run();
           }
         }
       }
@@ -282,7 +321,7 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
         if(!businessName||!contactName)return bad('Business name and contact name are required.');
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return bad('Enter a valid email address.');
         if(!/^\d{10}$/.test(phone))return bad('Enter a valid 10-digit Indian mobile number.');
-        if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]{3}$/.test(gstin))return bad('A valid 15-character GSTIN is required to sell.');
+        if(gstin&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]{3}$/.test(gstin))return bad('Check your GSTIN or leave it blank.');
         if(password.length<10)return bad('Password must be at least 10 characters long.');
         const existing=await env.DB.prepare('SELECT id FROM sellers WHERE email=?').bind(email).first();
         if(existing)return bad('An account with this email already exists. Use Seller Login or contact the store admin.',409);
@@ -354,8 +393,8 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
       if(request.method==='PATCH'&&/^\/api\/seller\/orders\/\d+$/.test(url.pathname)){
         const id=Number(url.pathname.split('/').pop());const d=await bodyJSON(request)||{};const status=text(d.status);
         if(!['Accepted','Packed','Shipped','In Transit','Out for Delivery','Delivered'].includes(status))return bad('Invalid fulfilment status.');
-        const row=await env.DB.prepare('SELECT oi.id,oi.order_id,o.status AS order_status FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.id=? AND oi.seller_id=?').bind(id,seller.id).first();
-        if(!row)return bad('Order item not found.',404);
+        const row=await env.DB.prepare('SELECT oi.id,oi.order_id,o.status AS order_status,o.payment_method,o.payment_status FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.id=? AND oi.seller_id=?').bind(id,seller.id).first();
+        if(!row)return bad('Order item not found.',404);if(row.payment_method==='razorpay'&&row.payment_status!=='captured')return bad('Payment not captured',409);
         if(['Cancelled','Returned'].includes(row.order_status))return bad('This order has been cancelled or returned.');
         const carrier=text(d.carrier).trim().slice(0,60)||'Shiprocket';
         const tracking=text(d.trackingNumber).trim().slice(0,120);
@@ -389,12 +428,18 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
         const phone=text(d.phone||seller.phone).replace(/\D/g,'').slice(-10);
         const gstin=text(d.gstin??seller.gstin).trim().toUpperCase().slice(0,20);
         const address=text(d.address??seller.address).trim().slice(0,400);
-        if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]{3}$/.test(gstin))return bad('A valid 15-character GSTIN is required to sell.');
+        if(gstin&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]{3}$/.test(gstin))return bad('Check your GSTIN or leave it blank.');
         if(!businessName||!contactName)return bad('Business name and contact person are required.');
         if(!/^\d{10}$/.test(phone))return bad('Enter a valid 10-digit mobile number.');
         if(gstin&&!/^[0-9A-Z]{15}$/.test(gstin))return bad('Enter a 15-character GSTIN or leave it blank.');
         await env.DB.prepare('UPDATE sellers SET business_name=?,contact_name=?,phone=?,gstin=?,address=?,updated_at=? WHERE id=?').bind(businessName,contactName,phone,gstin,address,now(),seller.id).run();
         return json({ok:true,seller:{...seller,business_name:businessName,contact_name:contactName,phone,gstin,address}});
+      }
+      if(request.method==='PATCH'&&/^\/api\/seller\/stock\/\d+$/.test(url.pathname)){
+        const {stock,previous}=await bodyJSON(request)||{};
+        if(!Number.isSafeInteger(stock)||stock<0||stock>999999||!Number.isSafeInteger(previous))return bad('Invalid quantity');
+        const r=await env.DB.prepare('UPDATE products SET stock=?,updated_at=? WHERE id=? AND seller_id=? AND stock=?').bind(stock,now(),Number(url.pathname.split('/').pop()),seller.id,previous).run();
+        return r.meta.changes?json({ok:true}):bad('Stock changed. Reload your inventory.',409);
       }
       if(request.method==='GET'&&url.pathname==='/api/seller/payouts'){
         const settings=await getSettings(env);
@@ -417,6 +462,36 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
     if(request.method==='GET'&&url.pathname==='/api/admin/session'){const s=await adminSession(request,env);return json({authenticated:Boolean(s),csrf:s?.csrf_token||null,username:s?.username||null});}
     if(request.method==='POST'&&url.pathname==='/api/admin/logout'){const token=readCookie(request,'lh_session');if(token)await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(token)).run();return json({ok:true},200,{'Set-Cookie':cookie('lh_session','',cookieOpts(url,0))});}
     const auth=await requireAdmin(request,env);if(auth.response)return auth.response;
+    if(url.pathname==='/api/admin/samples'){
+      const base=`seller_id IS NULL AND active=1 AND image_key IS NULL AND updated_at=created_at
+       AND NOT EXISTS (SELECT 1 FROM product_image_variants WHERE product_id=products.id)
+       AND NOT EXISTS (SELECT 1 FROM order_items WHERE product_id=products.id)`;
+      const keys=['slug','name','category','price','mrp','stock','description','specifications'];
+      const {results}=await env.DB.prepare('SELECT id,'+keys.join(',')+' FROM products WHERE '+base).all();
+      const demos=results.filter(p=>samples.some(row=>keys.every((k,i)=>p[k]===row[i])));
+      if(request.method==='GET')return json({items:demos.map(({id,name})=>({id,name}))});
+      if(request.method==='POST'){
+        const {ids}=await bodyJSON(request);
+        if(!Array.isArray(ids))return bad('Choose sample products');
+        const jobs=demos.filter(p=>ids.includes(p.id)).map(p=>env.DB.prepare('UPDATE products SET active=0 WHERE id=? AND '+base+' AND '+keys.map(k=>k+'=?').join(' AND ')).bind(p.id,...keys.map(k=>p[k])));
+        const changes=jobs.length?await env.DB.batch(jobs):[];
+        return json({hidden:changes.reduce((n,x)=>n+x.meta.changes,0)});
+      }
+    }
+    if(request.method==='GET'&&url.pathname==='/api/admin/readiness'){
+      const queue=await env.DB.prepare('SELECT count(*) n FROM mail_queue WHERE sent_at IS NULL').first();
+      const issues=await env.DB.prepare("SELECT id FROM orders WHERE inventory_released=1 AND payment_status='captured' LIMIT 50").all();
+      const settings=await getSettings(env);
+      return json({checks:{
+        'Razorpay':env.RAZORPAY_KEY_SECRET&&env.RAZORPAY_KEY_ID?(env.RAZORPAY_KEY_ID.startsWith('rzp_live_')?'Live keys present':'Test keys present'):'Missing keys',
+        'Payment webhook':env.RAZORPAY_WEBHOOK_SECRET?'Secret present':'Missing secret',
+        'Cash on delivery':settings.cod_enabled==='0'?'Off':'On',
+        'Shiprocket coverage':env.SHIPROCKET_TOKEN&&env.PICKUP_PIN?'Configured':'Manual dispatch',
+        'Order email':env.RESEND_API_KEY&&env.MAIL_FROM?'Configured':'Missing sender or key',
+        'Unsent emails':queue.n,'Support email':settings.email||'Missing',
+        'Captured after release · review refunds':issues.results.map(x=>x.id).join(', ')||'None'
+      }});
+    }
     if(request.method==='PUT'&&url.pathname==='/api/admin/category-fields'){
       const {category,fields,choices={}}=await bodyJSON(request)||{};
       if(!SELLER_CATEGORIES.includes(category)||!Array.isArray(fields)||fields.length>60)return bad('Select a category and up to 60 fields.');
@@ -496,7 +571,7 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
     }
     if(request.method==='PATCH'&&/^\/api\/admin\/sellers\/\d+$/.test(url.pathname)){
       const id=Number(url.pathname.split('/').pop());const d=await bodyJSON(request)||{};const status=text(d.status);const note=text(d.note).trim().slice(0,500);
-      if(status==='approved'){const x=await env.DB.prepare('SELECT gstin FROM sellers WHERE id=?').bind(id).first();if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]{3}$/.test(x?.gstin||''))return bad('Add a valid GSTIN before approving this seller.');}
+      if(status==='approved'){const x=await env.DB.prepare('SELECT gstin FROM sellers WHERE id=?').bind(id).first();if(x?.gstin&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]{3}$/.test(x?.gstin||''))return bad('Add a valid GSTIN before approving this seller.');}
       if(!['approved','rejected','suspended'].includes(status))return bad('Invalid seller status.');
       const existing=await env.DB.prepare('SELECT id FROM sellers WHERE id=?').bind(id).first();if(!existing)return bad('Seller not found.',404);
       await env.DB.prepare('UPDATE sellers SET status=?,status_note=?,updated_at=? WHERE id=?').bind(status,note,now(),id).run();
@@ -547,7 +622,10 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
       else if(['Picked Up','In Transit','Out for Delivery'].includes(status)&&!['Delivered','Cancelled','Returned'].includes(order.status)){const mapped=status==='Out for Delivery'?'Out for Delivery':'Shipped';await env.DB.prepare(`UPDATE orders SET status=?,tracking_number=CASE WHEN ?<>'' THEN ? ELSE tracking_number END,updated_at=? WHERE id=?`).bind(mapped,trackingNumber,trackingNumber,now(),id).run();}
       return json({ok:true,shipment:{carrier,trackingNumber,trackingUrl,estimatedDelivery,status}});
     }
-    if(request.method==='PATCH'&&url.pathname.startsWith('/api/admin/orders/')){const id=decodeURIComponent(url.pathname.split('/').pop());const d=await bodyJSON(request);const status=text(d?.status);if(!['Pending','Confirmed','Processing','Packed','Shipped','Out for Delivery','Delivered','Cancelled','Returned'].includes(status))return bad('Invalid status');const old=await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(id).first();if(!old)return bad('Order not found',404);if(['Cancelled','Returned'].includes(status)&&old.payment_method==='razorpay'&&old.payment_status==='captured')return bad('This online payment is already captured. Complete the refund through your payment provider before marking this order cancelled or returned.',409);await env.DB.prepare("UPDATE orders SET status=?,tracking_number=COALESCE(?,tracking_number),delivered_at=CASE WHEN ?='Delivered' THEN COALESCE(delivered_at,?) ELSE delivered_at END,updated_at=? WHERE id=?").bind(status,text(d?.trackingNumber)||null,status,now(),now(),id).run();if((status==='Cancelled'||status==='Returned')&&old.inventory_released===0)await restoreInventory(env,id);return json({ok:true});}
+    if(request.method==='PATCH'&&url.pathname.startsWith('/api/admin/orders/')){const id=decodeURIComponent(url.pathname.split('/').pop());const d=await bodyJSON(request);const status=text(d?.status);if(!['Pending','Confirmed','Processing','Packed','Shipped','Out for Delivery','Delivered','Cancelled','Returned'].includes(status))return bad('Invalid status');const old=await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(id).first();if(!old)return bad('Order not found',404);
+    if(old.inventory_released&&old.status!==status)return bad('Released orders cannot be reopened.',409);
+    if(old.payment_method==='razorpay'&&old.payment_status!=='captured'&&!['Pending','Cancelled'].includes(status))return bad('Payment not captured',409);
+    if(['Cancelled','Returned'].includes(status)&&old.payment_method==='razorpay'&&old.payment_status==='captured')return bad('This online payment is already captured. Complete the refund through your payment provider before marking this order cancelled or returned.',409);await env.DB.prepare("UPDATE orders SET status=?,tracking_number=COALESCE(?,tracking_number),delivered_at=CASE WHEN ?='Delivered' THEN COALESCE(delivered_at,?) ELSE delivered_at END,updated_at=? WHERE id=?").bind(status,text(d?.trackingNumber)||null,status,now(),now(),id).run();if((status==='Cancelled'||status==='Returned')&&old.inventory_released===0)await restoreInventory(env,id);return json({ok:true});}
     if(request.method==='GET'&&/^\/api\/admin\/products\/\d+$/.test(url.pathname)){const id=Number(url.pathname.split('/').pop());const p=await env.DB.prepare('SELECT * FROM products WHERE id=?').bind(id).first();if(!p)return bad('Product not found',404);return json({product:(await attachImageVariants(env,[p]))[0],csrf:auth.session.csrf_token});}
     if(request.method==='GET'&&url.pathname==='/api/admin/products')return json({products:await listProducts(env,url,true),csrf:auth.session.csrf_token});
     if(request.method==='POST'&&url.pathname==='/api/admin/products'){const d=await bodyJSON(request);const slug=slugify(d?.slug||d?.name);const r=await env.DB.prepare('INSERT INTO products(slug,name,category,price,mrp,stock,tag,rating,description,specifications,active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(slug,text(d?.name),text(d?.category),Number(d?.price||0),Number(d?.mrp||0),Number(d?.stock||0),text(d?.tag||'New'),0,text(d?.description||''),JSON.stringify(d?.specifications||{}),d?.active===false?0:1,now(),now()).run();return json({id:r.meta?.last_row_id,slug});}
@@ -655,4 +733,4 @@ export default {async fetch(request,env){const url=new URL(request.url);try{
   }
   if(url.pathname==='/'||url.pathname.startsWith('/index.html')||url.pathname.startsWith('/admin.html')||url.pathname.startsWith('/seller.html')||url.pathname.startsWith('/product.html')||url.pathname.startsWith('/seller-store.html'))return withHeaders(await env.ASSETS.fetch(request));
   return withHeaders(await env.ASSETS.fetch(request));
- }catch(e){console.error(e);return bad(e?.message||'Server error',500)}}};
+ }catch(e){console.error(e);return bad('Request failed. Please contact support.',500)}}};

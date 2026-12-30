@@ -259,6 +259,7 @@ function renderCard(p) {
           <span class="pcard-price">${rupee(price)}</span>
           ${off ? `<span class="pcard-mrp">${rupee(mrp)}</span><span class="pcard-off">${off}% off</span>` : ''}
         </div>
+        <div class="purchase-hints"><span>${stock===0?'Sold out':stock<=3?'Only '+stock+' left':'In stock'}</span><button data-compare="${id}" onclick="event.stopPropagation();compareItem(${id})">${comparisons.has(id)?'✓ Selected':'+ Compare'}</button></div>
         <div class="pcard-actions">
           <button type="button" class="btn" ${stock < 1 ? 'disabled' : ''} onclick="event.stopPropagation();addCart(${id})">Add to Bag</button>
           <button type="button" class="btn btn-outline" ${stock < 1 ? 'disabled' : ''} onclick="event.stopPropagation();buyNow(${id})">Buy Now</button>
@@ -272,6 +273,7 @@ function renderCarousels() {
   const fill = (id, list) => {
     const el = document.getElementById(id);
     if (!el) return;
+    el.closest('section').hidden=!list.length;
     el.innerHTML = list.length ? list.slice(0, 10).map(renderCard).join('') : '<p class="muted">New arrivals coming soon.</p>';
   };
   fill('bestSellerRow', [...active].sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0)));
@@ -475,6 +477,11 @@ function changeQty(id, d) {
   save();
   renderCart();
 }
+function saveLater(id){
+ if(!state.wishlist.includes(id))state.wishlist.push(id);
+ removeCart(id);
+ openWishlist();
+}
 function removeCart(id) {
   state.cart = state.cart.filter(x => Number(x.id) !== Number(id));
   save();
@@ -515,6 +522,7 @@ function renderCart() {
           <div class="muted" style="font-size:11px">${esc(p.category)}</div>
           <strong style="font-size:13px">${esc(p.name)}</strong>
           <div style="font-weight:700;margin-top:3px">${rupee(p.price)}</div>
+          <button type="button" class="save-later" onclick="saveLater(${Number(p.id)})">Save for later</button>
           <div class="qty-row">
             <button type="button" onclick="changeQty(${Number(p.id)},-1)">−</button>
             <span>${i.qty}</span>
@@ -573,6 +581,7 @@ function openCheckout() {
     <button type="button" class="modal-close" onclick="closeModal()">×</button>
     <div class="eyebrow">Secure Checkout</div>
     <h2 style="font-size:26px;margin-bottom:16px">Shipping &amp; Payment</h2>
+    <div class="review-lines"><h3>Review your items</h3>${state.cart.map(i=>{const p=state.products.find(x=>x.id==i.id);return `<div><img src="${esc(productPrimaryImg(p))}" alt=""><span>${esc(p.name)} × ${i.qty}</span><strong>${rupee(i.qty*p.price)}</strong></div>`}).join('')}</div>
     <div id="checkoutSavedAddresses"></div>
     <form id="checkoutForm" class="form-grid">
       <div class="field"><label>Full Name *</label><input name="name" required placeholder="Full name"></div>
@@ -585,9 +594,9 @@ function openCheckout() {
       <div class="field full"><label>Optional GSTIN (for Business Tax Invoice)</label><input name="gstin" maxlength="15" placeholder="22AAAAA0000A1Z5 (optional)" style="text-transform:uppercase"></div>
 
       <div class="full" style="margin-top:8px">
-        <strong style="font-size:13px;text-transform:uppercase;letter-spacing:0.06em">Select Payment Method</strong>
+        <strong style="font-size:13px;text-transform:uppercase;letter-spacing:0.06em">Select Payment Method</strong>${state.selectedPayMethod?'':'<p>Checkout is paused. Please contact support.</p>'}
         <div class="pay-options" id="payOptions">
-          ${state.config.onlinePaymentEnabled?`<button type="button" class="pay-option active" data-pay="razorpay"><strong>Pay online via Razorpay</strong><br>UPI · Google Pay · PhonePe · Credit / debit cards · Net banking</button>`:'<p>Online payments unavailable (UPI, Google Pay, PhonePe, cards and net banking).</p>'}
+          ${state.config.onlinePaymentEnabled?`<button type="button" class="pay-option active" data-pay="razorpay"><strong>Pay online via Razorpay</strong><br>UPI · Google Pay · PhonePe · Credit / debit cards · Net banking</button>`:''}
           ${state.config.codEnabled?`<button type="button" class="pay-option ${state.selectedPayMethod==='cod'?'active':''}" data-pay="cod">Cash on delivery</button>`:''}
         </div>
       </div>
@@ -599,7 +608,7 @@ function openCheckout() {
         <div style="display:flex;justify-content:space-between;font-size:18px;border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><strong>Total Payable (incl. GST)</strong><strong>${rupee(t.total)}</strong></div>
       </div>
 
-      <button type="submit" class="btn full" id="placeOrderBtn">Complete Order · ${rupee(t.total)}</button>
+      <button type="submit" class="btn full" id="placeOrderBtn" ${state.selectedPayMethod?'':'disabled'}>Complete Order · ${rupee(t.total)}</button>
     </form>`;
 
   content.querySelectorAll('.pay-option').forEach(opt => {
@@ -633,6 +642,11 @@ async function loadCheckoutAddresses() {
   } catch {}
 }
 
+function codKey(customer){
+ const fingerprint=JSON.stringify([customer,state.cart,state.coupon?.code]);
+ if(state.codKey?.fingerprint!==fingerprint)state.codKey={fingerprint,key:crypto.randomUUID()};
+ return state.codKey.key;
+}
 async function submitCheckoutOrder(e) {
   e.preventDefault();
   const form = e.target;
@@ -652,9 +666,11 @@ async function submitCheckoutOrder(e) {
       customer: { ...customer, area: customer.gstin ? `GSTIN: ${customer.gstin}` : '' },
       couponCode: state.coupon?.code || '',
       paymentMethod: 'cod',
-      idempotencyKey: crypto.randomUUID()
+      expectedTotal:cartTotals().total,
+      idempotencyKey: codKey(customer)
     };
     const r = await api('/api/orders', { method: 'POST', body: JSON.stringify(payload) });
+    state.codKey=null;
     const orderId = r.order.id;
     const phone = customer.phone;
     state.cart = []; state.coupon = ''; save();
@@ -692,7 +708,7 @@ async function startRazorpay(customer) {
     }
     const r = await api('/api/payment/create', {
       method: 'POST',
-      body: JSON.stringify({ items: state.cart.map(i => ({ productId: Number(i.id), qty: i.qty })), customer, couponCode: state.coupon?.code || '', paymentMethod: 'razorpay', idempotencyKey: state.onlineKey })
+      body: JSON.stringify({ items: state.cart.map(i => ({ productId: Number(i.id), qty: i.qty })), customer, couponCode: state.coupon?.code || '', paymentMethod: 'razorpay', expectedTotal:cartTotals().total, idempotencyKey: state.onlineKey })
     });
     const rz = new Razorpay({
       key: r.keyId, amount: Math.round(r.amount * 100), currency: r.currency,
@@ -813,6 +829,7 @@ async function renderCustomerDashboard(c) {
     if (!r.orders.length) el.innerHTML = '<div class="panel muted">No orders linked to your account yet.</div>';
     else el.innerHTML = r.orders.map(o => `
       <div class="panel" style="margin-bottom:10px">
+        <button class="mini" onclick="repeatOrder('${o.items.map(i=>Number(i.product_id)).join(',')}')">Buy again</button>
         <div style="display:flex;justify-content:space-between"><strong>${esc(o.id)}</strong><span class="status-pill ${esc(o.status)}">${esc(o.status)}</span></div>
         <div class="muted" style="font-size:12px;margin:4px 0">${new Date(o.created_at).toLocaleString('en-IN')} · ${rupee(o.total)}</div>
         <div style="font-size:13px">${o.items.map(i => `${esc(i.name_snapshot)} × ${Number(i.qty)}`).join('<br>')}</div>
@@ -880,6 +897,9 @@ async function load() {
     const lCat = document.getElementById('listingCategory');
     if (lCat) lCat.innerHTML = '<option value="ALL">All categories</option>' + ALL_CATEGORY_NAMES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
     renderCarousels();
+    const canonical=document.createElement('link');canonical.rel='canonical';
+    const category=new URLSearchParams(location.search).get('category');
+    canonical.href='https://www.buythingindia.com/'+(category?'?category='+encodeURIComponent(category):'');document.head.append(canonical);
     const recent=readStoredArray('lh_recent').map(id=>state.products.find(p=>Number(p.id)===Number(id))).filter(Boolean);
     if(recent.length){
       document.querySelector('#recently').hidden=false;
@@ -910,5 +930,36 @@ async function load() {
   }
 }
 
+
+function repeatOrder(ids){
+ const selected=state.products.filter(p=>ids.split(',').includes(String(p.id))&&p.active&&p.stock>0);
+ if(!selected.length)return alert('These products are currently unavailable.');
+ for(const p of selected)if(!state.cart.some(x=>x.id===p.id))state.cart.push({id:p.id,qty:1});
+ save();closeModal();openCart();
+}
+
+const comparisons=new Set();
+function compareItem(id){
+ const product=state.products.find(p=>p.id===id);
+ if(!product)return;
+ if(!comparisons.delete(id)){
+  if(comparisons.size>=3)return alert('Select up to three items.');
+  comparisons.add(id);
+ }
+ document.querySelectorAll('[data-compare]').forEach(button=>{
+   button.textContent=comparisons.has(+button.dataset.compare)?'✓ Selected':'+ Compare';
+ });
+ let bar=document.querySelector('#compareBar');
+ if(!bar){bar=document.createElement('div');bar.id='compareBar';document.body.append(bar)}
+ bar.hidden=!comparisons.size;
+ bar.innerHTML=`<button ${comparisons.size<2?'disabled':''}>Compare (${comparisons.size}/3)</button><button>Clear</button>`;
+ bar.lastChild.onclick=()=>[...comparisons].forEach(compareItem);
+ bar.firstChild.onclick=()=>{
+   const items=state.products.filter(p=>comparisons.has(p.id));
+   const specs=items.map(x=>({Price:rupee(x.price),Brand:brandOf(x),Availability:x.stock?'In stock':'Sold out',...x.specifications?.parameters}));
+   const keys=[...new Set(specs.flatMap(x=>Object.keys(x)))];
+   openSimple('Compare products',`<div style="overflow:auto"><table class="compare-grid"><tr><th>Product</th>${items.map(x=>`<th><a href="/product?id=${+x.id}"><img src="${esc(productPrimaryImg(x))}" alt="">${esc(x.name)}</a></th>`).join('')}</tr>${keys.map(k=>`<tr><th>${esc(k)}</th>${specs.map(s=>`<td>${esc(s[k]||'—')}</td>`).join('')}</tr>`).join('')}</table></div>`);
+ };
+}
 updateCounts();
 load();
