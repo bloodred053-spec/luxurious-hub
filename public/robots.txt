@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /api/
+Disallow: /admin
+Disallow: /seller
+Disallow: /?checkout
+Disallow: /?access
+Sitemap: https://www.buythingindia.com/sitemap.xml

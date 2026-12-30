@@ -226,6 +226,10 @@ function render(p) {
   document.getElementById('crumbCategory').textContent = p.category || 'Product';
   const mainUrl = p.images?.large || p.image_url || findCategoryImage(p);
   const pics = [...new Set([mainUrl, ...Object.values(p.image_variants || {}).map(v => v?.url)].filter(Boolean))];
+  const canonical=document.createElement('link');canonical.rel='canonical';canonical.href='https://www.buythingindia.com/product?id='+Number(p.id);document.head.append(canonical);
+  const schema=document.createElement('script');schema.type='application/ld+json';
+  schema.textContent=JSON.stringify({'@context':'https://schema.org','@type':'Product',name:p.name,description:p.description,sku:p.product_code,image:new URL(mainUrl,location.href).href,offers:{'@type':'Offer',url:canonical.href,price:p.price,priceCurrency:'INR',availability:'https://schema.org/'+(p.stock>0?'InStock':'OutOfStock')}});
+  document.head.append(schema);
   const off = Number(p.mrp) > Number(p.price) ? Math.round((1 - p.price / p.mrp) * 100) : 0;
   const seller = p.seller_business_name
     ? `<a href="/store?id=${Number(p.public_seller_id)}" style="font-weight:600;border-bottom:1px solid var(--gold)">${esc(p.seller_business_name)}</a>`
@@ -267,7 +271,7 @@ function render(p) {
             <input id="pinInput" class="form-control" maxlength="6" inputmode="numeric" value="${esc(localStorage.getItem('lh_pincode') || '400001')}" placeholder="6-digit Pincode">
             <button type="button" class="btn btn-outline btn-sm" id="pinCheckBtn">Check</button>
           </div>
-          <div id="pinResult" style="font-size:12px;color:var(--success);margin-top:6px">Estimated dispatch within 24–48 hours via Shiprocket / Delhivery.</div>
+          <div id="pinResult" style="font-size:12px;color:var(--success);margin-top:6px">Enter your delivery PIN to check coverage.</div>
         </div>
 
         <div class="pdp-buy-row">
@@ -297,13 +301,18 @@ function render(p) {
     root.querySelectorAll('[data-pic]').forEach(b => b.classList.toggle('active', b === btn));
   });
   root.querySelectorAll('[data-pic]').forEach(btn=>{btn.onpointerenter=e=>{if(e.pointerType==='mouse')btn.click()};btn.onfocus=()=>btn.click()});
-  document.getElementById('pinCheckBtn')?.addEventListener('click', () => {
+  document.getElementById('pinCheckBtn')?.addEventListener('click', async () => {
     const val = document.getElementById('pinInput').value.trim();
     const res = document.getElementById('pinResult');
     if (!/^\d{6}$/.test(val)) { res.style.color = 'var(--danger)'; res.textContent = 'Enter a valid 6-digit Indian pincode.'; return; }
     localStorage.setItem('lh_pincode', val);
     res.style.color = 'var(--success)';
-    res.textContent = `Delivery available for ${val}. Estimated arrival: 3–5 business days via Shiprocket / Delhivery.`;
+    res.textContent='Checking…';
+    try{
+      const coverage=await (await fetch('/api/delivery?pin='+val)).json();
+      res.textContent=coverage.message||'Unable to confirm delivery.';
+      res.style.color=coverage.available?'var(--success)':'var(--danger)';
+    }catch{res.textContent='Please retry the delivery check.'}
   });
   document.getElementById('addCartBtn')?.addEventListener('click', () => addCart(p, false));
   document.getElementById('buyNowBtn')?.addEventListener('click', () => addCart(p, true));

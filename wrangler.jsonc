@@ -4,6 +4,7 @@
   "main": "src/worker.js",
 "account_id": "c92a1e50db0f5c0aae1b22a6617952ef",
   "compatibility_date": "2026-09-22",
+  "triggers":{"crons":["*/10 * * * *"]},
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
