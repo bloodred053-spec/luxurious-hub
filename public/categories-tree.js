@@ -1,4 +1,4 @@
-/* Shared Amazon-style Hierarchical Category & Sub-Category Tree for BuyThing.
+/* Shared Hierarchical Category & Sub-Category Tree for BuyThing.
  * Used identically by Admin (Product Maintenance & Manage Categories/Parameters)
  * and Customer Storefront (Mega-Menu & Multi-Category Filtering).
  */
@@ -72,7 +72,7 @@
         {
           name: 'Accessories brand',
           items: [
-            'OnePlus', 'AmazonBasics', 'Intex', 'Ambrane', 'Lenovo', 'Spigen',
+            'OnePlus', 'Intex', 'Ambrane', 'Lenovo', 'Spigen',
             'Jabra', 'Apple', 'Syska', 'Boat', 'Mivi', 'iVoltaa'
           ]
         },
@@ -211,14 +211,6 @@
   electronics[2].items.push('OPPO','Realme','Redmi','iQOO','Nothing','Google Pixel');
   electronics[1].items.push('Charger','Smartwatches & Wearables');
   electronics[1].items[2]='Mobile Accessories';
-  const digital={
-    'Echo & Alexa':{'Echo devices':'Echo Dot|Echo Pop|Echo Show|Echo Studio|Echo Spot|Echo Sub','Alexa & smart home':'Smart Speakers|Smart Displays|Alexa Accessories|Smart Lights|Smart Plugs|Works with Alexa'},
-    'Fire TV':{'Streaming devices':'Fire TV Stick|Fire TV Stick 4K|Fire TV Cube|Fire TV Smart TVs|Fire TV Remotes|Fire TV Accessories'},
-    'Kindle E-readers & eBooks':{'Kindle devices':'Kindle|Kindle Paperwhite|Kindle Scribe|Kindle Accessories','Digital books':'Kindle eBooks|Kindle Unlimited|Kindle Comics'},
-    'Audible Audiobooks':{'Listen':'Audiobooks|Hindi Audiobooks|Audio Originals'},
-    'Prime Video':{'Video':'Movies|TV Shows|Video Rentals'},
-    'Music':{'Listen to music':'Digital Music|Podcasts|Music Subscriptions'}
-  };
   const shop={
     'Mobiles & Computers':{'Mobile phones':'Mobiles|Mobiles & Smartphones|Smartphones & Basic Mobiles|Mobile Accessories|Cases & Covers|Power Banks|Chargers|Smartwatches|Headsets','Computers':'Laptops & Tablets|Computers & Accessories|PC Accessories|Monitors|Printers|Data storage|Software & Digital Tools'},
     'TV, Appliances, Electronics':{'Televisions & appliances':'TVs & Home Entertainment|Large Appliances|Home Appliances|Appliances','Electronics & audio':'Electronics|Cameras & Photography|Headphone|TWS Earbuds|Wireless Speakers|Musical Instruments'},
@@ -232,9 +224,9 @@
     'Books & Education':{'Reading & learning':'Books|Office Products|Stationery & School Supplies'},
     'Movies, Music & Video Games':{'Media':'Movies & Music|Video Games & Consoles'}
   };
-  const programs={'Gift Cards & Mobile Recharges':{'Gift & recharge':'Gift Cards & Gifts|Mobile Recharges'},'Business Shopping':{'Business essentials':'Office Products|Industrial & Scientific|Computers & Accessories'}};
-  global.buySections={'Digital Content and Devices':Object.keys(digital),'Shop by Category':Object.keys(shop),'Programs & Features':Object.keys(programs)};
-  const additions={...digital,...shop,...programs,
+  const programs={'Gifts':{'Gifting':'Gift Cards & Gifts'},'Business Shopping':{'Business essentials':'Office Products|Industrial & Scientific|Computers & Accessories'}};
+  global.buySections={'Shop by Category':Object.keys(shop),'Programs & Features':Object.keys(programs)};
+  const additions={...shop,...programs,
     "Men's Clothing":{'Men’s Fashion':'Shirts|T-Shirts|Jeans|Trousers|Kurtas|Innerwear|Men’s Sportswear|Men’s Shoes'},
     "Women's Clothing":{'Women’s Fashion':'Sarees|Kurtis|Salwar Suits|Dresses|Tops|Women’s Jeans|Women’s Shoes|Handbags'},
     'Kids & Baby Fashion':{'Kids’ Fashion':'Boys’ Clothing|Girls’ Clothing|Baby Clothing|Kids’ Footwear'},
@@ -246,11 +238,10 @@
     'Cameras & Photography':{'Photography':'DSLR Cameras|Mirrorless Cameras|Action Cameras|Camera Lenses|Tripods|Camera Bags'},
     'Jewellery':{'Fine Jewellery':'Rings|Earrings|Necklaces|Bracelets|Bangles'},
     'Handmade':{'Indian Handicrafts':'Handloom|Pottery|Traditional Art|Handcrafted Decor'},
-    'Travel & Tickets':{'Travel':'Flights|Bus Tickets|Train Tickets|Hotels'},
 
     'Computers & Accessories':{'Laptops & Tablets':'Gaming Laptops|Business Laptops|Chromebooks|Desktop PCs|Monitors|Printers|Routers|Computer Components'},
     'TVs & Home Entertainment':{'TV & Audio':'Smart TVs|Projectors|Soundbars|Home Theatre|Streaming Devices'},
-    'Books':{'Books by genre':'Fiction|Non-fiction|Exam Preparation|Textbooks|Comics|Children’s Books|Kindle eBooks|Audiobooks'},
+    'Books':{'Books by genre':'Fiction|Non-fiction|Exam Preparation|Textbooks|Comics|Children’s Books'},
     'Grocery & Gourmet Foods':{'Fresh & Pantry':'Fruit & Vegetables|Dairy|Snacks|Beverages|Rice & Flour|Cooking Oils|Spices|Dry Fruits|Breakfast Foods'},
     'Health & Household':{'Health & Wellness':'Vitamins|Medical Supplies|Personal Hygiene|Nutrition|Household Cleaning|Laundry'},
     'Baby Products':{'Baby Care':'Diapers|Feeding|Baby Clothing|Strollers|Nursery'},
