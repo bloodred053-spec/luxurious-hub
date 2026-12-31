@@ -335,6 +335,33 @@ function setPriceFilter(val, scroll = false) {
   if (scroll) document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
 }
 
+// Sub-category chips, discount, rating and stock filters for listing pages
+function listingExtraFilters(list, cat) {
+  const grid = document.getElementById('productGrid');
+  if (!grid) return list;
+  let bar = document.getElementById('listingExtras');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'listingExtras';
+    bar.style.cssText = 'grid-column:1/-1;display:flex;flex-direction:column;gap:10px;margin-bottom:12px';
+    bar.innerHTML = '<div data-chips style="display:flex;gap:8px;overflow-x:auto"></div><div style="display:flex;gap:12px;flex-wrap:wrap"><select data-off class="form-control" style="width:auto" aria-label="Discount"><option value="0">Any discount</option><option value="10">10% off or more</option><option value="25">25% off or more</option><option value="50">50% off or more</option></select><label><input type="checkbox" data-rated> 4 stars and up</label><label><input type="checkbox" data-stock> In stock only</label></div>';
+    grid.before(bar);
+    bar.addEventListener('change', () => applyListingControls());
+  }
+  const chips = bar.querySelector('[data-chips]');
+  const children = cat !== 'ALL' && typeof buyChildren === 'function' ? buyChildren(cat) : [];
+  chips.replaceChildren(...children.map(name => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn-ghost'; b.textContent = name; b.style.whiteSpace = 'nowrap';
+    b.onclick = () => { location.href = '/?category=' + encodeURIComponent(name); };
+    return b;
+  }));
+  const minOff = Number(bar.querySelector('[data-off]').value);
+  const rated = bar.querySelector('[data-rated]').checked;
+  const inStock = bar.querySelector('[data-stock]').checked;
+  return list.filter(p => (!minOff || (Number(p.mrp) > 0 && (1 - Number(p.price) / Number(p.mrp)) * 100 >= minOff)) && (!rated || Number(p.rating) >= 4) && (!inStock || Number(p.stock) > 0));
+}
+
 function applyListingControls(keepLimit = false) {
   if (!keepLimit) state.listingLimit = 12;
   const cat = document.getElementById('listingCategory')?.value || 'ALL';
@@ -352,6 +379,7 @@ function applyListingControls(keepLimit = false) {
     const [min, max] = price.split('-').map(Number);
     list = list.filter(p => Number(p.price) >= min && Number(p.price) <= max);
   }
+  list = listingExtraFilters(list, document.getElementById('listingCategory')?.value || 'ALL');
   if (sort === 'price-low') list.sort((a, b) => Number(a.price) - Number(b.price));
   if (sort === 'price-high') list.sort((a, b) => Number(b.price) - Number(a.price));
   if (sort === 'newest') list.sort((a,b)=>b.id-a.id);
