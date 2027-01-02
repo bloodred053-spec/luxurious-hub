@@ -293,6 +293,7 @@ function brandOf(p){
   return String(specs.Brand||specs.parameters?.Brand||specs.brand||buyBrands.find(b=>lhNormalizeAssignedCategories(p).includes(b))||'').trim();
 }
 function browseCategory(cat) {
+  departmentMenu(cat,state.products);
   document.body.classList.add('browsing');
   document.title=(cat==='ALL'?'All products':cat)+' | BuyThing';
   const mobile=['Mobiles','Mobiles & Smartphones','Smartphones & Basic Mobiles','Mobiles & Accessories'].includes(cat);
@@ -309,7 +310,9 @@ function browseCategory(cat) {
       </div>`);
   }
   const brands=new Set([...(mobile?['Samsung','OPPO','Vivo','Apple','OnePlus',...buyBrands]:[]),...state.products.filter(p=>lhProductMatchesCategory(p,cat)).map(brandOf).filter(Boolean)]);
+  const chosenBrand=new URLSearchParams(location.search).get("brand");if(chosenBrand)brands.add(chosenBrand);
   document.querySelector('#brandFilters').innerHTML=brands.size?'<strong>Brands</strong>'+[...brands].map(b=>`<label><input type="checkbox" value="${esc(b)}" onchange="applyListingControls()"> ${esc(b)}</label>`).join(''):'';
+  for(const box of document.querySelectorAll("#brandFilters input"))box.checked=box.value===chosenBrand;
 
   const select = document.getElementById('listingCategory');
   if (select) {

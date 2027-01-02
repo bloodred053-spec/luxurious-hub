@@ -344,3 +344,21 @@ body,button,input,textarea,select,h1,h2,h3,h4,.brand-name strong,.hero-copy h1,.
 .compare-grid img{display:block;margin:0 auto 8px}
 #checkoutForm .pay-option.active{background:#fff8e8;border:2px solid #cc8524}
 #checkoutForm .pay-option{padding:13px;border-radius:8px;width:100%;text-align:left;line-height:1.6}
+
+.department-nav{position:relative;z-index:35;background:#fff;border-bottom:1px solid #cbd4dc;color:#132941;font:14px Arial,sans-serif}
+.department-row{display:flex;align-items:center;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;padding:0 2%;gap:clamp(15px,2vw,42px)}
+.department-row>a{font-weight:bold;padding:15px 0}
+.department-row button{background:none;border:0;border-bottom:3px solid transparent;color:inherit;font-size:13px;padding:16px 0 13px;cursor:pointer}
+.department-row button:after{content:'▾';margin-left:7px;color:#8493a1}
+.department-row button[aria-expanded=true]{border-color:#ee981c;color:#075f88}
+.department-panel:not([hidden]){display:flex;position:absolute;top:100%;left:0;right:0;background:white;box-shadow:0 14px 24px #10273c22;border-top:1px solid #ddd;gap:3%;padding:26px 5%;max-height:65vh;overflow:auto;overscroll-behavior:contain}
+.department-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));align-content:start;column-gap:20px;flex:1;min-width:0}
+.department-links section{break-inside:avoid;margin-bottom:18px}
+.department-links a{display:block;padding:5px 0;color:#183956;line-height:1.3}
+.department-links a:first-child{font-weight:700;color:#0a1d32}
+.department-nav a:hover{color:#a74b06;text-decoration:underline}
+.department-promos{display:flex;gap:18px;max-width:39%;align-items:flex-start}
+.department-promos a{width:clamp(130px,16vw,240px);text-align:center;font-weight:bold}
+.department-promos img{width:100%;aspect-ratio:4/5;object-fit:contain;background:#f4f6f7;border-radius:6px;margin-bottom:14px}
+.department-promos small{display:block;margin-top:7px;color:#02658a;font-weight:400}
+@media(max-width:800px){.department-panel:not([hidden]){display:block;padding:16px}.department-links{grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere;column-gap:14px}.department-links a{padding:9px 0}.department-promos{max-width:100%}.department-row{padding:0 14px}.department-promos img{aspect-ratio:1}}
